@@ -1,0 +1,95 @@
+# 状态：示例。当前进程不加载本文件。
+# 主机都以 .example.invalid 结尾，不能当作真实服务。
+# secret ref 没有解析器，仓库里也没有密钥材料。
+# 价格是虚构示例，不是任何在售模型的报价。
+# 路径是平台契约提案，不是已确认 API。
+
+version: 1
+
+server:
+  # 骨架不会绑定这个地址。
+  listen: "127.0.0.1:8080"
+  max_body_bytes: 1048576
+  request_timeout: 60s
+  max_in_flight: 128
+  max_in_flight_per_subject: 4
+
+platform:
+  base_url: "https://platform.example.invalid"
+  auth_timeout: 2s
+  billing_timeout: 3s
+  fail_closed: true
+  paths:
+    introspect: "/v1/relay/api-keys/introspect"
+    reserve: "/v1/relay/reservations"
+    settle: "/v1/relay/reservations/{reservation_id}/settle"
+    release: "/v1/relay/reservations/{reservation_id}/release"
+    operation: "/v1/relay/operations/{idempotency_key}"
+
+billing:
+  minor_unit_scale: 1000000
+  rounding: half_away_from_zero
+  default_max_output_tokens: 4096
+  require_max_tokens: true
+  reservation_headroom_bps: 500
+  reservation_ttl: 15m
+  allow_degraded_balance_deduct: false
+  pricing_mode: multiplier
+
+routing:
+  price_source: configured
+  default_strategy: cheapest
+  # 只约束将来的纯内存决策，不含鉴权与网络。尚未测量。
+  decision_budget: 10ms
+  max_attempts: 2
+  overall_deadline: 55s
+  switch_after_send: false
+  reject_stream: true
+  no_price_policy: reject
+  price_snapshot_ttl: 5m
+  backoff_initial: 20ms
+  backoff_max: 200ms
+
+storage:
+  postgres_dsn_secret_ref: "secret://placeholder/postgres-dsn"
+  # 空字符串表示不启用 Redis。Redis 启用后也不是余额账本。
+  redis_url_secret_ref: ""
+
+upstreams:
+  - id: placeholder-a
+    base_url: "https://upstream-a.example.invalid/v1"
+    secret_ref: "secret://placeholder/upstream-a"
+    priority: 10
+    weight: 100
+    timeout: 30s
+    max_in_flight: 32
+    models:
+      - public_name: placeholder-chat
+        capabilities: ["chat"]
+        currency: CREDIT
+        input_minor_per_million: 1000000
+        output_minor_per_million: 2000000
+        cache_read_minor_per_million: 100000
+        cache_write_minor_per_million: 200000
+  - id: placeholder-b
+    base_url: "https://upstream-b.example.invalid/v1"
+    secret_ref: "secret://placeholder/upstream-b"
+    priority: 20
+    weight: 100
+    timeout: 30s
+    max_in_flight: 32
+    models:
+      - public_name: placeholder-chat
+        capabilities: ["chat"]
+        currency: CREDIT
+        input_minor_per_million: 1500000
+        output_minor_per_million: 2500000
+        cache_read_minor_per_million: 150000
+        cache_write_minor_per_million: 250000
+
+models:
+  - public_name: placeholder-chat
+    capabilities: ["chat"]
+    pricing_mode: multiplier
+    # 12000 bps = 1.20 倍。示例比例，不是确定的毛利政策。
+    downstream_multiplier_bps: 12000
