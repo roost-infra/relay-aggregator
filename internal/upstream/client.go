@@ -200,9 +200,6 @@ type httpClient struct {
 	logger       observability.Logger
 	metrics      observability.Metrics
 	clk          clock.Clock
-	policy       IPPolicy
-	ipResolver   IPResolver
-	dialer       *net.Dialer
 	client       *http.Client
 	endpoints    map[string]*url.URL
 	limits       map[string]chan struct{}
@@ -278,9 +275,6 @@ func NewHTTPClient(
 		logger:       logger,
 		metrics:      metrics,
 		clk:          o.clk,
-		policy:       o.policy,
-		ipResolver:   o.ipResolver,
-		dialer:       &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second},
 		endpoints:    endpoints,
 		limits:       limits,
 		maxBodyBytes: o.maxBodyBytes,
@@ -297,10 +291,15 @@ func NewHTTPClient(
 	if o.transport != nil {
 		transport = o.transport
 	} else {
+		dialer := &safeDialer{
+			policy:   o.policy,
+			resolver: o.ipResolver,
+			dialer:   &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second},
+		}
 		transport = &http.Transport{
 			// No proxy: a proxy would bypass the dial-time address checks.
 			Proxy:                  nil,
-			DialContext:            c.dialContext,
+			DialContext:            dialer.DialContext,
 			ForceAttemptHTTP2:      true,
 			MaxIdleConns:           100,
 			MaxIdleConnsPerHost:    16,
@@ -366,58 +365,6 @@ func parseBaseURL(raw string, policy IPPolicy) (*url.URL, error) {
 		}
 	}
 	return u, nil
-}
-
-// dialContext resolves the host on every dial (defeating DNS rebinding),
-// validates every returned address and dials a checked address directly.
-func (c *httpClient) dialContext(ctx context.Context, network, addr string) (net.Conn, error) {
-	host, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return nil, fmt.Errorf("upstream: dial %q: %w", addr, err)
-	}
-	ips, err := c.resolveHost(ctx, host)
-	if err != nil {
-		return nil, err
-	}
-	if len(ips) == 0 {
-		return nil, fmt.Errorf("upstream: resolve %q: no addresses", host)
-	}
-	// Every resolved address must pass before any connection is attempted.
-	for _, ip := range ips {
-		if err := c.policy.CheckIP(ip); err != nil {
-			return nil, fmt.Errorf("upstream: resolve %q: %w", host, err)
-		}
-	}
-	var lastErr error
-	for _, ip := range ips {
-		conn, dialErr := c.dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
-		if dialErr == nil {
-			return conn, nil
-		}
-		lastErr = dialErr
-		if ctx.Err() != nil {
-			break
-		}
-	}
-	if lastErr == nil {
-		lastErr = errors.New("no address could be dialed")
-	}
-	return nil, fmt.Errorf("upstream: dial %q: %w", host, lastErr)
-}
-
-func (c *httpClient) resolveHost(ctx context.Context, host string) ([]net.IP, error) {
-	if ip := net.ParseIP(host); ip != nil {
-		return []net.IP{ip}, nil
-	}
-	addrs, err := c.ipResolver.LookupIPAddr(ctx, host)
-	if err != nil {
-		return nil, fmt.Errorf("upstream: resolve %q: %w", host, err)
-	}
-	ips := make([]net.IP, 0, len(addrs))
-	for _, a := range addrs {
-		ips = append(ips, a.IP)
-	}
-	return ips, nil
 }
 
 // Do implements Client.Do.

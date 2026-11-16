@@ -61,6 +61,28 @@ TEST_POSTGRES_DSN='postgres://user:pass@127.0.0.1:5432/relay_test?sslmode=disabl
 
 配置形状固定为 [configs/aggregator.example.yaml](configs/aggregator.example.yaml)，解析是严格的：未知键、绕过 TLS 校验的键、真实密钥、非 https 上游都会在启动时被拒绝。主机以 `.example.invalid` 结尾，密钥只出现 `secret://placeholder/...`。`secret://env/NAME` 可由本地开发环境变量解析；生产应使用 KMS 或现有平台密钥托管（待核实）。
 
+## 自动发现上游模型（可选工具）
+
+已知站点的模型清单可以用 `relay-discover` 自动探测，并按运营方价格表生成可粘贴的 upstream 配置：
+
+```bash
+export RELAY_A_KEY='...'
+export RELAY_B_KEY='...'
+
+# 只探测模型清单、/api/pricing 元数据和延迟
+go run ./cmd/relay-discover --seeds configs/seeds.example.yaml -v
+
+# 生成配置片段（价格来自运营方价格表，不信任站点返回的 ratio）
+go run ./cmd/relay-discover \
+  --seeds configs/seeds.example.yaml \
+  --prices configs/prices.example.yaml \
+  --out /tmp/generated-upstreams.yaml
+```
+
+它做三件事：`GET {base_url}/v1/models` 发现模型；可选探测 `/api/pricing` 并报告 NewAPI/OneAPI 风格的原始 ratio（只作参考，不直接换算成钱）；可选 `--test-chat` 发一条很小的 chat completion 验证站点真实可用。生成的片段只包含「有价格」的模型，未定价模型会列在警告里，不会以 0 价格进入路由。
+
+边界：它不能凭空发现全网新站点（需要种子列表）；不自动启用上游、不自动充值/预付；价格与合规仍需人工确认；生成的配置需要合并进 `configs/aggregator.yaml` 后重启，暂无运行期热加载。示例种子与价格表见 [configs/seeds.example.yaml](configs/seeds.example.yaml) 和 [configs/prices.example.yaml](configs/prices.example.yaml)。
+
 ## 验收
 
 [phases.md](docs/phases.md) 的 Phase 1 / Phase 2 验收矩阵映射到实际测试，见 [实现说明](docs/implementation.md)。当前结论是**模拟通过**，不是生产可用；真实平台接通前仍需满足 [上线门禁](docs/integration-contract.md)。

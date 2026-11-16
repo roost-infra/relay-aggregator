@@ -26,6 +26,7 @@
 cmd/relay-aggregator        组合根；--simulate 模式
 internal/config             YAML 严格解析与校验；secret ref 只做格式校验
 internal/observability      字段白名单 JSON 日志、进程内指标与 Prometheus 文本输出
+internal/discovery          候选站模型发现与配置片段生成（离线工具，不进入转发路径）
 internal/id                 UUIDv7 请求/attempt/结算标识
 internal/clock              可注入时钟（TTL、熔断窗口、outbox 重试）
 internal/pricing            整数金额算术（见下）

@@ -48,7 +48,7 @@ flowchart TD
 - `usage` 不导入 `billing`。计费需要事实时，由 `billing` 读取 `usage`。
 - `observability` 和 `config` 不导入其他内部包。
 
-实现分支里 `cmd` 是唯一组合根，导入全部业务包；`internal` 包之间的导入方向仍遵守上面的约束。实现新增的 `internal/pricing`、`internal/id`、`internal/clock` 是向下依赖的叶子包，不反向依赖上层。
+实现分支里 `cmd` 是唯一组合根，导入全部业务包；`internal` 包之间的导入方向仍遵守上面的约束。实现新增的 `internal/pricing`、`internal/id`、`internal/clock` 是向下依赖的叶子包，不反向依赖上层；`internal/discovery` 只被离线工具 `cmd/relay-discover` 使用，不进入转发路径。
 
 ## 包
 

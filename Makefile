@@ -1,6 +1,6 @@
 GO ?= go
 
-.PHONY: build test race bench vet fmt run-sim clean
+.PHONY: build test race bench vet fmt run-sim discover clean
 
 build:
 	$(GO) build -o bin/relay-aggregator ./cmd/relay-aggregator
@@ -22,6 +22,11 @@ fmt:
 
 run-sim:
 	$(GO) run ./cmd/relay-aggregator --simulate --config configs/aggregator.example.yaml
+
+# Probe candidate stations listed in configs/seeds.example.yaml (placeholders).
+# Use SEEDS=... PRICES=... OUT=... to override.
+discover:
+	$(GO) run ./cmd/relay-discover --seeds $(or $(SEEDS),configs/seeds.example.yaml) $(if $(PRICES),--prices $(PRICES)) $(if $(OUT),--out $(OUT))
 
 clean:
 	rm -rf bin

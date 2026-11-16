@@ -40,8 +40,10 @@ internal/upstream/           目录与价格快照、健康/熔断、安全 HTTP
 internal/router/             纯内存选路（三种策略、平局规则、benchmark）
 internal/billing/            平台 HTTP 客户端、预留/结算/释放、幂等查询、outbox、对账
 internal/gateway/            HTTP 入口、请求管线、重试编排、健康检查器
+internal/discovery/          上游模型自动发现（/v1/models、/api/pricing 元数据、可选 chat 验证）
 internal/mock/platform/      契约级模拟平台
 internal/mock/upstream/      OpenAI 兼容模拟上游
+cmd/relay-discover/          发现工具 CLI
 migrations/                  Postgres schema
 ```
 
@@ -148,6 +150,19 @@ go run ./cmd/relay-aggregator --simulate --config configs/aggregator.example.yam
 模拟模式启动进程内模拟平台与模拟上游，把配置中的平台/上游 base URL 覆盖为回环测试服务，使用内存 Store、放行回环的测试 IP 策略和内存 secret。模拟平台接受 `sk-simulated-key`，模拟上游按脚本返回 OpenAI 兼容响应。该模式只能用于演示与验收，不能指向真实平台或真实上游。
 
 `--simulate` 模式会打印明确警告，并且不会连接任何外部网络服务。
+
+## 上游模型自动发现（工具，非运行期同步）
+
+`cmd/relay-discover` 面向「已经拿到候选站 base_url 和密钥」的场景，一次性离线探测并生成配置片段：
+
+- `GET {base_url}/v1/models`：自动发现站点支持的模型（处理 base_url 带不带 `/v1` 两种情况，去重排序）。
+- 可选 `GET {origin}/api/pricing`：只报告 NewAPI/OneAPI 风格的 `model_ratio`/`completion_ratio` 等原始元数据，**不**把 ratio 自动换算成计费价。
+- 可选 `--test-chat`：发一条 `max_tokens` 很小的 chat completion，验证站点真实可用并记录延迟/token。
+- `--prices` 运营方价格表 + `--out`：生成只包含「已定价模型」的 `upstreams`/`models` YAML 片段；未定价模型只在警告里出现，不会以 0 价格进入路由。
+
+安全：探测使用与 upstream 客户端相同的 https/SSRF/DNS rebinding 防护，不跟随重定向，错误信息会截断并脱敏 `sk-`/`Bearer`；密钥只从环境变量读取。
+
+边界：它不会自动发现「全网上未知的新站点」（需要种子列表），不会自动启用上游或自动付款，生成的配置需要人工合并并重启。运行期价格自动同步（带版本/TTL 的快照）仍是 Phase 3 待做项。
 
 ## 验收映射
 
