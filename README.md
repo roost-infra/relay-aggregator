@@ -83,6 +83,49 @@ go run ./cmd/relay-discover \
 
 边界：它不能凭空发现全网新站点（需要种子列表）；不自动启用上游、不自动充值/预付；价格与合规仍需人工确认；生成的配置需要合并进 `configs/aggregator.yaml` 后重启，暂无运行期热加载。示例种子与价格表见 [configs/seeds.example.yaml](configs/seeds.example.yaml) 和 [configs/prices.example.yaml](configs/prices.example.yaml)。
 
+## 接入真实上游（FYT 示例）
+
+仓库里有 FYT 的联调示例 [configs/fyt.example.yaml](configs/fyt.example.yaml)：把 FYT 当作 OpenAI 兼容上游，价格来自 FYT《API 计费说明（用户版）》2026-11-13（USD→minor），配合 `--mock-platform` 用进程内模拟计费平台跑**真实上游转发**。
+
+1. **注册与令牌（需要你本人完成）**：<https://fytapi.com/> 注册需要邮箱验证码和 Cloudflare Turnstile，自动化无法代做。登录后到控制台「令牌」页新建令牌，复制 `sk-...`；按需充值少量额度。
+2. **放密钥（不要提交）**：
+
+   ```bash
+   cd /Users/hjx/relay-aggregator
+   umask 077 && mkdir -p .secrets
+   printf 'export FYT_API_KEY=%s\n' 'sk-...' > .secrets/fyt.env
+   ```
+
+   `.secrets/` 已在 `.gitignore` 中。
+3. **先探测**（`--test-chat` 会发一条很小的请求，产生少量费用）：
+
+   ```bash
+   source .secrets/fyt.env
+   go run ./cmd/relay-discover --seeds configs/seeds.fyt.example.yaml -v --test-chat
+   ```
+4. **本地联调：真实 FYT 上游 + 模拟计费平台**：
+
+   ```bash
+   source .secrets/fyt.env
+   go run ./cmd/relay-aggregator --mock-platform --storage memory --config configs/fyt.example.yaml
+   ```
+
+   另一个终端：
+
+   ```bash
+   curl -sS http://127.0.0.1:8080/v1/chat/completions \
+     -H 'Authorization: Bearer sk-mock-downstream-key' \
+     -H 'Content-Type: application/json' \
+     -d '{"model":"qwen3.8-flash","max_tokens":64,"messages":[{"role":"user","content":"hello"}]}'
+   ```
+5. **核对 FYT 实际扣费**（同一个 key，前后对比 `total_usage`，单位是分）：
+
+   ```bash
+   curl -sS -H "Authorization: Bearer $FYT_API_KEY" https://api.fytapi.com/v1/dashboard/billing/usage
+   ```
+
+边界：FYT 只是上游，不是 Kamer 用户平台；`--mock-platform` 的下游余额/扣费是模拟的，不产生真实用户账单。FYT 的长文本档位、deepseek 高峰价、图片/视频模型尚未建模；示例只列 4 个单档文本模型，实际模型以 discovery 探测结果为准。
+
 ## 验收
 
 [phases.md](docs/phases.md) 的 Phase 1 / Phase 2 验收矩阵映射到实际测试，见 [实现说明](docs/implementation.md)。当前结论是**模拟通过**，不是生产可用；真实平台接通前仍需满足 [上线门禁](docs/integration-contract.md)。

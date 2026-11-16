@@ -221,3 +221,21 @@ func TestExampleDiscoveryFiles(t *testing.T) {
 		t.Fatal("example price table missing default model")
 	}
 }
+
+func TestFYTDiscoveryExamples(t *testing.T) {
+	t.Parallel()
+	seeds, err := LoadSeeds(filepath.Join("..", "..", "configs", "seeds.fyt.example.yaml"))
+	if err != nil {
+		t.Fatalf("LoadSeeds fyt: %v", err)
+	}
+	if len(seeds) != 1 || seeds[0].ID != "fyt" || seeds[0].KeyEnv != "FYT_API_KEY" {
+		t.Fatalf("fyt seeds = %+v", seeds)
+	}
+	table, err := LoadPriceTable(filepath.Join("..", "..", "configs", "prices.fyt.example.yaml"))
+	if err != nil {
+		t.Fatalf("LoadPriceTable fyt: %v", err)
+	}
+	if price, ok := table.Lookup("fyt", "qwen3.8-flash"); !ok || price.Input != 75000 {
+		t.Fatalf("fyt price = %+v ok=%v", price, ok)
+	}
+}

@@ -4,6 +4,7 @@
 *.pem
 *.key
 secrets/
+.secrets/
 configs/aggregator.yaml
 configs/*.local.yaml
 

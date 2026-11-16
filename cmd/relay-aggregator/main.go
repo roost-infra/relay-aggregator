@@ -14,6 +14,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -36,10 +37,14 @@ import (
 )
 
 type options struct {
-	configPath string
-	simulate   bool
-	listen     string
-	logLevel   string
+	configPath   string
+	simulate     bool
+	mockPlatform bool
+	listen       string
+	logLevel     string
+	storage      string
+	mockCurrency string
+	mockBalance  int64
 }
 
 func main() {
@@ -54,19 +59,34 @@ func parseFlags() options {
 	var opts options
 	flag.StringVar(&opts.configPath, "config", "configs/aggregator.example.yaml", "path to the YAML configuration")
 	flag.BoolVar(&opts.simulate, "simulate", false, "run with in-process mock platform/upstreams and an in-memory store (never use in production)")
+	flag.BoolVar(&opts.mockPlatform, "mock-platform", false, "use the in-process mock billing platform but the real configured upstreams (local integration only)")
 	flag.StringVar(&opts.listen, "listen", "", "override server.listen from the configuration")
 	flag.StringVar(&opts.logLevel, "log-level", "info", "log level: debug, info, warn or error")
+	flag.StringVar(&opts.storage, "storage", "", "override storage.backend: memory or postgres")
+	flag.StringVar(&opts.mockCurrency, "mock-currency", "USD", "currency reported by -mock-platform")
+	flag.Int64Var(&opts.mockBalance, "mock-balance-minor", 100_000_000, "balance in minor units for the mock platform user")
 	flag.Parse()
 	return opts
 }
 
 func run(opts options) error {
+	if opts.simulate && opts.mockPlatform {
+		return errors.New("relay-aggregator: -simulate and -mock-platform are mutually exclusive")
+	}
 	cfg, err := config.LoadFile(opts.configPath)
 	if err != nil {
 		return err
 	}
 	if opts.listen != "" {
 		cfg.Server.Listen = opts.listen
+	}
+	if opts.storage != "" {
+		switch opts.storage {
+		case config.StorageBackendMemory, config.StorageBackendPostgres:
+			cfg.Storage.Backend = opts.storage
+		default:
+			return fmt.Errorf("relay-aggregator: -storage must be %q or %q", config.StorageBackendMemory, config.StorageBackendPostgres)
+		}
 	}
 
 	logger := observability.NewLogger(observability.Options{
@@ -78,21 +98,35 @@ func run(opts options) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	stackOpts := stackOptions{}
 	var sim *simulation
+	var mockBill *mockBilling
 	if opts.simulate {
 		sim, err = startSimulation(cfg)
 		if err != nil {
 			return err
 		}
 		defer sim.Close()
+		stackOpts.platformTLS = simulationTLSConfig()
+		stackOpts.simulateUpstreams = true
 		fmt.Println("WARNING: simulation mode. In-process mock platform and upstreams are used; no real platform or upstream is contacted.")
 		fmt.Printf("simulation API key: %s (subject subject-demo, balance 1000000000 CREDIT)\n", simulationAPIKey)
 		fmt.Printf("listening on %s\n", cfg.Server.Listen)
 		fmt.Println("example:")
 		fmt.Printf("  curl -sS http://%s/v1/chat/completions -H 'Authorization: Bearer %s' -H 'Content-Type: application/json' -d '{\"model\":\"placeholder-chat\",\"max_tokens\":64,\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}]}'\n", cfg.Server.Listen, simulationAPIKey)
+	} else if opts.mockPlatform {
+		mockBill, err = startMockBilling(cfg, opts.mockCurrency, opts.mockBalance)
+		if err != nil {
+			return err
+		}
+		defer mockBill.Close()
+		stackOpts.platformTLS = mockBill.tls
+		fmt.Println("WARNING: mock billing platform mode. Downstream auth/reserve/settle use an in-process mock; upstreams are the real configured stations.")
+		fmt.Printf("mock API key: %s (subject mock-user, balance %d minor, currency %s)\n", mockDownstreamAPIKey, opts.mockBalance, opts.mockCurrency)
+		fmt.Printf("listening on %s\n", cfg.Server.Listen)
 	}
 
-	closers, err := buildStack(ctx, cfg, logger, metrics, opts.simulate)
+	closers, err := buildStack(ctx, cfg, logger, metrics, stackOpts)
 	if err != nil {
 		return err
 	}
@@ -185,13 +219,22 @@ func (s *stack) closeAll() {
 	}
 }
 
-func buildStack(ctx context.Context, cfg *config.Config, logger observability.Logger, metrics observability.Metrics, simulate bool) (*stack, error) {
+// stackOptions selects the local integration overrides. Zero value means the
+// production wiring: real platform, real upstreams, configured storage.
+type stackOptions struct {
+	// platformTLS trusts the in-process mock platform TLS certificate.
+	platformTLS *tls.Config
+	// simulateUpstreams points at in-process mock upstreams (simulate mode only).
+	simulateUpstreams bool
+}
+
+func buildStack(ctx context.Context, cfg *config.Config, logger observability.Logger, metrics observability.Metrics, opts stackOptions) (*stack, error) {
 	s := &stack{logger: logger, metrics: metrics}
 
 	// Storage.
 	switch cfg.Storage.Backend {
 	case config.StorageBackendMemory:
-		if !simulate {
+		if !opts.simulateUpstreams {
 			fmt.Fprintln(os.Stderr, "WARNING: storage.backend=memory is simulation-only; state does not survive a restart")
 		}
 		s.store = usage.NewMemoryStore()
@@ -219,12 +262,10 @@ func buildStack(ctx context.Context, cfg *config.Config, logger observability.Lo
 		billing.WithPlatformLogger(logger),
 		billing.WithPlatformMetrics(metrics),
 	}
-	if simulate {
-		if tc := simulationTLSConfig(); tc != nil {
-			platformOpts = append(platformOpts, billing.WithPlatformHTTPClient(&http.Client{
-				Transport: &http.Transport{TLSClientConfig: tc},
-			}))
-		}
+	if tc := opts.platformTLS; tc != nil {
+		platformOpts = append(platformOpts, billing.WithPlatformHTTPClient(&http.Client{
+			Transport: &http.Transport{TLSClientConfig: tc},
+		}))
 	}
 	platformClient, err := billing.NewPlatformClient(cfg.Platform, platformOpts...)
 	if err != nil {
@@ -245,7 +286,7 @@ func buildStack(ctx context.Context, cfg *config.Config, logger observability.Lo
 
 	var secretResolver upstream.SecretResolver = environmentSecretResolver{}
 	var clientOpts []upstream.Option
-	if simulate {
+	if opts.simulateUpstreams {
 		secretResolver = staticSecretResolver{value: "sk-simulated-upstream"}
 		clientOpts = append(clientOpts, upstream.WithIPPolicy(allowLoopbackPolicy{}))
 		if sim := simulationTLSConfig(); sim != nil {

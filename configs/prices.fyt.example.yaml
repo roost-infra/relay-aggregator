@@ -1,0 +1,25 @@
+# FYT 的运营方价格表示例（虚构/文档价格，USD -> minor，1 USD = 1,000,000 minor）。
+# relay-discover 生成配置时只使用这里的价格，不会把站点返回的 ratio 直接当钱用。
+# 仅示例单档文本模型；长文本档、高峰价、图片/视频价未建模。
+
+defaults:
+  claude-sonnet-5:
+    input_minor_per_million: 2000000
+    output_minor_per_million: 10000000
+    cache_read_minor_per_million: 200000
+    cache_write_minor_per_million: 2500000
+  gpt-6-sol:
+    input_minor_per_million: 400000
+    output_minor_per_million: 2000000
+    cache_read_minor_per_million: 40000
+    cache_write_minor_per_million: 0
+  deepseek-v4.1-flash:
+    input_minor_per_million: 127800
+    output_minor_per_million: 638900
+    cache_read_minor_per_million: 6400
+    cache_write_minor_per_million: 0
+  qwen3.8-flash:
+    input_minor_per_million: 75000
+    output_minor_per_million: 235000
+    cache_read_minor_per_million: 8000
+    cache_write_minor_per_million: 100000

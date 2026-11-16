@@ -151,6 +151,12 @@ go run ./cmd/relay-aggregator --simulate --config configs/aggregator.example.yam
 
 `--simulate` 模式会打印明确警告，并且不会连接任何外部网络服务。
 
+### 真实上游 + 模拟计费平台（`--mock-platform`）
+
+在 Kamer 平台契约还没确认时，可以先用 `--mock-platform` 验证真实上游转发：进程内只启动模拟平台（单用户 `mock-user`，下游 key `sk-mock-downstream-key`），上游则使用配置文件里的真实站点，`--storage memory` 可覆盖存储后端。示例配置见 `configs/fyt.example.yaml`。
+
+该模式的下游余额、预留和结算都是模拟的，**不产生真实用户账单**；真实扣费仍要等正式平台适配器。FYT 的接入边界见根 README。
+
 ## 上游模型自动发现（工具，非运行期同步）
 
 `cmd/relay-discover` 面向「已经拿到候选站 base_url 和密钥」的场景，一次性离线探测并生成配置片段：

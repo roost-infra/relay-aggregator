@@ -1,0 +1,137 @@
+# FYT（https://api.fytapi.com）接入示例。
+# 用途：配合 `--mock-platform --storage memory` 做“真实上游 + 模拟计费平台”的本地联调；
+# 不包含真实密钥，也没有接真实 Kamer 平台。
+#
+# 价格来自 FYT《API 计费说明（用户版）》2026-11-13 的 USD / 百万 token 价目，
+# 按 1 USD = 1,000,000 minor 转换，仅覆盖单档文本模型示例：
+#   claude-sonnet-5、gpt-6-sol、deepseek-v4.1-flash、qwen3.8-flash
+# 未建模：长文本档位、deepseek-v4-pro 高峰/非高峰价、图片/视频模型。
+# 实际可售模型请先用 relay-discover 探测，再按运营方价格表生成配置。
+
+version: 1
+
+server:
+  listen: "127.0.0.1:8080"
+  max_body_bytes: 1048576
+  request_timeout: 120s
+  max_in_flight: 16
+  max_in_flight_per_subject: 2
+  metrics_listen: ""
+
+platform:
+  # 占位地址；--mock-platform 会覆盖为进程内模拟平台。
+  # 接真实 Kamer 平台时替换为真实 base_url、paths 和幂等语义。
+  base_url: "https://platform.example.invalid"
+  auth_timeout: 2s
+  billing_timeout: 5s
+  fail_closed: true
+  paths:
+    introspect: "/v1/relay/api-keys/introspect"
+    reserve: "/v1/relay/reservations"
+    settle: "/v1/relay/reservations/{reservation_id}/settle"
+    release: "/v1/relay/reservations/{reservation_id}/release"
+    operation: "/v1/relay/operations/{idempotency_key}"
+
+billing:
+  minor_unit_scale: 1000000
+  rounding: half_away_from_zero
+  default_max_output_tokens: 1024
+  require_max_tokens: true
+  reservation_headroom_bps: 500
+  reservation_ttl: 15m
+  allow_degraded_balance_deduct: false
+  pricing_mode: multiplier
+
+routing:
+  price_source: configured
+  default_strategy: cheapest
+  decision_budget: 10ms
+  max_attempts: 2
+  overall_deadline: 110s
+  switch_after_send: false
+  reject_stream: true
+  no_price_policy: reject
+  price_snapshot_ttl: 5m
+  backoff_initial: 20ms
+  backoff_max: 200ms
+  circuit_breaker:
+    enabled: true
+    failure_threshold: 5
+    failure_ratio_bps: 5000
+    window: 30s
+    min_requests: 2
+    cooldown: 30s
+    half_open_successes: 2
+  latency_weights:
+    latency_bps: 7000
+    price_bps: 3000
+    default_latency: 500ms
+
+storage:
+  # 本地联调用内存存储；接真实部署时改为 postgres。
+  backend: memory
+  postgres_dsn_secret_ref: ""
+  redis_url_secret_ref: ""
+
+upstreams:
+  - id: fyt
+    base_url: "https://api.fytapi.com/v1"
+    secret_ref: "secret://env/FYT_API_KEY"
+    priority: 10
+    weight: 100
+    timeout: 90s
+    max_in_flight: 16
+    health_check:
+      enabled: false
+      path: "/v1/models"
+      interval: 30s
+      timeout: 5s
+      expect_status: 200
+      may_incur_cost: false
+    models:
+      - public_name: claude-sonnet-5
+        capabilities: ["chat"]
+        currency: USD
+        input_minor_per_million: 2000000
+        output_minor_per_million: 10000000
+        cache_read_minor_per_million: 200000
+        cache_write_minor_per_million: 2500000
+      - public_name: gpt-6-sol
+        capabilities: ["chat"]
+        currency: USD
+        input_minor_per_million: 400000
+        output_minor_per_million: 2000000
+        cache_read_minor_per_million: 40000
+        cache_write_minor_per_million: 0
+      - public_name: deepseek-v4.1-flash
+        capabilities: ["chat"]
+        currency: USD
+        input_minor_per_million: 127800
+        output_minor_per_million: 638900
+        cache_read_minor_per_million: 6400
+        cache_write_minor_per_million: 0
+      - public_name: qwen3.8-flash
+        capabilities: ["chat"]
+        currency: USD
+        input_minor_per_million: 75000
+        output_minor_per_million: 235000
+        cache_read_minor_per_million: 8000
+        cache_write_minor_per_million: 100000
+
+models:
+  - public_name: claude-sonnet-5
+    capabilities: ["chat"]
+    pricing_mode: multiplier
+    downstream_multiplier_bps: 12000
+  - public_name: gpt-6-sol
+    capabilities: ["chat"]
+    pricing_mode: multiplier
+    downstream_multiplier_bps: 12000
+  - public_name: deepseek-v4.1-flash
+    capabilities: ["chat"]
+    pricing_mode: multiplier
+    downstream_multiplier_bps: 12000
+  - public_name: qwen3.8-flash
+    capabilities: ["chat"]
+    pricing_mode: multiplier
+    downstream_multiplier_bps: 12000
