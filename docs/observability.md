@@ -1,6 +1,6 @@
 # 可观测性
 
-状态：信号设计。没有日志库、没有指标端点、没有追踪导出。不要把「进程能打印一行字」当成监控已经接入。
+状态：信号设计，已有模拟实现。`internal/observability` 提供字段白名单 JSON 日志与进程内指标 Registry，`server.metrics_listen` 可选启动回环 `/metrics` 端点（默认关闭）。指标后端、告警规则与追踪导出仍未接入。
 
 红线与元数据范围见 [security.md](security.md)。结算队列的状态见 [billing-state-machine.md](billing-state-machine.md)。
 

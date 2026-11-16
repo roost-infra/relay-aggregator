@@ -1,4 +1,5 @@
-# 状态：示例。当前进程不加载本文件。
+# 状态：示例。--simulate 模式会加载本文件，但会把所有主机覆盖为回环测试服务，
+# 不会请求真实平台或上游。
 # 主机都以 .example.invalid 结尾，不能当作真实服务。
 # secret ref 没有解析器，仓库里也没有密钥材料。
 # 价格是虚构示例，不是任何在售模型的报价。
@@ -7,17 +8,21 @@
 version: 1
 
 server:
-  # 骨架不会绑定这个地址。
+  # 默认只绑定回环；--simulate 会覆盖为回环测试端口。
   listen: "127.0.0.1:8080"
   max_body_bytes: 1048576
   request_timeout: 60s
   max_in_flight: 128
   max_in_flight_per_subject: 4
+  # 空字符串表示不启动独立的 /metrics 监听器。
+  # 非空时只能是回环地址（例如 127.0.0.1:9090），绑定所有接口会被校验拒绝。
+  metrics_listen: ""
 
 platform:
   base_url: "https://platform.example.invalid"
   auth_timeout: 2s
   billing_timeout: 3s
+  # fail_closed 必须为 true；false 会被配置校验直接拒绝。
   fail_closed: true
   paths:
     introspect: "/v1/relay/api-keys/introspect"
@@ -30,9 +35,11 @@ billing:
   minor_unit_scale: 1000000
   rounding: half_away_from_zero
   default_max_output_tokens: 4096
+  # 缺省视为 true；为 true 时，没有输出上限的请求在调用平台前拒绝。
   require_max_tokens: true
   reservation_headroom_bps: 500
   reservation_ttl: 15m
+  # 必须为 false；true 会被配置校验直接拒绝。
   allow_degraded_balance_deduct: false
   pricing_mode: multiplier
 
@@ -43,16 +50,36 @@ routing:
   decision_budget: 10ms
   max_attempts: 2
   overall_deadline: 55s
+  # 必须为 false；没有上游幂等保证时不提供打开它的示例。
   switch_after_send: false
+  # 必须为 true；流式响应不在本期范围。
   reject_stream: true
   no_price_policy: reject
   price_snapshot_ttl: 5m
   backoff_initial: 20ms
   backoff_max: 200ms
+  # 熔断参数是提案，尚未调优。enabled 缺省为 true。
+  circuit_breaker:
+    enabled: true
+    failure_threshold: 5
+    failure_ratio_bps: 5000
+    window: 30s
+    min_requests: 10
+    cooldown: 30s
+    half_open_successes: 2
+  # 只被 latency-aware 使用。只有 default_strategy 或某个 models[].strategy
+  # 选为 latency-aware 时，两个 bps 才必须都 > 0（配置校验会检查）。
+  latency_weights:
+    latency_bps: 7000
+    price_bps: 3000
+    default_latency: 500ms
 
 storage:
+  # postgres 是示意；--simulate 会覆盖为 memory。
+  backend: postgres
   postgres_dsn_secret_ref: "secret://placeholder/postgres-dsn"
   # 空字符串表示不启用 Redis。Redis 启用后也不是余额账本。
+  # 本阶段没有 Redis 客户端，此字段只保留示例形状。
   redis_url_secret_ref: ""
 
 upstreams:
@@ -63,6 +90,14 @@ upstreams:
     weight: 100
     timeout: 30s
     max_in_flight: 32
+    # 主动探活默认关闭：探活请求也可能被上游收费。
+    health_check:
+      enabled: false
+      path: "/health"
+      interval: 30s
+      timeout: 2s
+      expect_status: 200
+      may_incur_cost: false
     models:
       - public_name: placeholder-chat
         capabilities: ["chat"]
@@ -78,6 +113,13 @@ upstreams:
     weight: 100
     timeout: 30s
     max_in_flight: 32
+    health_check:
+      enabled: false
+      path: "/health"
+      interval: 30s
+      timeout: 2s
+      expect_status: 200
+      may_incur_cost: false
     models:
       - public_name: placeholder-chat
         capabilities: ["chat"]
@@ -93,3 +135,11 @@ models:
     pricing_mode: multiplier
     # 12000 bps = 1.20 倍。示例比例，不是确定的毛利政策。
     downstream_multiplier_bps: 12000
+    # strategy 为空表示继承 routing.default_strategy。
+    # 同一模型只启用一种计价模式，下面是另外两种模式的写法示例：
+    #   pricing_mode: spread
+    #   spread_minor_per_million: {input: 0, output: 100, cache_read: 0, cache_write: 0}
+    #   pricing_mode: commission
+    #   commission_bps: 1000
+    #   strategy: latency-aware   # 需要 routing.latency_weights 两个 bps 都 > 0
+    strategy: ""

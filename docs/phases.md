@@ -1,6 +1,6 @@
 # 分阶段与验收
 
-阶段名称沿用 [用户需求转录](requirements/original-v0.1.md)。本文件只加验收和门禁，不改阶段目标，也不在本阶段实现它们。
+阶段名称沿用 [用户需求转录](requirements/original-v0.1.md)。本文件只加验收和门禁，不改阶段目标。设计阶段没有实现；实现分支已完成 **Phase 1 与 Phase 2 的模拟验收**，Phase 3 未实现。结论措辞保持：模拟通过，不是生产可用。
 
 ## 已知事实
 
@@ -8,7 +8,7 @@
 - Phase 2：多上游 + 基础 cheapest 路由 + 健康检查
 - Phase 3：价格自动同步 + 管理界面 + 更精细策略
 
-当前仓库停在设计与骨架。没有一项阶段验收被执行。没有健康检查 HTTP 端点。
+实现分支已有 `/healthz` / `/readyz`（进程存活与就绪，不是上游健康检查），并完成了 Phase 1 / Phase 2 的模拟验收。没有接真实平台或真实上游，Phase 3 未实现。测试与验收映射见 [实现说明](implementation.md)。
 
 ## 设计提案
 
@@ -22,7 +22,7 @@
 
 目标保持转录原文：一条上游上的透传，加上鉴权和扣费，用来验证链路。
 
-将来验收，本次未做：
+实现分支验收（模拟，测试见 [实现说明](implementation.md)）：
 
 - 模拟平台和模拟上游，不访问真实网络服务。
 - Key 无效、余额不足、平台超时三条都拒绝，且模拟上游收到 0 次请求。
@@ -37,7 +37,7 @@
 
 目标保持转录原文：多个上游、基础 cheapest、健康检查。
 
-将来验收，本次未做：
+实现分支验收（模拟，测试见 [实现说明](implementation.md)）：
 
 - 两个模拟上游，cheapest 选配置价更低的一个。
 - 无价或快照过期的上游不被选中。
@@ -58,28 +58,28 @@
 - latency-aware 在系数不全时拒绝启用。
 - 流式只有在 [routing.md](routing.md) 的后期设计被接受后才实现。Phase 3 不自动包含流式。
 
-## 本次交付的验收矩阵
+## 验收矩阵（实现分支）
 
-「文档检查」表示可以在本分支阅读对应文件。「单测计划」是以后要写的测试，仓库里还没有这些测试。「实现状态」描述代码现状。
+「文档检查」表示可以在本分支阅读对应文件。「测试」是仓库里实际存在、可执行的测试。「实现状态」描述代码现状与边界。
 
-| 验收项 | 文档检查 | 单测计划 | 实现状态 |
+| 验收项 | 文档 | 测试 | 实现状态 |
 | --- | --- | --- | --- |
-| 原始需求与澄清分离 | [PRD](PRD.md)、[转录](requirements/original-v0.1.md) | 无 | 文档已写，无业务 |
-| 模块边界与依赖方向 | [modules.md](modules.md) | 依赖方向测试未编写 | 只有包注释 |
-| 平台契约为提案 | [integration-contract.md](integration-contract.md) | 模拟契约测试未编写 | 未调用平台 |
-| 预留 / 结算 / 释放状态机 | [billing-state-machine.md](billing-state-machine.md) | 状态转移测试未编写 | 未实现 |
-| 仅余额加扣减时的门禁 | [integration-contract.md](integration-contract.md) | 开关默认关闭的测试未编写 | 未实现；示例中开关为 false |
-| 幂等与 outbox | [billing-state-machine.md](billing-state-machine.md) | double-settle 与崩溃恢复未编写 | 未实现 |
-| 重试分阶段 | [routing.md](routing.md) | 发送后不换上游的测试未编写 | 未实现 |
-| `stream=true` 拒绝 | [routing.md](routing.md) | 拒绝响应测试未编写 | 未实现 |
-| 按配置价选路 | [routing.md](routing.md) | cheapest 表驱动测试未编写 | 未实现 |
-| 10ms 只覆盖内存决策 | [routing.md](routing.md) | `BenchmarkRouteDecision` 未编写 | 未测量，不声称达标 |
-| SSRF、头部隔离、日志脱敏 | [security.md](security.md) | 金丝雀字符串测试未编写 | 未实现 |
-| 空入口可编译 | [根 README](../README.md) | 无业务单测 | 入口只打印说明并退出 |
-| 真实平台对接 | [open-questions.md](open-questions.md) | 沙箱对准未编写 | 未对接 |
+| 原始需求与澄清分离 | [PRD](PRD.md)、[转录](requirements/original-v0.1.md) | 无 | 文档保持原样；实现分支另加实现说明 |
+| 模块边界与依赖方向 | [modules.md](modules.md) | 编译期依赖方向（import 图） | 已实现，新增叶子包已记录 |
+| 平台契约为提案 | [integration-contract.md](integration-contract.md) | `internal/billing` 平台客户端 + `internal/mock/platform` 契约测试 | 已按提案形状实现，未接真实平台 |
+| 预留 / 结算 / 释放状态机 | [billing-state-machine.md](billing-state-machine.md) | `internal/usage` 转移测试、`internal/billing` 测试 | 已实现（模拟） |
+| 仅余额加扣减时的门禁 | [integration-contract.md](integration-contract.md) | 配置校验拒绝 `allow_degraded_balance_deduct=true` | 已实现；开关在示例中为 false |
+| 幂等与 outbox | [billing-state-machine.md](billing-state-machine.md) | double-settle、两 worker、崩溃恢复测试 | 已实现（模拟） |
+| 重试分阶段 | [routing.md](routing.md) | gateway e2e：连接前失败换上游、发送后不换 | 已实现（模拟） |
+| `stream=true` 拒绝 | [routing.md](routing.md) | gateway e2e / handler 测试 | 已实现 |
+| 按配置价选路 | [routing.md](routing.md) | `internal/router` 表驱动测试 + gateway e2e | 已实现（模拟） |
+| 10ms 只覆盖内存决策 | [routing.md](routing.md) | `BenchmarkRouteDecision` + 10000 采样 p99 测试 | 已测量：本机 p99 约 24–36µs，不声称生产达标 |
+| SSRF、头部隔离、日志脱敏 | [security.md](security.md) | `internal/upstream`、`internal/observability`、gateway 测试 | 已实现 |
+| 空入口可编译 | [根 README](../README.md) | CI：build/vet/gofmt/test | 入口已是完整组合根，`--simulate` 可端到端运行 |
+| 真实平台对接 | [open-questions.md](open-questions.md) | 无（沙箱对准未做） | 未对接；模拟通过 ≠ 生产可用 |
 | 生产可用 | [integration-contract.md](integration-contract.md) 上线门禁 | 门禁未执行 | 不能称为生产可用 |
 
-空入口的编译以评审时实际执行的 `go build`、`go vet` 和 `gofmt` 为准。文档不代替那次命令输出。
+编译、vet、gofmt 与测试以实际执行的命令输出为准（`make build/test/race/fmt`、`.github/workflows/ci.yml`）。文档不代替命令输出。
 
 ## 待核实
 
@@ -90,4 +90,5 @@
 - [PRD](PRD.md)
 - [计费状态机](billing-state-machine.md)
 - [路由](routing.md)
+- [实现说明](implementation.md)
 - [待确认](open-questions.md)

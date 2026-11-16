@@ -1,6 +1,6 @@
 # 平台对接契约
 
-状态：**整篇都是设计提案。** 现有平台的仓库、基址、路径、字段和错误码均未知。本文没有已经对接的接口。实现前用模拟服务验收；模拟通过不等于生产可用。
+状态：**整篇都是设计提案。** 现有平台的仓库、基址、路径、字段和错误码均未知。实现分支按本文提案形状实现了平台 HTTP 客户端与 `internal/mock/platform`，但**没有已经对接的真实接口**；模拟通过不等于生产可用。
 
 未知项汇总在 [open-questions.md](open-questions.md)。状态机在 [billing-state-machine.md](billing-state-machine.md)。
 
@@ -90,7 +90,7 @@ introspect 里的余额只用于早拒绝。它不是原子预留。两个并发
 | `upstream_unknown` | 504 | 已送出但结果未知，不再换上游 |
 | `settlement_pending` | 已成功返回正文时不改写正文 | 结算仍在 outbox 或对账中 |
 
-错误体形状提议为 OpenAI 风格：`error.message`、`error.type=relay_aggregator`、`error.code`。未实现。
+错误体形状提议为 OpenAI 风格：`error.message`、`error.type=relay_aggregator`、`error.code`。实现分支已经返回这个形状，并另外新增了 `invalid_request`、`request_too_large`、`rate_limited`、`request_in_progress`、`upstream_unavailable`、`upstream_error`、`internal_error` 等 relay 自身错误码，见 [实现说明](implementation.md) 的错误码表。
 
 ### 主体与管理员
 

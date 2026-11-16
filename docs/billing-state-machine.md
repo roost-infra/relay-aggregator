@@ -1,6 +1,6 @@
 # 计费状态机
 
-状态：设计提案。没有实现，也没有迁移。平台是余额真相源。本地状态用于幂等、对账和崩溃恢复，总和不是用户余额。
+状态：设计提案，已有模拟实现。实现分支按本文状态机写了 `internal/usage` 状态校验、`internal/billing`（预留/结算/释放/outbox/对账）与 `migrations/0001_init.sql`；平台仍是余额真相源，本地状态用于幂等、对账和崩溃恢复，总和不代表用户余额。Postgres 集成测试未在本机实跑，见 [实现说明](implementation.md)。
 
 契约前提见 [integration-contract.md](integration-contract.md)。选路和重试见 [routing.md](routing.md)。
 

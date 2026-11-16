@@ -1,6 +1,6 @@
 # 技术选型
 
-状态：设计提案，除非另标。骨架模块没有第三方依赖，进程也不连接数据库或 Redis。
+状态：设计提案，除非另标。实现分支只引入两个第三方依赖：`gopkg.in/yaml.v3`（严格 YAML 解析）与 `github.com/jackc/pgx/v5`（Postgres 存储）；没有 Web 框架、Redis 客户端、Prometheus 客户端。真实平台/上游仍未接入。
 
 ## 已知事实
 
@@ -61,7 +61,7 @@ DSN 同样用 secret ref，不把数据库口令写进仓库。
 
 ### 依赖
 
-在实现对应阶段之前，不加入 Web 框架、Redis 客户端、Postgres 驱动或 Prometheus 客户端。需要时再引入，并保持 [modules.md](modules.md) 的依赖方向。
+实现阶段引入了 Postgres 驱动（`pgx/v5`，用于 `internal/storage/postgres`）和 YAML 解析器（`yaml.v3`）；仍未引入 Web 框架、Redis 客户端或 Prometheus 客户端，指标端点由标准库手写。依赖方向保持 [modules.md](modules.md) 的约束。
 
 ## 待核实
 

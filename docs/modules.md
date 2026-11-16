@@ -1,6 +1,6 @@
 # 模块边界
 
-状态：边界说明。除空包注释和空入口外，没有实现。提议中的函数名是交接用语，源码里不存在这些函数。
+状态：边界说明。实现分支已按这些边界完成 Phase 1 / Phase 2 的模拟实现；包列表增加了实现层包（`id`、`clock`、`pricing`、`storage/postgres`、`mock/*`），见 [实现说明](implementation.md)。
 
 ## 已知事实
 
@@ -48,7 +48,7 @@ flowchart TD
 - `usage` 不导入 `billing`。计费需要事实时，由 `billing` 读取 `usage`。
 - `observability` 和 `config` 不导入其他内部包。
 
-当前源码尚未发生这些导入。`cmd` 故意不引用 `internal`，空入口就不会把未实现模块启动起来。
+实现分支里 `cmd` 是唯一组合根，导入全部业务包；`internal` 包之间的导入方向仍遵守上面的约束。实现新增的 `internal/pricing`、`internal/id`、`internal/clock` 是向下依赖的叶子包，不反向依赖上层。
 
 ## 包
 

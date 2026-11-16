@@ -1,6 +1,6 @@
 # 安全
 
-状态：设计约束。没有过滤器和日志实现。示例配置不含真实密钥，见 [aggregator.example.yaml](../configs/aggregator.example.yaml)。
+状态：设计约束，已有模拟实现。SSRF/DNS rebinding 拨号检查、TLS 1.2+、不跟随重定向、头部白名单、体积/超时限制、日志字段白名单与指标标签限制都在实现里并由测试覆盖。示例配置不含真实密钥，见 [aggregator.example.yaml](../configs/aggregator.example.yaml)。
 
 ## 已知事实
 

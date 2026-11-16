@@ -1,13 +1,337 @@
-// Command relay-aggregator 是将来的进程入口。
+// Command relay-aggregator is the relay-aggregator process.
 //
-// 当前骨架不打开套接字，不读取密钥，不访问现有平台，不转发上游，不扣积分。
+// It has two modes:
+//   - normal: load a real configuration, connect to the (proposed) Kamer
+//     platform and upstreams, and serve the OpenAI-compatible relay API.
+//   - --simulate: start in-process mock platform/upstreams and a memory store so
+//     the end-to-end pipeline can be demonstrated locally without any real
+//     network dependency. Simulation mode must never be pointed at a real
+//     platform or upstream.
+//
+// The process does not create users, balances or a second ledger. Billing state
+// here is local settlement state; the platform remains the balance truth.
 package main
 
 import (
+	"context"
+	"errors"
+	"flag"
 	"fmt"
+	"net/http"
 	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/JingxuanC/relay-aggregator/internal/billing"
+	"github.com/JingxuanC/relay-aggregator/internal/clock"
+	"github.com/JingxuanC/relay-aggregator/internal/config"
+	"github.com/JingxuanC/relay-aggregator/internal/gateway"
+	"github.com/JingxuanC/relay-aggregator/internal/observability"
+	"github.com/JingxuanC/relay-aggregator/internal/router"
+	storagepostgres "github.com/JingxuanC/relay-aggregator/internal/storage/postgres"
+	"github.com/JingxuanC/relay-aggregator/internal/upstream"
+	"github.com/JingxuanC/relay-aggregator/internal/usage"
 )
 
+type options struct {
+	configPath string
+	simulate   bool
+	listen     string
+	logLevel   string
+}
+
 func main() {
-	fmt.Fprintln(os.Stdout, "relay-aggregator 设计骨架：未监听端口，未实现网关、路由、转发与计费")
+	opts := parseFlags()
+	if err := run(opts); err != nil {
+		fmt.Fprintln(os.Stderr, "relay-aggregator:", err)
+		os.Exit(1)
+	}
+}
+
+func parseFlags() options {
+	var opts options
+	flag.StringVar(&opts.configPath, "config", "configs/aggregator.example.yaml", "path to the YAML configuration")
+	flag.BoolVar(&opts.simulate, "simulate", false, "run with in-process mock platform/upstreams and an in-memory store (never use in production)")
+	flag.StringVar(&opts.listen, "listen", "", "override server.listen from the configuration")
+	flag.StringVar(&opts.logLevel, "log-level", "info", "log level: debug, info, warn or error")
+	flag.Parse()
+	return opts
+}
+
+func run(opts options) error {
+	cfg, err := config.LoadFile(opts.configPath)
+	if err != nil {
+		return err
+	}
+	if opts.listen != "" {
+		cfg.Server.Listen = opts.listen
+	}
+
+	logger := observability.NewLogger(observability.Options{
+		Writer:   os.Stderr,
+		MinLevel: parseLevel(opts.logLevel),
+	})
+	metrics := observability.NewRegistry()
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var sim *simulation
+	if opts.simulate {
+		sim, err = startSimulation(cfg)
+		if err != nil {
+			return err
+		}
+		defer sim.Close()
+		fmt.Println("WARNING: simulation mode. In-process mock platform and upstreams are used; no real platform or upstream is contacted.")
+		fmt.Printf("simulation API key: %s (subject subject-demo, balance 1000000000 CREDIT)\n", simulationAPIKey)
+		fmt.Printf("listening on %s\n", cfg.Server.Listen)
+		fmt.Println("example:")
+		fmt.Printf("  curl -sS http://%s/v1/chat/completions -H 'Authorization: Bearer %s' -H 'Content-Type: application/json' -d '{\"model\":\"placeholder-chat\",\"max_tokens\":64,\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}]}'\n", cfg.Server.Listen, simulationAPIKey)
+	}
+
+	closers, err := buildStack(ctx, cfg, logger, metrics, opts.simulate)
+	if err != nil {
+		return err
+	}
+	defer closers.closeAll()
+
+	handler, err := gateway.NewHandler(closers.deps)
+	if err != nil {
+		return err
+	}
+
+	version := handler.ConfigVersion()
+	logger.Log(ctx, observability.LevelInfo, "configuration loaded", observability.Fields{
+		ConfigVersion: version,
+		Status:        "ready",
+	})
+
+	stopWorkers := make(chan struct{})
+	defer close(stopWorkers)
+	go runOutboxWorker(ctx, closers.billing, metrics, logger)
+	go gateway.NewHealthChecker(
+		cfg, closers.catalog, closers.health, closers.upstreamClient, closers.store,
+		logger, metrics, clock.Real{},
+	).Run(ctx)
+
+	server := &http.Server{
+		Addr:              cfg.Server.Listen,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    64 << 10,
+		ErrorLog:          nil,
+	}
+	metricsServer := startMetricsServer(cfg.Server.MetricsListen, metrics)
+
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- server.ListenAndServe()
+	}()
+	logger.Log(ctx, observability.LevelInfo, "server listening", observability.Fields{Status: "listening"})
+
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			return fmt.Errorf("graceful shutdown: %w", err)
+		}
+		if metricsServer != nil {
+			_ = metricsServer.Shutdown(shutdownCtx)
+		}
+		logger.Log(context.Background(), observability.LevelInfo, "server stopped", observability.Fields{Status: "stopped"})
+		return nil
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return nil
+	}
+}
+
+func parseLevel(value string) observability.Level {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "debug":
+		return observability.LevelDebug
+	case "warn", "warning":
+		return observability.LevelWarn
+	case "error":
+		return observability.LevelError
+	default:
+		return observability.LevelInfo
+	}
+}
+
+// stack is the fully wired dependency set plus the resources that need closing.
+type stack struct {
+	deps           gateway.Deps
+	store          usage.Store
+	billing        billing.Service
+	catalog        upstream.Catalog
+	health         upstream.HealthTracker
+	upstreamClient upstream.Client
+	logger         observability.Logger
+	metrics        observability.Metrics
+	closeFns       []func()
+}
+
+func (s *stack) closeAll() {
+	for i := len(s.closeFns) - 1; i >= 0; i-- {
+		s.closeFns[i]()
+	}
+}
+
+func buildStack(ctx context.Context, cfg *config.Config, logger observability.Logger, metrics observability.Metrics, simulate bool) (*stack, error) {
+	s := &stack{logger: logger, metrics: metrics}
+
+	// Storage.
+	switch cfg.Storage.Backend {
+	case config.StorageBackendMemory:
+		if !simulate {
+			fmt.Fprintln(os.Stderr, "WARNING: storage.backend=memory is simulation-only; state does not survive a restart")
+		}
+		s.store = usage.NewMemoryStore()
+	case config.StorageBackendPostgres:
+		dsn, err := resolveEnvironmentSecret(cfg.Storage.PostgresDSNSecretRef)
+		if err != nil {
+			return nil, fmt.Errorf("storage: %w", err)
+		}
+		pgStore, err := storagepostgres.New(ctx, dsn)
+		if err != nil {
+			return nil, err
+		}
+		if err := pgStore.Migrate(ctx); err != nil {
+			pgStore.Close()
+			return nil, fmt.Errorf("storage: migrate: %w", err)
+		}
+		s.store = pgStore
+		s.closeFns = append(s.closeFns, pgStore.Close)
+	default:
+		return nil, fmt.Errorf("storage: unsupported backend %q", cfg.Storage.Backend)
+	}
+
+	// Platform adapter.
+	platformOpts := []billing.PlatformClientOption{
+		billing.WithPlatformLogger(logger),
+		billing.WithPlatformMetrics(metrics),
+	}
+	if simulate {
+		if tc := simulationTLSConfig(); tc != nil {
+			platformOpts = append(platformOpts, billing.WithPlatformHTTPClient(&http.Client{
+				Transport: &http.Transport{TLSClientConfig: tc},
+			}))
+		}
+	}
+	platformClient, err := billing.NewPlatformClient(cfg.Platform, platformOpts...)
+	if err != nil {
+		return nil, err
+	}
+
+	// Upstream catalog, health and client.
+	catalog, err := upstream.NewCatalog(cfg)
+	if err != nil {
+		return nil, err
+	}
+	s.catalog = catalog
+	ids := make([]string, 0, len(cfg.Upstreams))
+	for _, up := range cfg.Upstreams {
+		ids = append(ids, up.ID)
+	}
+	s.health = upstream.NewHealthTracker(cfg.Routing.CircuitBreaker, ids, clock.Real{})
+
+	var secretResolver upstream.SecretResolver = environmentSecretResolver{}
+	var clientOpts []upstream.Option
+	if simulate {
+		secretResolver = staticSecretResolver{value: "sk-simulated-upstream"}
+		clientOpts = append(clientOpts, upstream.WithIPPolicy(allowLoopbackPolicy{}))
+		if sim := simulationTLSConfig(); sim != nil {
+			clientOpts = append(clientOpts, upstream.WithTLSConfig(sim))
+		}
+	}
+	upstreamClient, err := upstream.NewHTTPClient(cfg, catalog, s.health, secretResolver, logger, metrics, clientOpts...)
+	if err != nil {
+		return nil, err
+	}
+	s.upstreamClient = upstreamClient
+
+	// Billing service.
+	billingService, err := billing.NewService(billing.ServiceDeps{
+		Store:           s.store,
+		Platform:        platformClient,
+		Clock:           clock.Real{},
+		Logger:          logger,
+		Metrics:         metrics,
+		ReservationTTL:  cfg.Billing.ReservationTTL,
+		OutboxRetryBase: cfg.Routing.BackoffInitial,
+		OutboxRetryMax:  cfg.Routing.BackoffMax,
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.billing = billingService
+
+	s.deps = gateway.Deps{
+		Config:    cfg,
+		Catalog:   catalog,
+		Health:    s.health,
+		Router:    router.NewDecider(),
+		Upstreams: upstreamClient,
+		Billing:   billingService,
+		Store:     s.store,
+		Logger:    logger,
+		Metrics:   metrics,
+		Clock:     clock.Real{},
+	}
+	return s, nil
+}
+
+// runOutboxWorker drains the local outbox and refreshes backlog metrics.
+func runOutboxWorker(ctx context.Context, service billing.Service, metrics observability.Metrics, logger observability.Logger) {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			for {
+				count, err := service.ProcessOutbox(ctx, 50)
+				if errors.Is(err, billing.ErrOutboxDrained) {
+					break
+				}
+				if err != nil {
+					logger.Log(ctx, observability.LevelError, "outbox worker error", observability.Fields{ErrorCode: "outbox_error"})
+					break
+				}
+				if count == 0 {
+					break
+				}
+			}
+			if counts, err := service.PendingCounts(ctx); err == nil {
+				metrics.OutboxPending(counts.OutboxPending)
+				metrics.ReconciliationPending(counts.ReconciliationPending)
+			}
+		}
+	}
+}
+
+func startMetricsServer(listen string, metrics observability.Registry) *http.Server {
+	if strings.TrimSpace(listen) == "" {
+		return nil
+	}
+	server := &http.Server{
+		Addr:              listen,
+		Handler:           metrics.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			fmt.Fprintln(os.Stderr, "relay-aggregator: metrics server:", err)
+		}
+	}()
+	return server
 }

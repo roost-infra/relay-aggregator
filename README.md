@@ -2,79 +2,78 @@
 
 Kamer 的 AI API 中转聚合层。范围是纯转发和智能路由。用户、API Key、充值和积分主账留在现有平台。
 
-**设计状态：设计文档 + 可编译骨架。业务未实现。**
+**实现状态：Phase 1 与 Phase 2 的模拟实现。** 转发管线、多上游路由、熔断、预留/结算/释放、outbox、日志/指标/安全约束已经落地，并由模拟平台与模拟上游的验收测试覆盖。**没有连接真实 Kamer 平台，也没有连接真实上游，不声称生产可用。** 真实接口、幂等语义和商业前提仍是 [待确认](docs/open-questions.md) 事项。
 
-进程不监听端口，不转发，不鉴权，不扣费。仓库里没有健康检查端点。`go build` 通过只说明入口能编译，不能说明 OpenAI 兼容 API 已经可用，也不能说明已经对接 Kamer 平台。
+实现计划和设计取舍见 [实现计划](docs/implementation-plan.md) 与 [实现说明](docs/implementation.md)。设计文档（PRD、架构、契约、计费状态机、路由、安全、可观测、阶段）保持原样，状态以各文件标签为准。
 
-默认分支仅含初始 README，提交 `b41ed88fff60e97666c8882e8740356ed11043ec`。本设计在独立分支，通过 draft PR 评审。合并不在本次范围内。
+## 已实现
 
-## 阅读顺序
+- `POST /v1/chat/completions`（OpenAI 兼容），`stream=true` 明确拒绝。
+- 平台适配：API Key introspect、余额预检、reserve / settle / release、按幂等键查询；结果未知时先查询再决定，不盲目转发。
+- 本地状态机与 outbox：请求、attempt、结算、对账事实；outbox 与状态同事务提交，崩溃后按同一幂等键重放。
+- 多上游目录与配置价格快照；cheapest / priority / latency-aware 三种策略；价格过期或无价时不路由。
+- 被动熔断（closed/open/half-open）与可选主动探活（默认关闭）。
+- 分阶段重试：只有连接前失败可以换上游；发送后、首字节后不换。
+- 安全：上游 SSRF/DNS rebinding 防护、TLS 1.2+、不跟随重定向、头部白名单、请求体上限；日志字段白名单，正文与密钥不落日志；指标标签不含用户/请求标识。
+- 进程内指标（Prometheus 文本格式）与结构化 JSON 日志。
+- Postgres 存储实现与 migrations（`TEST_POSTGRES_DSN` 集成测试；未设置时默认跳过）。
+- `--simulate` 演示模式：进程内模拟平台 + 模拟上游 + 内存存储，端到端可 curl。
 
-1. [用户需求转录](docs/requirements/original-v0.1.md)：转交正文。架构图已文字化，澄清不在其中。
-2. [PRD](docs/PRD.md)：原始要求与设计澄清分开。
-3. [架构](docs/architecture.md)、[模块](docs/modules.md)、[平台契约](docs/integration-contract.md)、[计费状态机](docs/billing-state-machine.md)、[路由](docs/routing.md)。
-4. [技术选型](docs/tech-choices.md)、[安全](docs/security.md)、[可观测](docs/observability.md)、[阶段验收](docs/phases.md)。
-5. [待确认](docs/open-questions.md)：未知接口不挡住本提案，但挡住生产声明。
+## 快速开始（模拟模式）
 
-文档之间使用相对链接。
-
-## 目录
-
-```text
-.
-├── cmd/relay-aggregator/                 最小入口：打印说明并退出
-│   ├── README.md
-│   └── main.go
-├── configs/aggregator.example.yaml       占位示例，进程不加载
-├── docs/
-│   ├── PRD.md
-│   ├── architecture.md
-│   ├── billing-state-machine.md
-│   ├── integration-contract.md
-│   ├── modules.md
-│   ├── observability.md
-│   ├── open-questions.md
-│   ├── phases.md
-│   ├── requirements/original-v0.1.md
-│   ├── routing.md
-│   ├── security.md
-│   └── tech-choices.md
-├── internal/
-│   ├── README.md
-│   ├── billing/          README.md + doc.go
-│   ├── config/           README.md + doc.go
-│   ├── gateway/          README.md + doc.go
-│   ├── observability/    README.md + doc.go
-│   ├── router/           README.md + doc.go
-│   ├── upstream/         README.md + doc.go
-│   └── usage/            README.md + doc.go
-├── .gitignore
-├── go.mod
-└── README.md
+```bash
+go build ./...
+go run ./cmd/relay-aggregator --simulate --config configs/aggregator.example.yaml
 ```
 
-`internal` 各包的 `doc.go` 只有包注释，没有路由、转发或计费函数。模块是并列包，Router 不放在 Gateway 目录里面，避免依赖方向被目录层级写反。说明见 [internal/README.md](internal/README.md)。
+模拟模式启动后：
+
+```bash
+curl -sS http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Authorization: Bearer sk-simulated-key' \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"placeholder-chat","max_tokens":64,"messages":[{"role":"user","content":"hello"}]}'
+```
+
+模拟平台接受 `sk-simulated-key`（subject `subject-demo`，余额 1,000,000,000 CREDIT）。`--simulate` 只能用于本机演示和验收，不能指向真实平台或真实上游。
 
 ## 本地检查
 
-在仓库根目录：
-
 ```bash
-go build -o /tmp/relay-aggregator ./cmd/relay-aggregator
+go build ./...
 go vet ./...
 gofmt -l .
+go test ./...
+go test -race ./...
+go test -bench=BenchmarkRouteDecision -benchmem -run='^$' ./internal/router
 ```
 
-`gofmt -l` 无输出表示 Go 源文件已格式化。需要本机有 Go 1.22 或兼容版本。模块没有第三方依赖。
+也可以使用 `make build`、`make test`、`make race`、`make bench`、`make run-sim`。
 
-## 交接时不要做的事
+Postgres 集成测试默认跳过，只有设置 `TEST_POSTGRES_DSN` 才会执行：
 
-- 不要建用户表、密码、OAuth、充值单或积分主账。Billing Adapter 只保存平台给出的 `subject_ref`，以及本地请求和结算状态。
-- 不要在平台契约确认前把 [integration-contract.md](docs/integration-contract.md) 里的路径当成已对接 API。
-- 不要提交真实密钥。示例主机以 `.example.invalid` 结尾，密钥只出现 `secret://placeholder/...`。
-- 不要把对话正文写入日志、指标、追踪或数据库。
-- 实现代码时遵守 [modules.md](docs/modules.md) 的依赖方向。从 [phases.md](docs/phases.md) 的 Phase 1 模拟验收做起。
+```bash
+TEST_POSTGRES_DSN='postgres://user:pass@127.0.0.1:5432/relay_test?sslmode=disable' \
+  go test ./internal/storage/postgres/...
+```
+
+## 配置
+
+配置形状固定为 [configs/aggregator.example.yaml](configs/aggregator.example.yaml)，解析是严格的：未知键、绕过 TLS 校验的键、真实密钥、非 https 上游都会在启动时被拒绝。主机以 `.example.invalid` 结尾，密钥只出现 `secret://placeholder/...`。`secret://env/NAME` 可由本地开发环境变量解析；生产应使用 KMS 或现有平台密钥托管（待核实）。
+
+## 验收
+
+[phases.md](docs/phases.md) 的 Phase 1 / Phase 2 验收矩阵映射到实际测试，见 [实现说明](docs/implementation.md)。当前结论是**模拟通过**，不是生产可用；真实平台接通前仍需满足 [上线门禁](docs/integration-contract.md)。
+
+## 设计文档
+
+1. [用户需求转录](docs/requirements/original-v0.1.md)
+2. [PRD](docs/PRD.md)
+3. [架构](docs/architecture.md)、[模块](docs/modules.md)、[平台契约](docs/integration-contract.md)、[计费状态机](docs/billing-state-machine.md)、[路由](docs/routing.md)
+4. [技术选型](docs/tech-choices.md)、[安全](docs/security.md)、[可观测](docs/observability.md)、[阶段验收](docs/phases.md)
+5. [实现计划](docs/implementation-plan.md)、[实现说明](docs/implementation.md)
+6. [待确认](docs/open-questions.md)
 
 ## 明确不包含
 
-真实上游调用、真实扣费、真实支付、管理后台、流式响应、价格抓取、生产可用性声明。
+真实平台/上游调用、真实扣费、真实支付、流式响应、embeddings、价格自动同步、管理后台、生产可用性声明。
