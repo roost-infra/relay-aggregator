@@ -1,0 +1,41 @@
+{
+  "name": "ignored-internal-name",
+  "version": "2.1.0",
+  "description": "Team pack",
+  "prompts": {
+    "compressPhilosophy": "be terse",
+    "howToCompressRules": "keep exact values",
+    "unknownRule": "dropped"
+  },
+  "promptSections": {
+    "acpTags": "custom tags",
+    "tools": null,
+    "philosophy": "lead",
+    "unknownSection": "dropped"
+  },
+  "nudgeSections": {
+    "efficiencyNote": "lean note",
+    "t2Guidance": null,
+    "bogus": "dropped"
+  },
+  "toolPrompts": {
+    "compress": {
+      "description": "team compress",
+      "paramDescriptions": {
+        "content": "team content",
+        "other": 2
+      }
+    },
+    "decompress": {
+      "paramDescriptions": {
+        "blockId": "team block"
+      }
+    },
+    "bad": 1
+  },
+  "adapters": {
+    "pi": {
+      "x": 1
+    }
+  }
+}

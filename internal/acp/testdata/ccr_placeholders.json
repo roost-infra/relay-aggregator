@@ -1,0 +1,317 @@
+{
+  "built": [
+    {
+      "input": {
+        "ref": "m00423",
+        "kind": "shell output",
+        "tokens": 4213,
+        "head": "some preview",
+        "command": "npm run build",
+        "retrieveToolName": "acp_retrieve"
+      },
+      "placeholder": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": {
+        "ref": "m00423",
+        "kind": "shell output",
+        "tokens": 4213,
+        "retrieveToolName": "acp_retrieve",
+        "title": "npm run build"
+      },
+      "stripped": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text"
+    },
+    {
+      "input": {
+        "ref": "m00001",
+        "kind": "tool result",
+        "tokens": 7,
+        "head": "tiny",
+        "retrieveToolName": "acp_retrieve"
+      },
+      "placeholder": "📦 [acp-stored #m00001 · tool result · 7 tok] `tiny`\n   → acp_retrieve(\"m00001\") returns the full text",
+      "parsed": {
+        "ref": "m00001",
+        "kind": "tool result",
+        "tokens": 7,
+        "retrieveToolName": "acp_retrieve",
+        "title": "tiny"
+      },
+      "stripped": "📦 [acp-stored #m00001 · tool result · 7 tok] `tiny`\n   → acp_retrieve(\"m00001\") returns the full text"
+    },
+    {
+      "input": {
+        "ref": "m100000",
+        "kind": "shell output",
+        "tokens": 1234567,
+        "head": "wide preview",
+        "command": "npm test",
+        "retrieveToolName": "acp_retrieve"
+      },
+      "placeholder": "📦 [acp-stored #m100000 · shell output · 1,234,567 tok] `npm test`\n   → acp_retrieve(\"m100000\") returns the full text",
+      "parsed": {
+        "ref": "m100000",
+        "kind": "shell output",
+        "tokens": 1234567,
+        "retrieveToolName": "acp_retrieve",
+        "title": "npm test"
+      },
+      "stripped": "📦 [acp-stored #m100000 · shell output · 1,234,567 tok] `npm test`\n   → acp_retrieve(\"m100000\") returns the full text"
+    },
+    {
+      "input": {
+        "ref": "m00007",
+        "kind": "web fetch",
+        "tokens": 999,
+        "head": "title with `backticks` inside",
+        "retrieveToolName": "acp_retrieve"
+      },
+      "placeholder": "📦 [acp-stored #m00007 · web fetch · 999 tok] `title with `backticks` inside`\n   → acp_retrieve(\"m00007\") returns the full text",
+      "parsed": {
+        "ref": "m00007",
+        "kind": "web fetch",
+        "tokens": 999,
+        "retrieveToolName": "acp_retrieve",
+        "title": "title with `backticks` inside"
+      },
+      "stripped": "📦 [acp-stored #m00007 · web fetch · 999 tok] `title with `backticks` inside`\n   → acp_retrieve(\"m00007\") returns the full text"
+    },
+    {
+      "input": {
+        "ref": "m00008",
+        "kind": "kind·with·dots",
+        "tokens": 100,
+        "head": "h",
+        "retrieveToolName": "a.b-c_d"
+      },
+      "placeholder": "📦 [acp-stored #m00008 · kind·with·dots · 100 tok] `h`\n   → a.b-c_d(\"m00008\") returns the full text",
+      "parsed": {
+        "ref": "m00008",
+        "kind": "kind·with·dots",
+        "tokens": 100,
+        "retrieveToolName": "a.b-c_d",
+        "title": "h"
+      },
+      "stripped": "📦 [acp-stored #m00008 · kind·with·dots · 100 tok] `h`\n   → a.b-c_d(\"m00008\") returns the full text"
+    },
+    {
+      "input": {
+        "ref": "m00009",
+        "kind": "kind · with dots",
+        "tokens": 100,
+        "head": "head",
+        "retrieveToolName": "acp_retrieve"
+      },
+      "placeholder": "📦 [acp-stored #m00009 · kind · with dots · 100 tok] `head`\n   → acp_retrieve(\"m00009\") returns the full text",
+      "parsed": {
+        "ref": "m00009",
+        "kind": "kind · with dots",
+        "tokens": 100,
+        "retrieveToolName": "acp_retrieve",
+        "title": "head"
+      },
+      "stripped": "📦 [acp-stored #m00009 · kind · with dots · 100 tok] `head`\n   → acp_retrieve(\"m00009\") returns the full text"
+    },
+    {
+      "input": {
+        "ref": "m00010",
+        "kind": "shell output",
+        "tokens": 100,
+        "head": "head",
+        "command": "a`b",
+        "retrieveToolName": "acp_retrieve"
+      },
+      "placeholder": "📦 [acp-stored #m00010 · shell output · 100 tok] `a`b`\n   → acp_retrieve(\"m00010\") returns the full text",
+      "parsed": {
+        "ref": "m00010",
+        "kind": "shell output",
+        "tokens": 100,
+        "retrieveToolName": "acp_retrieve",
+        "title": "a`b"
+      },
+      "stripped": "📦 [acp-stored #m00010 · shell output · 100 tok] `a`b`\n   → acp_retrieve(\"m00010\") returns the full text"
+    },
+    {
+      "input": {
+        "ref": "m00011",
+        "kind": "shell output",
+        "tokens": 0,
+        "head": "",
+        "command": "",
+        "retrieveToolName": "acp_retrieve"
+      },
+      "placeholder": "📦 [acp-stored #m00011 · shell output · 0 tok]\n   → acp_retrieve(\"m00011\") returns the full text",
+      "parsed": {
+        "ref": "m00011",
+        "kind": "shell output",
+        "tokens": 0,
+        "retrieveToolName": "acp_retrieve"
+      },
+      "stripped": "📦 [acp-stored #m00011 · shell output · 0 tok]\n   → acp_retrieve(\"m00011\") returns the full text"
+    }
+  ],
+  "parseTexts": [
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": {
+        "ref": "m00423",
+        "kind": "shell output",
+        "tokens": 4213,
+        "retrieveToolName": "acp_retrieve",
+        "title": "npm run build"
+      }
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text\n",
+      "parsed": {
+        "ref": "m00423",
+        "kind": "shell output",
+        "tokens": 4213,
+        "retrieveToolName": "acp_retrieve",
+        "title": "npm run build"
+      }
+    },
+    {
+      "text": "<acp tokens=\"2\" type=\"tool\">m00042</acp>\n📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": {
+        "ref": "m00423",
+        "kind": "shell output",
+        "tokens": 4213,
+        "retrieveToolName": "acp_retrieve",
+        "title": "npm run build"
+      }
+    },
+    {
+      "text": "prefix\n📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text\nsuffix",
+      "parsed": null,
+      "label": "embedded"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text\nextra",
+      "parsed": null,
+      "label": "third-line"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   -> acp_retrieve(\"m00423\") returns the full text",
+      "parsed": null,
+      "label": "wrong-arrow"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n  → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": null,
+      "label": "two-space-indent"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns everything",
+      "parsed": null,
+      "label": "wrong-phrase"
+    },
+    {
+      "text": "📦 [acp-stored #m004234 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m004234\") returns the full text",
+      "parsed": null,
+      "label": "six-digit-ref"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": null,
+      "label": "ungrouped"
+    },
+    {
+      "text": "[acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": null,
+      "label": "no-box"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\r\n   → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": null,
+      "label": "crlf"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00424\") returns the full text",
+      "parsed": null,
+      "label": "ref-mismatch"
+    },
+    {
+      "text": " 📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text",
+      "parsed": null,
+      "label": "leading-space"
+    },
+    {
+      "text": "📦 [acp-stored #m00423 · shell output · 4,213 tok] `npm run build`\n   → acp_retrieve(\"m00423\") returns the full text ",
+      "parsed": null,
+      "label": "trailing-space"
+    }
+  ],
+  "normalized": [
+    {
+      "text": "  a\n\n b \t c ",
+      "maxChars": 96,
+      "result": "a b c"
+    },
+    {
+      "text": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "maxChars": 10,
+      "result": "wwwwwwwwww…"
+    },
+    {
+      "text": "",
+      "maxChars": 10,
+      "result": ""
+    },
+    {
+      "text": "a b c",
+      "maxChars": 96,
+      "result": "a b c"
+    },
+    {
+      "text": "abc",
+      "maxChars": 0,
+      "result": "…"
+    }
+  ],
+  "commands": [
+    {
+      "text": "{\"command\":\"ls -la /tmp\"}",
+      "maxChars": 96,
+      "result": "ls -la /tmp"
+    },
+    {
+      "text": "{\"path\":\"/etc/hosts\"}",
+      "maxChars": 96,
+      "result": "/etc/hosts"
+    },
+    {
+      "text": "{\"url\":\"https://example.com/a b\"}",
+      "maxChars": 96,
+      "result": "https://example.com/a b"
+    },
+    {
+      "text": "{\"path\":\"p\",\"cmd\":\"c\",\"command\":\"first\"}",
+      "maxChars": 96,
+      "result": "first"
+    },
+    {
+      "text": "not json {",
+      "maxChars": 96
+    },
+    {
+      "text": "{\"other\":1}",
+      "maxChars": 96
+    },
+    {
+      "text": "{\"command\":\"   \"}",
+      "maxChars": 96
+    },
+    {
+      "text": "[\"command\"]",
+      "maxChars": 96
+    },
+    {
+      "text": "{\"command\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "maxChars": 10,
+      "result": "xxxxxxxxxx…"
+    },
+    {
+      "text": null,
+      "maxChars": 96
+    }
+  ]
+}

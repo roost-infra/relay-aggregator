@@ -1,0 +1,396 @@
+{
+  "cases": [
+    {
+      "name": "empty input yields no groups",
+      "items": [],
+      "expected": []
+    },
+    {
+      "name": "single item yields one group",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": false
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "contiguous non-user items stay in one group",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00002",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00003",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00004",
+          "isUser": false,
+          "gapBefore": false
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00002",
+            "isUser": false,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00003",
+            "isUser": false,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00004",
+            "isUser": false,
+            "gapBefore": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "user message splits once the group holds three items",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00002",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00003",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00004",
+          "isUser": true,
+          "gapBefore": false
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00002",
+            "isUser": false,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00003",
+            "isUser": false,
+            "gapBefore": false
+          }
+        ],
+        [
+          {
+            "ref": "m00004",
+            "isUser": true,
+            "gapBefore": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "user message does not split a group of fewer than three",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00002",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00003",
+          "isUser": true,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00004",
+          "isUser": false,
+          "gapBefore": false
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00002",
+            "isUser": false,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00003",
+            "isUser": true,
+            "gapBefore": false
+          },
+          {
+            "ref": "m00004",
+            "isUser": false,
+            "gapBefore": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "gapBefore always starts a new group",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00005",
+          "isUser": false,
+          "gapBefore": true
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": false
+          }
+        ],
+        [
+          {
+            "ref": "m00005",
+            "isUser": false,
+            "gapBefore": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "consecutive gaps keep splitting",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": false
+        },
+        {
+          "ref": "m00005",
+          "isUser": false,
+          "gapBefore": true
+        },
+        {
+          "ref": "m00009",
+          "isUser": false,
+          "gapBefore": true
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": false
+          }
+        ],
+        [
+          {
+            "ref": "m00005",
+            "isUser": false,
+            "gapBefore": true
+          }
+        ],
+        [
+          {
+            "ref": "m00009",
+            "isUser": false,
+            "gapBefore": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "leading gapBefore has no predecessor group to split from",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": true
+        },
+        {
+          "ref": "m00002",
+          "isUser": false,
+          "gapBefore": false
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": true
+          },
+          {
+            "ref": "m00002",
+            "isUser": false,
+            "gapBefore": false
+          }
+        ]
+      ]
+    }
+  ],
+  "extraCases": [
+    {
+      "name": "extra fields pass through untouched",
+      "items": [
+        {
+          "ref": "m00001",
+          "isUser": false,
+          "gapBefore": false,
+          "tokens": 7
+        },
+        {
+          "ref": "m00002",
+          "isUser": false,
+          "gapBefore": false,
+          "tokens": 9
+        },
+        {
+          "ref": "m00003",
+          "isUser": true,
+          "gapBefore": false,
+          "tokens": 11
+        },
+        {
+          "ref": "m00004",
+          "isUser": false,
+          "gapBefore": true,
+          "tokens": 13
+        }
+      ],
+      "expected": [
+        [
+          {
+            "ref": "m00001",
+            "isUser": false,
+            "gapBefore": false,
+            "tokens": 7
+          },
+          {
+            "ref": "m00002",
+            "isUser": false,
+            "gapBefore": false,
+            "tokens": 9
+          },
+          {
+            "ref": "m00003",
+            "isUser": true,
+            "gapBefore": false,
+            "tokens": 11
+          }
+        ],
+        [
+          {
+            "ref": "m00004",
+            "isUser": false,
+            "gapBefore": true,
+            "tokens": 13
+          }
+        ]
+      ]
+    }
+  ],
+  "messageKindCases": [
+    {
+      "name": "text message is not a tool message",
+      "message": {
+        "id": "m1",
+        "role": "user",
+        "contentType": "text",
+        "text": "hi"
+      },
+      "expected": false
+    },
+    {
+      "name": "tool call is a tool message",
+      "message": {
+        "id": "m2",
+        "role": "assistant",
+        "contentType": "tool-call",
+        "toolName": "bash",
+        "text": "{}"
+      },
+      "expected": true
+    },
+    {
+      "name": "tool result is a tool message",
+      "message": {
+        "id": "m3",
+        "role": "tool",
+        "contentType": "tool-result",
+        "toolCallId": "c1",
+        "text": "ok"
+      },
+      "expected": true
+    },
+    {
+      "name": "reasoning is not a tool message",
+      "message": {
+        "id": "m4",
+        "role": "assistant",
+        "contentType": "reasoning",
+        "text": "hmm"
+      },
+      "expected": false
+    },
+    {
+      "name": "toolName presence alone never classifies (issue #390)",
+      "message": {
+        "id": "m5",
+        "role": "tool",
+        "contentType": "text",
+        "toolName": "bash",
+        "text": "output"
+      },
+      "expected": false
+    }
+  ]
+}

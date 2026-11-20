@@ -1,0 +1,1585 @@
+{
+  "ruleToolName": "acp_rule",
+  "defaultRuleLimits": {
+    "maxRules": 50,
+    "maxRuleChars": 300
+  },
+  "rulesUsagePrompt": "Use the acp_rule tool to record short, principle-level reminders that must survive context compression:\n- behavioral corrections the user has had to repeat more than once,\n- project invariants the user explicitly asked you to remember,\n- pitfalls you ran into once and must not run into again.\nRules are re-injected into the system prompt every turn. Omit the text argument to list recorded rules.",
+  "resolveLimits": [
+    {
+      "name": "no config",
+      "config": null,
+      "expected": {
+        "maxRules": 50,
+        "maxRuleChars": 300
+      }
+    },
+    {
+      "name": "default config",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "maxRules": 50,
+        "maxRuleChars": 300
+      }
+    },
+    {
+      "name": "maxRules override",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        },
+        "rules": {
+          "maxRules": 10
+        }
+      },
+      "expected": {
+        "maxRules": 10,
+        "maxRuleChars": 300
+      }
+    },
+    {
+      "name": "maxRuleChars override",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        },
+        "rules": {
+          "maxRuleChars": 80
+        }
+      },
+      "expected": {
+        "maxRules": 50,
+        "maxRuleChars": 80
+      }
+    },
+    {
+      "name": "both overrides",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        },
+        "rules": {
+          "maxRules": 3,
+          "maxRuleChars": 20
+        }
+      },
+      "expected": {
+        "maxRules": 3,
+        "maxRuleChars": 20
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "add, dedupe, remove, clear lifecycle",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "steps": [
+        {
+          "kind": "add",
+          "text": "  always run tests before pushing  ",
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule1",
+              "text": "always run tests before pushing"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "always run tests before pushing"
+              }
+            ],
+            "nextRuleId": 2,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "never force-push",
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule2",
+              "text": "never force-push"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "always run tests before pushing"
+              },
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "never force-push",
+          "expected": {
+            "ok": false,
+            "error": "identical rule already exists (rule2) — no change."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "always run tests before pushing"
+              },
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "list",
+          "expected": [
+            {
+              "id": "rule1",
+              "text": "always run tests before pushing"
+            },
+            {
+              "id": "rule2",
+              "text": "never force-push"
+            }
+          ],
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "always run tests before pushing"
+              },
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "formatPrompt",
+          "expected": "# Persistent rules (recorded via acp_rule — kept across compression)\n- [rule1] always run tests before pushing\n- [rule2] never force-push",
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "always run tests before pushing"
+              },
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "formatList",
+          "expected": "1. [rule1] always run tests before pushing\n2. [rule2] never force-push",
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "always run tests before pushing"
+              },
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "allocate",
+          "expected": "rule3",
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "always run tests before pushing"
+              },
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "remove",
+          "id": "rule1",
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule1",
+              "text": "always run tests before pushing"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "remove",
+          "id": "  rule1  ",
+          "expected": {
+            "ok": false,
+            "error": "no rule with id \"rule1\" — list current rules first (omit the text argument)."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "allocate",
+          "expected": "rule3",
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "third rule",
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule3",
+              "text": "third rule"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule2",
+                "text": "never force-push"
+              },
+              {
+                "id": "rule3",
+                "text": "third rule"
+              }
+            ],
+            "nextRuleId": 4,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "clear",
+          "expected": {
+            "ok": true,
+            "count": 2
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [],
+            "nextRuleId": 4,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "clear",
+          "expected": {
+            "ok": true,
+            "count": 0
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [],
+            "nextRuleId": 4,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "list",
+          "expected": [],
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [],
+            "nextRuleId": 4,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "formatPrompt",
+          "expected": "",
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [],
+            "nextRuleId": 4,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "limits: empty, over-length, cap, custom limits",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "steps": [
+        {
+          "kind": "add",
+          "text": "   ",
+          "expected": {
+            "ok": false,
+            "error": "rule text is empty — provide the reminder to record."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [],
+            "nextRuleId": 1,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "expected": {
+            "ok": false,
+            "error": "301 chars exceeds the 300-char limit — keep rules short and principle-level."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [],
+            "nextRuleId": 1,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "limits": {
+            "maxRuleChars": 400
+          },
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule1",
+              "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+              }
+            ],
+            "nextRuleId": 2,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "rule text 0",
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule2",
+              "text": "rule text 0"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+              },
+              {
+                "id": "rule2",
+                "text": "rule text 0"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "one too many",
+          "limits": {
+            "maxRules": 2
+          },
+          "expected": {
+            "ok": false,
+            "error": "rule limit reached (2) — remove or clear outdated rules first."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+              },
+              {
+                "id": "rule2",
+                "text": "rule text 0"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "explicit zero limits",
+          "limits": {
+            "maxRules": 0,
+            "maxRuleChars": 0
+          },
+          "expected": {
+            "ok": false,
+            "error": "20 chars exceeds the 0-char limit — keep rules short and principle-level."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+              },
+              {
+                "id": "rule2",
+                "text": "rule text 0"
+              }
+            ],
+            "nextRuleId": 3,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "unicode length counts UTF-16 code units",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "steps": [
+        {
+          "kind": "add",
+          "text": "改写后的规则内容",
+          "limits": {
+            "maxRuleChars": 7
+          },
+          "expected": {
+            "ok": false,
+            "error": "8 chars exceeds the 7-char limit — keep rules short and principle-level."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [],
+            "nextRuleId": 1,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "🚀🚀🚀",
+          "limits": {
+            "maxRuleChars": 6
+          },
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule1",
+              "text": "🚀🚀🚀"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "🚀🚀🚀"
+              }
+            ],
+            "nextRuleId": 2,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "🚀🚀🚀",
+          "limits": {
+            "maxRuleChars": 5
+          },
+          "expected": {
+            "ok": false,
+            "error": "6 chars exceeds the 5-char limit — keep rules short and principle-level."
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule1",
+                "text": "🚀🚀🚀"
+              }
+            ],
+            "nextRuleId": 2,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "hand-crafted ids backfill the counter",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [
+          {
+            "id": "rule7",
+            "text": "seven"
+          },
+          {
+            "id": "rule3",
+            "text": "three"
+          },
+          {
+            "id": "custom",
+            "text": "custom id"
+          }
+        ],
+        "nextRuleId": 2,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "steps": [
+        {
+          "kind": "allocate",
+          "expected": "rule8",
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule7",
+                "text": "seven"
+              },
+              {
+                "id": "rule3",
+                "text": "three"
+              },
+              {
+                "id": "custom",
+                "text": "custom id"
+              }
+            ],
+            "nextRuleId": 2,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "add",
+          "text": "eight",
+          "expected": {
+            "ok": true,
+            "rule": {
+              "id": "rule8",
+              "text": "eight"
+            }
+          },
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule7",
+                "text": "seven"
+              },
+              {
+                "id": "rule3",
+                "text": "three"
+              },
+              {
+                "id": "custom",
+                "text": "custom id"
+              },
+              {
+                "id": "rule8",
+                "text": "eight"
+              }
+            ],
+            "nextRuleId": 9,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        },
+        {
+          "kind": "allocate",
+          "expected": "rule9",
+          "stateAfter": {
+            "blocks": [],
+            "messageRefs": {
+              "byRaw": {},
+              "byRef": {}
+            },
+            "tokenSnapshot": {},
+            "nudge": {
+              "lastPerMessageNudgeTokens": 0,
+              "lastNudgeShownTokens": 0,
+              "baselineTokens": 0,
+              "anchors": {},
+              "lastShownByTier": {}
+            },
+            "stats": {
+              "tokensCompressed": 0,
+              "compressionCount": 0,
+              "absorbedTokens": 0,
+              "storedCount": 0,
+              "retrievalCount": 0
+            },
+            "absorbed": [],
+            "rules": [
+              {
+                "id": "rule7",
+                "text": "seven"
+              },
+              {
+                "id": "rule3",
+                "text": "three"
+              },
+              {
+                "id": "custom",
+                "text": "custom id"
+              },
+              {
+                "id": "rule8",
+                "text": "eight"
+              }
+            ],
+            "nextRuleId": 9,
+            "nextBlockId": 1,
+            "nextRunId": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "hand-crafted state without nextRuleId",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "steps": []
+    }
+  ]
+}
