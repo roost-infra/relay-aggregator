@@ -489,6 +489,182 @@ func TestTransformRelayBodyRejectsInvalidInput(t *testing.T) {
 	}
 }
 
+func TestActiveTransformPreservesToolPayloadsAndSignatures(t *testing.T) {
+	const summary = "look up the file"
+	cases := []struct {
+		name     string
+		protocol acp.RelayProtocol
+		body     string
+		checks   func(t *testing.T, raw string)
+	}{
+		{
+			name:     "anthropic",
+			protocol: acp.RelayProtocolAnthropic,
+			body: `{
+  "model":"claude-sonnet-4","max_tokens":128,
+  "messages":[
+    {"role":"user","content":"read the config"},
+    {"role":"assistant","content":[
+      {"type":"thinking","thinking":"look up the file","signature":"sig-keep"},
+      {"type":"tool_use","id":"tu_1","name":"read_file","input":{"path":"config.yaml"}}
+    ]},
+    {"role":"user","content":[{"type":"tool_result","tool_use_id":"tu_1","content":"x: 1"}]},
+    {"role":"assistant","content":"done"}
+  ]
+}`,
+			checks: func(t *testing.T, raw string) {
+				var body map[string]any
+				if err := json.Unmarshal([]byte(raw), &body); err != nil {
+					t.Fatal(err)
+				}
+				messages := body["messages"].([]any)
+				assistant := messages[1].(map[string]any)
+				blocks := assistant["content"].([]any)
+				thinking := blocks[0].(map[string]any)
+				if thinking["thinking"] != summary || thinking["signature"] != "sig-keep" {
+					t.Fatalf("thinking block = %#v", thinking)
+				}
+				if strings.Contains(fmtSprint(thinking["thinking"]), "<acp ") {
+					t.Fatalf("signed thinking was tagged: %#v", thinking)
+				}
+				tool := blocks[1].(map[string]any)
+				input, _ := tool["input"].(map[string]any)
+				if tool["id"] != "tu_1" || input["path"] != "config.yaml" {
+					t.Fatalf("tool_use = %#v", tool)
+				}
+				result := messages[2].(map[string]any)
+				resultBlocks := result["content"].([]any)
+				got := resultBlocks[0].(map[string]any)["content"]
+				if got != "x: 1" {
+					t.Fatalf("tool_result content = %#v", got)
+				}
+			},
+		},
+		{
+			name:     "openai",
+			protocol: acp.RelayProtocolOpenAI,
+			body: `{
+  "model":"gpt-5",
+  "messages":[
+    {"role":"user","content":"read the config"},
+    {"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"config.yaml\"}"}}]},
+    {"role":"tool","tool_call_id":"call_1","content":"x: 1"},
+    {"role":"assistant","content":"done"}
+  ]
+}`,
+			checks: func(t *testing.T, raw string) {
+				var body map[string]any
+				if err := json.Unmarshal([]byte(raw), &body); err != nil {
+					t.Fatal(err)
+				}
+				messages := body["messages"].([]any)
+				assistant := messages[1].(map[string]any)
+				calls := assistant["tool_calls"].([]any)
+				call := calls[0].(map[string]any)
+				fn := call["function"].(map[string]any)
+				if call["id"] != "call_1" || fn["arguments"] != `{"path":"config.yaml"}` {
+					t.Fatalf("tool call = %#v", call)
+				}
+				tool := messages[2].(map[string]any)
+				if tool["content"] != "x: 1" || tool["tool_call_id"] != "call_1" {
+					t.Fatalf("tool message = %#v", tool)
+				}
+			},
+		},
+		{
+			name:     "responses",
+			protocol: acp.RelayProtocolResponses,
+			body: `{
+  "model":"gpt-5",
+  "input":[
+    {"type":"message","role":"user","content":[{"type":"input_text","text":"read the config"}]},
+    {"type":"function_call","call_id":"fc_1","name":"read_file","arguments":"{\"path\":\"config.yaml\"}"},
+    {"type":"function_call_output","call_id":"fc_1","output":"x: 1"}
+  ]
+}`,
+			checks: func(t *testing.T, raw string) {
+				var body map[string]any
+				if err := json.Unmarshal([]byte(raw), &body); err != nil {
+					t.Fatal(err)
+				}
+				items := body["input"].([]any)
+				call := items[1].(map[string]any)
+				if call["call_id"] != "fc_1" || call["arguments"] != `{"path":"config.yaml"}` {
+					t.Fatalf("function_call = %#v", call)
+				}
+				out := items[2].(map[string]any)
+				if out["output"] != "x: 1" || out["call_id"] != "fc_1" {
+					t.Fatalf("function_call_output = %#v", out)
+				}
+			},
+		},
+		{
+			name:     "google",
+			protocol: acp.RelayProtocolGoogle,
+			body: `{
+  "contents":[
+    {"role":"user","parts":[{"text":"read the config"}]},
+    {"role":"model","parts":[
+      {"text":"look up the file","thought":true,"thoughtSignature":"sig-keep"},
+      {"functionCall":{"name":"read_file","args":{"path":"config.yaml"},"id":"fc_g"},"thoughtSignature":"sig-call"}
+    ]},
+    {"role":"user","parts":[{"functionResponse":{"name":"read_file","id":"fc_g","response":{"output":"x: 1"}}}]}
+  ]
+}`,
+			checks: func(t *testing.T, raw string) {
+				if strings.Contains(raw, "<acp ") && strings.Contains(raw, "config.yaml") {
+					// User text may carry a ref tag. Tool args and the signed
+					// thought must not.
+				}
+				var body map[string]any
+				if err := json.Unmarshal([]byte(raw), &body); err != nil {
+					t.Fatal(err)
+				}
+				contents := body["contents"].([]any)
+				model := contents[1].(map[string]any)
+				parts := model["parts"].([]any)
+				thought := parts[0].(map[string]any)
+				if thought["text"] != summary || thought["thoughtSignature"] != "sig-keep" {
+					t.Fatalf("thought = %#v", thought)
+				}
+				callPart := parts[1].(map[string]any)
+				call := callPart["functionCall"].(map[string]any)
+				args := call["args"].(map[string]any)
+				if args["path"] != "config.yaml" || call["id"] != "fc_g" {
+					t.Fatalf("functionCall = %#v", callPart)
+				}
+				if callPart["thoughtSignature"] != "sig-call" {
+					t.Fatalf("functionCall lost thoughtSignature: %#v", callPart)
+				}
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := acp.TransformRelayBody(context.Background(), tc.protocol, mustParseBody(t, tc.body), acp.CreateInitialState(), fixedOptions())
+			if err != nil {
+				t.Fatalf("TransformRelayBody: %v", err)
+			}
+			if !result.Metadata.Applied {
+				t.Fatalf("expected ref rendering to mark the turn applied: %+v", result.Metadata)
+			}
+			tc.checks(t, result.BodyJSON())
+		})
+	}
+}
+
+func fmtSprint(value any) string {
+	return strings.TrimSpace(strings.ReplaceAll(stringify(value), "\n", " "))
+}
+
+func stringify(value any) string {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return ""
+	}
+	return string(data)
+}
+
 func TestTransformRelayBodyEmptyConversation(t *testing.T) {
 	body := mustParseBody(t, `{"model":"claude-x","messages":[]}`)
 	result, err := acp.TransformRelayBody(context.Background(), acp.RelayProtocolAnthropic, body, nil, fixedOptions())

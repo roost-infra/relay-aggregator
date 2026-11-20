@@ -447,7 +447,7 @@ func ConversationSignalGoogle(body any, headerValue string) string {
 }
 
 func googleReasoningPart(message CoreMessage) any {
-	text := coreTextValue(message)
+	text := ProtocolPayloadText(message)
 	raw := googleRawParts(message)
 	if len(raw) > 0 {
 		part := wireOrderedObject(raw[0])
@@ -469,7 +469,7 @@ func googleToolCallPart(message CoreMessage) any {
 			return raw[0]
 		}
 	}
-	functionCall := wireObjectOf("name", coreStringValue(message.ToolName, "unknown"), "args", googleJSONValue(coreTextValue(message)))
+	functionCall := wireObjectOf("name", coreStringValue(message.ToolName, "unknown"), "args", googleJSONValue(ProtocolPayloadText(message)))
 	if message.ToolCallID != nil && *message.ToolCallID != "" {
 		functionCall.set("id", *message.ToolCallID)
 	}
@@ -494,7 +494,7 @@ func googleToolResultParts(message CoreMessage) []any {
 	}
 	functionResponse := wireObjectOf(
 		"name", coreStringValue(message.ToolName, "unknown"),
-		"response", googleJSONValue(coreTextValue(message)),
+		"response", googleJSONValue(ProtocolPayloadText(message)),
 	)
 	if message.ToolCallID != nil && *message.ToolCallID != "" {
 		functionResponse.set("id", *message.ToolCallID)

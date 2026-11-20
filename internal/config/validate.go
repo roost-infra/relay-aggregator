@@ -673,6 +673,14 @@ func (p *problems) validateMemory(c *Config) {
 		p.addf("memory.mode: must be one of %q, %q, got %q",
 			MemoryModeAuto, MemoryModeModelDecided, m.Mode)
 	}
+	switch m.Scope {
+	case MemoryScopeUser, MemoryScopeOrg:
+	case "":
+		p.addf("memory.scope: must not be empty")
+	default:
+		p.addf("memory.scope: must be one of %q, %q, got %q",
+			MemoryScopeUser, MemoryScopeOrg, m.Scope)
+	}
 	if m.Retrieve.Limit < 1 || m.Retrieve.Limit > 50 {
 		p.addf("memory.retrieve.limit: must be within [1, 50], got %d", m.Retrieve.Limit)
 	}

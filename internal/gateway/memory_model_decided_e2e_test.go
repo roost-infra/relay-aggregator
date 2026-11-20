@@ -27,7 +27,7 @@ func memoryModelDecidedConfig(server *memoryTestServer, requireSession bool) fun
 // The memory tools are free, so they must still be advertised and never billed.
 func memoryOnlyToolRegistry(t *testing.T, server *memoryTestServer) *tools.Registry {
 	t.Helper()
-	provider, err := memory.NewProvider(memory.ProviderOptions{Client: memoryClientFor(t, server)})
+	provider, err := memory.NewProvider(memory.ProviderOptions{Client: memoryClientFor(t, server), Scope: memory.ScopeOrg})
 	if err != nil {
 		t.Fatalf("memory.NewProvider: %v", err)
 	}

@@ -628,10 +628,7 @@ func CoreToAnthropic(messages []CoreMessage, cacheControls map[string]any) []any
 			}{role: target, blocks: []any{}}
 			active = true
 		}
-		text := ""
-		if message.Text != nil {
-			text = *message.Text
-		}
+		text := ProtocolPayloadText(message)
 		switch message.ContentType {
 		case ContentTypeText:
 			if message.RawAnthropicBlock != nil {
@@ -648,7 +645,7 @@ func CoreToAnthropic(messages []CoreMessage, cacheControls map[string]any) []any
 			if message.ToolName != nil {
 				name = *message.ToolName
 			}
-			block := wireObjectOf("type", "tool_use", "id", callID, "name", name, "input", anthropicSafeParse(text))
+			block := wireObjectOf("type", "tool_use", "id", callID, "name", name, "input", anthropicSafeParse(ProtocolPayloadText(message)))
 			pushBlock(block, message.ID)
 		case ContentTypeToolResult:
 			if message.RawAnthropicBlock != nil {

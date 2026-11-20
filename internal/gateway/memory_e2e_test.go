@@ -168,6 +168,7 @@ func memoryGatewayConfig(server *memoryTestServer, retrieve, write bool, mode st
 		defaults.Write.Enabled = write
 		defaults.Write.Timeout = 2 * time.Second
 		defaults.Write.Mode = mode
+		defaults.Scope = config.MemoryScopeOrg
 		cfg.Memory = defaults
 	}
 }

@@ -93,6 +93,9 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 		return
 	}
 	auth, err := h.deps.Billing.Authorize(ctx, apiKey)
+	if err == nil {
+		req.memoryPrincipal = memoryPrincipal(auth.UserID, apiKey)
+	}
 	if err != nil {
 		apiErr := authAPIError(err)
 		h.recordRejectedAuth(context.WithoutCancel(ctx), requestID, req.model, apiErr.code)
@@ -149,7 +152,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// body is forwarded unchanged. The note is prepended to the latest user
 	// message, so the system/tools cache anchor stays byte-identical.
 	if h.memoryRetrieveEnabled() {
-		injectedBody, memStats := h.retrieveMemory(ctx, requestID, protocol, req.model, auth.SubjectRef, upstreamBody)
+		injectedBody, memStats := h.retrieveMemory(ctx, requestID, protocol, req.model, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), upstreamBody)
 		if memStats.InjectedChars > 0 {
 			upstreamBody = injectedBody
 			inputEstimate += memStats.InjectedTokens
@@ -166,7 +169,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	sessionPresent := memorySessionPresent(r, h.memorySessionHeader())
 	var toolCtx *relayToolContext
 	if h.deps.Tools != nil && h.deps.Tools.Enabled() {
-		preparedTools, prepErr := h.prepareToolContext(protocol, req.model, requestID, auth.SubjectRef, sessionPresent, upstreamBody)
+		preparedTools, prepErr := h.prepareToolContext(protocol, req.model, requestID, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), sessionPresent, upstreamBody)
 		if prepErr != nil {
 			h.log(observability.LevelWarn, "roost tool injection failed", observability.Fields{
 				RequestID: requestID, Model: req.model, Status: "fail_open", ErrorCode: "tool_inject_failed",
@@ -185,10 +188,10 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// load/transform failed: the legacy preflight/nudge lanes must then stay
 	// off, otherwise one request could be compressed twice. A blank session
 	// header is a pass-through and leaves the legacy path untouched.
-	acpTurn, acpActive := h.prepareACPTurn(ctx, r, protocol, requestID, req, modelCfg, auth.SubjectRef, auth.UserID, upstreamBody)
+	acpTurn, acpActive := h.prepareACPTurn(ctx, r, protocol, requestID, req, modelCfg, auth.SubjectRef, auth.UserID, apiKey, upstreamBody)
 	if acpTurn != nil {
 		defer acpTurn.release()
-		if !acpTurn.shadow && acpTurn.applied && len(acpTurn.body) > 0 {
+		if !acpTurn.shadow && (acpTurn.applied || acpTurn.toolsOn) && len(acpTurn.body) > 0 {
 			// Active mode forwards the transformed body. The reservation
 			// estimate is recomputed conservatively (never below the original
 			// downstream estimate) from the real transformed length and the
@@ -342,7 +345,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// write, so a fold round or a retrieved note cannot replace or echo the
 	// text the user actually wrote.
 	memoryRequestBody := clientRequestBody
-	loop := h.runAttemptsWithTools(ctx, requestID, req, upstreamBody, originalUpstreamBody, forwardHeaders, auth.Currency, strategy, snap, decision, mode, inputEstimate, outputCap, start, sse, contextPrepared, toolCtx)
+	loop := h.runAttemptsWithTools(ctx, requestID, req, upstreamBody, originalUpstreamBody, forwardHeaders, auth.Currency, strategy, snap, decision, mode, inputEstimate, outputCap, start, sse, contextPrepared, toolCtx, acpTurn)
 	// Persist the ACP state only after an upstream accepted the request. A
 	// shadow turn or a failed pre-connect attempt leaves the stored state
 	// untouched.

@@ -23,13 +23,15 @@ import (
 // a byte-stable round trip: the JSON marshalled from a loaded state matches the
 // JSON marshalled before Save (map ordering is deterministic in encoding/json).
 type MemoryStore struct {
-	mu      sync.Mutex
-	entries map[SessionKey]memoryEntry
-	now     func() time.Time
+	mu            sync.Mutex
+	entries       map[SessionKey]memoryEntry
+	now           func() time.Time
+	maxStateBytes int
 }
 
 type memoryEntry struct {
 	state     []byte
+	version   int64
 	expiresAt time.Time
 }
 
@@ -46,11 +48,22 @@ func WithMemoryClock(now func() time.Time) MemoryOption {
 	}
 }
 
+// WithMaxStateBytes caps the encoded JSON accepted by Save and SaveRecord.
+// Zero keeps DefaultMaxStateBytes.
+func WithMaxStateBytes(limit int) MemoryOption {
+	return func(store *MemoryStore) {
+		if limit > 0 {
+			store.maxStateBytes = limit
+		}
+	}
+}
+
 // NewMemoryStore returns an empty store.
 func NewMemoryStore(options ...MemoryOption) *MemoryStore {
 	store := &MemoryStore{
-		entries: make(map[SessionKey]memoryEntry),
-		now:     time.Now,
+		entries:       make(map[SessionKey]memoryEntry),
+		now:           time.Now,
+		maxStateBytes: DefaultMaxStateBytes,
 	}
 	for _, option := range options {
 		if option != nil {
@@ -111,29 +124,91 @@ func (store *MemoryStore) Load(ctx context.Context, key SessionKey) (acp.Compres
 }
 
 // Save stores a JSON snapshot of state and resets the key's TTL.
+// It is last-writer-wins for callers that do not hold a version: it writes at
+// the version currently stored. Cross-process callers must use SaveRecord.
 func (store *MemoryStore) Save(ctx context.Context, key SessionKey, state acp.CompressionState, ttl time.Duration) error {
-	ctx = contextOrBackground(ctx)
-	if err := ctx.Err(); err != nil {
+	record, found, err := store.LoadRecord(ctx, key)
+	if err != nil {
 		return err
+	}
+	version := int64(0)
+	if found {
+		version = record.Version
+	}
+	_, err = store.SaveRecord(ctx, key, StateRecord{State: state, Version: version}, ttl)
+	return err
+}
+
+// LoadRecord returns the snapshot and its fencing version.
+func (store *MemoryStore) LoadRecord(ctx context.Context, key SessionKey) (StateRecord, bool, error) {
+	state, found, err := store.Load(ctx, key)
+	if err != nil || !found {
+		return StateRecord{}, false, err
 	}
 	normalized, err := key.Normalize()
 	if err != nil {
-		return err
+		return StateRecord{}, false, err
 	}
-	raw, err := json.Marshal(state)
+	store.mu.Lock()
+	entry, ok := store.entries[normalized]
+	store.mu.Unlock()
+	if !ok {
+		return StateRecord{}, false, nil
+	}
+	return StateRecord{State: state, Version: entry.version}, true, nil
+}
+
+// SaveRecord inserts when record.Version is 0 and the key is absent, or
+// updates when record.Version equals the stored version. A mismatch returns
+// ErrVersionConflict and leaves the stored snapshot untouched.
+func (store *MemoryStore) SaveRecord(ctx context.Context, key SessionKey, record StateRecord, ttl time.Duration) (StateRecord, error) {
+	ctx = contextOrBackground(ctx)
+	if err := ctx.Err(); err != nil {
+		return StateRecord{}, err
+	}
+	normalized, err := key.Normalize()
 	if err != nil {
-		return fmt.Errorf("acpstore: encode memory state: %w", err)
+		return StateRecord{}, err
+	}
+	raw, err := json.Marshal(record.State)
+	if err != nil {
+		return StateRecord{}, fmt.Errorf("acpstore: encode memory state: %w", err)
+	}
+	if store.maxStateBytes <= 0 {
+		store.maxStateBytes = DefaultMaxStateBytes
+	}
+	if len(raw) > store.maxStateBytes {
+		return StateRecord{}, fmt.Errorf("%w: %d bytes > %d", ErrStateTooLarge, len(raw), store.maxStateBytes)
 	}
 	expiresAt := store.currentTime().Add(TTLOrDefault(ttl))
 
 	store.mu.Lock()
+	defer store.mu.Unlock()
 	store.ensureEntries()
+	current, exists := store.entries[normalized]
+	if exists && !store.currentTime().Before(current.expiresAt) {
+		delete(store.entries, normalized)
+		exists = false
+	}
+	var next int64
+	switch {
+	case record.Version == 0:
+		if exists {
+			return StateRecord{}, ErrVersionConflict
+		}
+		next = 1
+	default:
+		if !exists || current.version != record.Version {
+			return StateRecord{}, ErrVersionConflict
+		}
+		next = record.Version + 1
+	}
 	store.entries[normalized] = memoryEntry{
 		state:     append([]byte(nil), raw...),
+		version:   next,
 		expiresAt: expiresAt,
 	}
-	store.mu.Unlock()
-	return nil
+	return StateRecord{State: record.State, Version: next}, nil
 }
 
 // Delete removes the key. Deleting an absent key is not an error.

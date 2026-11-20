@@ -67,6 +67,28 @@ func memorySessionPresent(r *http.Request, header string) bool {
 	return strings.TrimSpace(r.Header.Get(header)) != ""
 }
 
+func memoryPrincipal(userID, apiKey string) string {
+	if strings.TrimSpace(userID) != "" {
+		return strings.TrimSpace(userID)
+	}
+	fingerprint, err := acpKeyFingerprint(apiKey)
+	if err != nil {
+		return ""
+	}
+	return "key:" + fingerprint
+}
+
+func (h *Handler) memoryScope() string {
+	if h.deps.Config == nil {
+		return config.MemoryScopeUser
+	}
+	scope := strings.TrimSpace(h.deps.Config.Memory.Scope)
+	if scope == "" {
+		return config.MemoryScopeUser
+	}
+	return scope
+}
+
 func (h *Handler) memoryRetrieveEnabled() bool {
 	// model_decided disables the automatic retrieval path entirely.
 	return h.memoryActive() && !h.memoryModelDecided() && h.deps.Config.Memory.Retrieve.Enabled
@@ -123,7 +145,7 @@ func memoryFirstTurn(protocol upstream.Protocol, body []byte) bool {
 // retrieveMemory runs search_memory and injects the result into the latest user
 // message. It never changes the system/tools prefix (the cache anchor) and
 // every failure returns the original body so the request can proceed.
-func (h *Handler) retrieveMemory(ctx context.Context, requestID string, protocol upstream.Protocol, model, orgID string, body []byte) ([]byte, memoryStats) {
+func (h *Handler) retrieveMemory(ctx context.Context, requestID string, protocol upstream.Protocol, model, orgID, principal string, body []byte) ([]byte, memoryStats) {
 	stats := memoryStats{}
 	if !h.memoryRetrieveEnabled() || len(body) == 0 {
 		return body, stats
@@ -156,7 +178,7 @@ func (h *Handler) retrieveMemory(ctx context.Context, requestID string, protocol
 		return body, stats
 	}
 	stats.RetrievedCount = result.Count
-	retrievedText := strings.TrimSpace(result.Text)
+	retrievedText := memory.FilterScope(h.memoryScope(), principal, strings.TrimSpace(result.Text))
 	if maxChars := h.deps.Config.Memory.Retrieve.MaxTokens * 4; maxChars > 0 {
 		// The server is asked for max_tokens, but the relay also enforces a
 		// character bound so a misbehaving server cannot inject a huge note.
@@ -255,7 +277,7 @@ func (h *Handler) maybeWriteMemory(requestID string, req *relayRequest, orgID st
 		if text == "" {
 			return
 		}
-		go h.writeMemory(requestID, req.model, orgID, mode, memory.Decision{}, memory.RememberInput{Messages: text})
+		go h.writeMemory(requestID, req.model, orgID, req.memoryPrincipal, mode, memory.Decision{}, memory.RememberInput{Messages: text})
 		return
 	}
 	if strings.TrimSpace(decision) == "" {
@@ -264,7 +286,7 @@ func (h *Handler) maybeWriteMemory(requestID string, req *relayRequest, orgID st
 	if strings.TrimSpace(outcome) == "" {
 		outcome = "request completed"
 	}
-	go h.writeMemory(requestID, req.model, orgID, mode, memory.Decision{
+	go h.writeMemory(requestID, req.model, orgID, req.memoryPrincipal, mode, memory.Decision{
 		Decision: boundedText(decision, 1000),
 		Outcome:  boundedText(outcome, 1000),
 		Relation: "caused",
@@ -272,7 +294,7 @@ func (h *Handler) maybeWriteMemory(requestID string, req *relayRequest, orgID st
 	}, memory.RememberInput{})
 }
 
-func (h *Handler) writeMemory(requestID, model, orgID, mode string, decision memory.Decision, remember memory.RememberInput) {
+func (h *Handler) writeMemory(requestID, model, orgID, principal, mode string, decision memory.Decision, remember memory.RememberInput) {
 	timeout := h.deps.Config.Memory.Write.Timeout
 	if timeout <= 0 {
 		timeout = 5 * time.Second
@@ -283,8 +305,10 @@ func (h *Handler) writeMemory(requestID, model, orgID, mode string, decision mem
 	var err error
 	switch mode {
 	case config.MemoryWriteModeRemember:
+		remember.Messages = memory.StampScope(h.memoryScope(), principal, remember.Messages)
 		err = h.deps.Memory.Remember(ctx, orgID, remember)
 	default:
+		decision.Decision = memory.StampScope(h.memoryScope(), principal, decision.Decision)
 		err = h.deps.Memory.RecordDecision(ctx, orgID, decision)
 	}
 	duration := time.Since(start)

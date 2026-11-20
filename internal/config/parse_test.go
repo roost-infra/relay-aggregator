@@ -586,7 +586,7 @@ func TestParseRejectsUnknownTierKeys(t *testing.T) {
 // roostConfigPath is the live FYT-facing configuration. The test keeps the
 // long-context tiers and peak windows from fyt-prices.json loadable and wired
 // to the catalog base price.
-const roostConfigPath = "../../configs/roost.yaml"
+const roostConfigPath = "../../configs/fixtures/long-context.yaml"
 
 func TestLoadFileRoostLongContextPricing(t *testing.T) {
 	cfg, err := LoadFile(roostConfigPath)

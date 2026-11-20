@@ -41,12 +41,21 @@ const (
 	MemoryWriteKindRemember = "remember"
 )
 
+// Memory scopes. User is private to the authenticated principal. Org is an
+// explicit organization-wide bucket and must be selected in configuration.
+const (
+	ScopeUser = "user"
+	ScopeOrg  = "org"
+)
+
 // ProviderOptions configures the memory tool provider.
 type ProviderOptions struct {
 	// Client is the already-wired causal-memory MCP client. Required.
 	Client *Client
 	// MaxOutputChars bounds the model-visible search text. Zero uses 16000.
 	MaxOutputChars int
+	// Scope is ScopeUser or ScopeOrg. Empty means ScopeUser.
+	Scope string
 }
 
 // Provider exposes the causal-memory client as three relay-owned function
@@ -57,6 +66,7 @@ type ProviderOptions struct {
 type Provider struct {
 	client      *Client
 	maxOutput   int
+	scope       string
 	definitions []wire.ToolDef
 }
 
@@ -70,9 +80,17 @@ func NewProvider(opts ProviderOptions) (*Provider, error) {
 	if maxOutput <= 0 {
 		maxOutput = defaultProviderMaxOutputChars
 	}
+	scope := strings.TrimSpace(opts.Scope)
+	if scope == "" {
+		scope = ScopeUser
+	}
+	if scope != ScopeUser && scope != ScopeOrg {
+		return nil, fmt.Errorf("%w: memory scope %q", ErrInvalidConfig, scope)
+	}
 	return &Provider{
 		client:      opts.Client,
 		maxOutput:   maxOutput,
+		scope:       scope,
 		definitions: providerDefinitions(),
 	}, nil
 }
@@ -210,11 +228,16 @@ func (p *Provider) search(ctx context.Context, call tools.Call) (tools.Result, e
 	if strings.TrimSpace(call.OrgID) == "" {
 		return failure(ToolMemorySearch, ErrorCodeMissingOrg, "organization is required"), nil
 	}
+	principal := strings.TrimSpace(call.UserID)
+	if p.scope == ScopeUser && principal == "" {
+		return failure(ToolMemorySearch, ErrorCodeMissingOrg, "user scope requires a user"), nil
+	}
 	result, err := p.client.Search(ctx, call.OrgID, boundedText(query, maxProviderQueryChars))
 	if err != nil {
 		return memoryFailure(ToolMemorySearch, err), nil
 	}
-	text := tools.TruncateText(strings.TrimSpace(result.Text), p.maxOutput)
+	text := filterMemoryScope(p.scope, principal, strings.TrimSpace(result.Text))
+	text = tools.TruncateText(text, p.maxOutput)
 	content, err := tools.MarshalResult(map[string]any{
 		"ok":      true,
 		"tool":    ToolMemorySearch,
@@ -255,6 +278,10 @@ func (p *Provider) write(ctx context.Context, call tools.Call) (tools.Result, er
 		if taskTag == "" {
 			taskTag = "relay"
 		}
+		if p.scope == ScopeUser && strings.TrimSpace(call.UserID) == "" {
+			return failure(ToolMemoryWrite, ErrorCodeMissingOrg, "user scope requires a user"), nil
+		}
+		decision = stampMemoryScope(p.scope, call.UserID, decision)
 		err = p.client.RecordDecision(ctx, call.OrgID, Decision{
 			Decision: boundedText(decision, maxProviderDecisionChars),
 			Outcome:  boundedText(outcome, maxProviderOutcomeChars),
@@ -266,6 +293,10 @@ func (p *Provider) write(ctx context.Context, call tools.Call) (tools.Result, er
 		if conversation == "" {
 			return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory_write kind=remember requires a non-empty conversation"), nil
 		}
+		if p.scope == ScopeUser && strings.TrimSpace(call.UserID) == "" {
+			return failure(ToolMemoryWrite, ErrorCodeMissingOrg, "user scope requires a user"), nil
+		}
+		conversation = stampMemoryScope(p.scope, call.UserID, conversation)
 		err = p.client.Remember(ctx, call.OrgID, RememberInput{Messages: conversation})
 	default:
 		return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory_write kind must be decision or remember"), nil
@@ -337,4 +368,67 @@ func memoryFailure(tool string, err error) tools.Result {
 		message = "memory service is unavailable"
 	}
 	return failure(tool, code, message)
+}
+
+// StampScope marks text as belonging to one principal. Organization scope
+// leaves the text unchanged so existing org memories stay readable.
+func StampScope(scope, principal, text string) string {
+	return stampMemoryScope(scope, principal, text)
+}
+
+// FilterScope returns the portion of a memory result visible to scope.
+func FilterScope(scope, principal, text string) string {
+	return filterMemoryScope(scope, principal, text)
+}
+
+func memoryScopeMarker(scope, principal string) string {
+	return "[[relay-scope:" + scope + ":" + strings.TrimSpace(principal) + "]]"
+}
+
+func stampMemoryScope(scope, principal, text string) string {
+	if scope != ScopeUser && scope != ScopeOrg {
+		return text
+	}
+	if scope == ScopeOrg {
+		return text
+	}
+	return memoryScopeMarker(scope, principal) + "\n" + text
+}
+
+// filterMemoryScope keeps only the caller's private entries in user scope.
+// Organization scope drops other users' private markers and keeps unmarked text.
+func filterMemoryScope(scope, principal, text string) string {
+	if !strings.Contains(text, "[[relay-scope:") {
+		if scope == ScopeOrg {
+			return text
+		}
+		return ""
+	}
+	want := memoryScopeMarker(ScopeUser, principal)
+	var kept []string
+	for _, part := range strings.Split(text, "[[relay-scope:") {
+		if strings.TrimSpace(part) == "" {
+			continue
+		}
+		header, body, ok := strings.Cut(part, "]]")
+		if !ok {
+			if scope == ScopeOrg {
+				kept = append(kept, part)
+			}
+			continue
+		}
+		marker := "[[relay-scope:" + header + "]]"
+		body = strings.TrimSpace(body)
+		switch scope {
+		case ScopeUser:
+			if marker == want && body != "" {
+				kept = append(kept, body)
+			}
+		default:
+			if !strings.HasPrefix(marker, "[[relay-scope:"+ScopeUser+":") && body != "" {
+				kept = append(kept, body)
+			}
+		}
+	}
+	return strings.TrimSpace(strings.Join(kept, "\n"))
 }

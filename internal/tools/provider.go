@@ -66,6 +66,7 @@ type Call struct {
 	Input     json.RawMessage
 	Model     string
 	OrgID     string
+	UserID    string
 	RequestID string
 }
 

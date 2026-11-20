@@ -308,3 +308,33 @@ func TestMemoryStoreIsolatesUsers(t *testing.T) {
 		t.Fatalf("Len = %d, want 2", got)
 	}
 }
+
+func TestMemoryStoreVersionFence(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryStore()
+	key, err := NewSessionKey("org", "user", "session")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := store.SaveRecord(ctx, key, StateRecord{State: testState(), Version: 0}, time.Minute)
+	if err != nil || first.Version != 1 {
+		t.Fatalf("insert = %+v err %v", first, err)
+	}
+	if _, err := store.SaveRecord(ctx, key, StateRecord{State: testState(), Version: 0}, time.Minute); !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("second insert err = %v, want conflict", err)
+	}
+	if _, err := store.SaveRecord(ctx, key, StateRecord{State: testState(), Version: 1}, time.Minute); err != nil {
+		t.Fatalf("matching update: %v", err)
+	}
+	loaded, found, err := store.LoadRecord(ctx, key)
+	if err != nil || !found || loaded.Version != 2 {
+		t.Fatalf("loaded version = %d found %v err %v", loaded.Version, found, err)
+	}
+	if _, err := store.SaveRecord(ctx, key, StateRecord{State: testState(), Version: 1}, time.Minute); !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("stale write err = %v, want conflict", err)
+	}
+	again, _, _ := store.LoadRecord(ctx, key)
+	if again.Version != 2 {
+		t.Fatalf("conflict overwrote version to %d", again.Version)
+	}
+}

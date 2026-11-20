@@ -26,14 +26,21 @@ var ErrNilPool = errors.New("acpstore: nil pgx pool")
 // statements that ship. The table name is a constant, never interpolated from
 // caller input.
 var (
-	loadSessionSQL = `SELECT state, expires_at FROM ` + SessionsTable + ` WHERE org_id = $1 AND user_id = $2 AND session_id = $3`
-	saveSessionSQL = `INSERT INTO ` + SessionsTable + ` (
-	org_id, user_id, session_id, state, updated_at, expires_at
-) VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (org_id, user_id, session_id) DO UPDATE SET
-	state = EXCLUDED.state,
-	updated_at = EXCLUDED.updated_at,
-	expires_at = EXCLUDED.expires_at`
+	loadSessionSQL   = `SELECT state, expires_at, version FROM ` + SessionsTable + ` WHERE org_id = $1 AND user_id = $2 AND session_id = $3`
+	insertSessionSQL = `INSERT INTO ` + SessionsTable + ` (
+	org_id, user_id, session_id, state, updated_at, expires_at, version
+) VALUES ($1, $2, $3, $4, $5, $6, 1)
+ON CONFLICT (org_id, user_id, session_id) DO NOTHING
+RETURNING version`
+	updateSessionSQL = `UPDATE ` + SessionsTable + ` SET
+	state = $4,
+	updated_at = $5,
+	expires_at = $6,
+	version = version + 1
+WHERE org_id = $1 AND user_id = $2 AND session_id = $3 AND version = $7
+RETURNING version`
+	// saveSessionSQL remains for static inspection of the fenced update shape.
+	saveSessionSQL   = updateSessionSQL
 	deleteSessionSQL = `DELETE FROM ` + SessionsTable + ` WHERE org_id = $1 AND user_id = $2 AND session_id = $3`
 	deleteExpiredSQL = `DELETE FROM ` + SessionsTable + ` WHERE expires_at <= $1`
 )
@@ -46,15 +53,27 @@ ON CONFLICT (org_id, user_id, session_id) DO UPDATE SET
 // clock-skewed replica follows the same policy for reads and writes; expired
 // rows are reclaimed by DeleteExpired, which callers may run on a timer.
 type PostgresStore struct {
-	pool *pgxpool.Pool
-	now  func() time.Time
+	pool          *pgxpool.Pool
+	now           func() time.Time
+	maxStateBytes int
+	lastCleanup   time.Time
 }
 
 // PostgresOption customizes PostgresStore.
 type PostgresOption func(*postgresOptions)
 
 type postgresOptions struct {
-	now func() time.Time
+	now           func() time.Time
+	maxStateBytes int
+}
+
+// WithPostgresMaxStateBytes caps the encoded JSON accepted by SaveRecord.
+func WithPostgresMaxStateBytes(limit int) PostgresOption {
+	return func(options *postgresOptions) {
+		if limit > 0 {
+			options.maxStateBytes = limit
+		}
+	}
 }
 
 // WithPostgresClock overrides the clock used for updated_at/expires_at and the
@@ -99,13 +118,13 @@ func NewPostgresWithPool(pool *pgxpool.Pool, options ...PostgresOption) (*Postgr
 	if pool == nil {
 		return nil, ErrNilPool
 	}
-	settings := postgresOptions{now: time.Now}
+	settings := postgresOptions{now: time.Now, maxStateBytes: DefaultMaxStateBytes}
 	for _, option := range options {
 		if option != nil {
 			option(&settings)
 		}
 	}
-	return &PostgresStore{pool: pool, now: settings.now}, nil
+	return &PostgresStore{pool: pool, now: settings.now, maxStateBytes: settings.maxStateBytes}, nil
 }
 
 var _ Store = (*PostgresStore)(nil)
@@ -128,64 +147,123 @@ func (store *PostgresStore) Ping(ctx context.Context) error {
 // Load returns the stored state. An expired row is reported as absent; it is
 // not deleted on the read path.
 func (store *PostgresStore) Load(ctx context.Context, key SessionKey) (acp.CompressionState, bool, error) {
+	record, found, err := store.LoadRecord(ctx, key)
+	if err != nil || !found {
+		return acp.CompressionState{}, false, err
+	}
+	return record.State, true, nil
+}
+
+// LoadRecord returns the snapshot and its fencing version. An expired row is
+// reported as absent and is not deleted on the read path.
+func (store *PostgresStore) LoadRecord(ctx context.Context, key SessionKey) (StateRecord, bool, error) {
 	ctx = contextOrBackground(ctx)
 	if err := ctx.Err(); err != nil {
-		return acp.CompressionState{}, false, err
+		return StateRecord{}, false, err
 	}
 	normalized, err := key.Normalize()
 	if err != nil {
-		return acp.CompressionState{}, false, err
+		return StateRecord{}, false, err
 	}
 	if store == nil || store.pool == nil {
-		return acp.CompressionState{}, false, ErrNilPool
+		return StateRecord{}, false, ErrNilPool
 	}
-
 	var (
 		raw       []byte
 		expiresAt time.Time
+		version   int64
 	)
-	err = store.pool.QueryRow(ctx, loadSessionSQL, normalized.OrgID, normalized.UserID, normalized.SessionID).Scan(&raw, &expiresAt)
+	err = store.pool.QueryRow(ctx, loadSessionSQL, normalized.OrgID, normalized.UserID, normalized.SessionID).Scan(&raw, &expiresAt, &version)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return acp.CompressionState{}, false, nil
+		return StateRecord{}, false, nil
 	}
 	if err != nil {
-		return acp.CompressionState{}, false, fmt.Errorf("acpstore: load session: %w", err)
+		return StateRecord{}, false, fmt.Errorf("acpstore: load session: %w", err)
 	}
 	if !store.now().Before(expiresAt) {
-		return acp.CompressionState{}, false, nil
+		return StateRecord{}, false, nil
 	}
 	var state acp.CompressionState
 	if err := json.Unmarshal(raw, &state); err != nil {
-		return acp.CompressionState{}, false, fmt.Errorf("acpstore: decode postgres state: %w", err)
+		return StateRecord{}, false, fmt.Errorf("acpstore: decode postgres state: %w", err)
 	}
-	return state, true, nil
+	return StateRecord{State: state, Version: version}, true, nil
 }
 
-// Save upserts the state and resets the key's TTL in one statement.
+// Save writes state at the version currently stored. It is not a cross-process
+// fence. Gateway turns must call SaveRecord with the version they loaded.
 func (store *PostgresStore) Save(ctx context.Context, key SessionKey, state acp.CompressionState, ttl time.Duration) error {
+	record, found, err := store.LoadRecord(ctx, key)
+	if err != nil {
+		return err
+	}
+	version := int64(0)
+	if found {
+		version = record.Version
+	}
+	_, err = store.SaveRecord(ctx, key, StateRecord{State: state, Version: version}, ttl)
+	return err
+}
+
+// SaveRecord inserts version 1 when expected is 0 and the key is absent, or
+// increments the stored version when it equals record.Version. A mismatch
+// returns ErrVersionConflict and does not modify the row.
+func (store *PostgresStore) SaveRecord(ctx context.Context, key SessionKey, record StateRecord, ttl time.Duration) (StateRecord, error) {
 	ctx = contextOrBackground(ctx)
 	if err := ctx.Err(); err != nil {
-		return err
+		return StateRecord{}, err
 	}
 	normalized, err := key.Normalize()
 	if err != nil {
-		return err
+		return StateRecord{}, err
 	}
 	if store == nil || store.pool == nil {
-		return ErrNilPool
+		return StateRecord{}, ErrNilPool
 	}
-	raw, err := json.Marshal(state)
+	raw, err := json.Marshal(record.State)
 	if err != nil {
-		return fmt.Errorf("acpstore: encode postgres state: %w", err)
+		return StateRecord{}, fmt.Errorf("acpstore: encode postgres state: %w", err)
+	}
+	limit := store.maxStateBytes
+	if limit <= 0 {
+		limit = DefaultMaxStateBytes
+	}
+	if len(raw) > limit {
+		return StateRecord{}, fmt.Errorf("%w: %d bytes > %d", ErrStateTooLarge, len(raw), limit)
 	}
 	now := store.now()
 	expiresAt := now.Add(TTLOrDefault(ttl))
-	if _, err := store.pool.Exec(ctx, saveSessionSQL,
-		normalized.OrgID, normalized.UserID, normalized.SessionID, string(raw), now, expiresAt,
-	); err != nil {
-		return fmt.Errorf("acpstore: save session: %w", err)
+	store.maybeCleanup(ctx, now)
+
+	var version int64
+	if record.Version == 0 {
+		err = store.pool.QueryRow(ctx, insertSessionSQL,
+			normalized.OrgID, normalized.UserID, normalized.SessionID, string(raw), now, expiresAt,
+		).Scan(&version)
+	} else {
+		err = store.pool.QueryRow(ctx, updateSessionSQL,
+			normalized.OrgID, normalized.UserID, normalized.SessionID, string(raw), now, expiresAt, record.Version,
+		).Scan(&version)
 	}
-	return nil
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StateRecord{}, ErrVersionConflict
+	}
+	if err != nil {
+		return StateRecord{}, fmt.Errorf("acpstore: save session: %w", err)
+	}
+	return StateRecord{State: record.State, Version: version}, nil
+}
+
+// maybeCleanup deletes a bounded batch of expired rows at most once a minute.
+func (store *PostgresStore) maybeCleanup(ctx context.Context, now time.Time) {
+	if store == nil {
+		return
+	}
+	if !store.lastCleanup.IsZero() && now.Sub(store.lastCleanup) < time.Minute {
+		return
+	}
+	store.lastCleanup = now
+	_, _ = store.pool.Exec(ctx, `DELETE FROM `+SessionsTable+` WHERE ctid IN (SELECT ctid FROM `+SessionsTable+` WHERE expires_at <= $1 LIMIT 64)`, now)
 }
 
 // Delete removes the key. Deleting an absent key is not an error.

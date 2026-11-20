@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/JingxuanC/relay-aggregator/internal/acp"
 	"github.com/JingxuanC/relay-aggregator/internal/billing"
 	"github.com/JingxuanC/relay-aggregator/internal/context/engine"
 	"github.com/JingxuanC/relay-aggregator/internal/context/wire"
@@ -24,6 +25,7 @@ type relayToolContext struct {
 	protocol  wire.Protocol
 	model     string
 	orgID     string
+	userID    string
 	requestID string
 	// injected is the set of Roost tool names actually advertised on this
 	// request. A call outside this set is client-owned, which is what makes the
@@ -92,7 +94,7 @@ func (c *relayToolContext) canExecuteMore() bool {
 // Model-decided memory tools require an explicit session header (when
 // memory.require_session is true, the default); without one they are removed
 // from this request's advertised surface and cannot be executed.
-func (h *Handler) prepareToolContext(protocol upstream.Protocol, model, requestID, orgID string, sessionPresent bool, body []byte) (*relayToolContext, error) {
+func (h *Handler) prepareToolContext(protocol upstream.Protocol, model, requestID, orgID, userID string, sessionPresent bool, body []byte) (*relayToolContext, error) {
 	registry := h.deps.Tools
 	if registry == nil || !registry.Enabled() || !registry.AllowsModel(model) {
 		return nil, nil
@@ -123,6 +125,7 @@ func (h *Handler) prepareToolContext(protocol upstream.Protocol, model, requestI
 		protocol:        engineProtocol(protocol),
 		model:           model,
 		orgID:           orgID,
+		userID:          userID,
 		requestID:       requestID,
 		injected:        names,
 		body:            injectedBody,
@@ -158,9 +161,19 @@ func (h *Handler) runAttemptsWithTools(
 	sse *sseWriter,
 	prepared *engine.Prepared,
 	toolCtx *relayToolContext,
+	acpTurn *acpTurn,
 ) loopResult {
-	if !toolCtx.active() {
+	acpLoop := acpTurn != nil && acpTurn.toolsOn && !acpTurn.shadow
+	if !toolCtx.active() && !acpLoop {
 		return h.runAttemptsWithCompression(ctx, requestID, req, body, originalBody, forwardHeaders, currency, strategy, snap, initial, mode, inputEstimate, outputCap, requestStart, sse, prepared, nil)
+	}
+	if toolCtx == nil {
+		toolCtx = &relayToolContext{
+			protocol:  engineProtocol(req.protocol),
+			model:     req.model,
+			requestID: requestID,
+			injected:  map[string]bool{},
+		}
 	}
 	defer h.logToolUsage(requestID, req.model, toolCtx)
 
@@ -209,7 +222,7 @@ func (h *Handler) runAttemptsWithTools(
 			return deliver(result)
 		}
 
-		kind := toolCtx.classify(calls)
+		kind := classifyToolCalls(toolCtx, acpTurn, calls)
 		switch kind {
 		case toolCallsNone, toolCallsClient:
 			return deliver(result)
@@ -231,21 +244,27 @@ func (h *Handler) runAttemptsWithTools(
 		}
 
 		toolCtx.rounds++
-		remaining := toolCtx.registry.MaxCallsPerRequest() - toolCtx.callsExecuted
+		remaining := 8 - toolCtx.callsExecuted
+		if toolCtx.registry != nil {
+			remaining = toolCtx.registry.MaxCallsPerRequest() - toolCtx.callsExecuted
+		}
 		execute := len(calls)
 		if execute > remaining {
 			execute = remaining
 		}
 		results := make([][]byte, len(calls))
 		if execute > 0 {
-			copy(results, h.executeRoostToolCalls(ctx, toolCtx, calls[:execute]))
+			copy(results, h.executeRoostToolCalls(ctx, toolCtx, acpTurn, calls[:execute]))
 		}
 		for i := execute; i < len(calls); i++ {
 			results[i] = tools.LimitErrorContent(calls[i].Name)
 			toolCtx.failures++
 		}
 
-		offerTools := toolCtx.canExecuteMore()
+		offerTools := toolCtx.rounds < 4 && toolCtx.callsExecuted < 8
+		if toolCtx.registry != nil {
+			offerTools = toolCtx.canExecuteMore()
+		}
 		// The follow-up must not re-advertise the compression tools: the engine
 		// owns their state and a call would be rendered from the pre-tool
 		// conversation, dropping the exchange we just appended.
@@ -260,7 +279,10 @@ func (h *Handler) runAttemptsWithTools(
 			finalRoundSent = true
 		}
 		baseBody := currentBody
-		if len(result.FinalRequestBody) > 0 {
+		if acpTurn != nil && len(acpTurn.compacted) > 0 {
+			baseBody = acpTurn.compacted
+			acpTurn.compacted = nil
+		} else if len(result.FinalRequestBody) > 0 {
 			// Compression may have rewritten the request in an inner round;
 			// append the tool exchange to what the model actually saw.
 			baseBody = result.FinalRequestBody
@@ -279,16 +301,56 @@ func (h *Handler) runAttemptsWithTools(
 // executeRoostToolCalls runs one round's calls in order. Every call produces a
 // tool_result; a provider failure never aborts the user request. Only a
 // successful call contributes to the usage counters.
-func (h *Handler) executeRoostToolCalls(ctx context.Context, toolCtx *relayToolContext, calls []wire.ToolCall) [][]byte {
+func classifyToolCalls(toolCtx *relayToolContext, turn *acpTurn, calls []wire.ToolCall) toolCallKind {
+	if len(calls) == 0 {
+		return toolCallsNone
+	}
+	owned, client := 0, 0
+	for _, call := range calls {
+		if toolCallOwned(toolCtx, turn, call.Name) {
+			owned++
+		} else {
+			client++
+		}
+	}
+	switch {
+	case owned == 0:
+		return toolCallsClient
+	case client == 0:
+		return toolCallsRoost
+	default:
+		return toolCallsMixed
+	}
+}
+
+func toolCallOwned(toolCtx *relayToolContext, turn *acpTurn, name string) bool {
+	if turn != nil && turn.toolsOn && !turn.shadow && acp.IsGatewayTool(name) {
+		return true
+	}
+	return toolCtx != nil && toolCtx.owns(name)
+}
+
+func (h *Handler) executeRoostToolCalls(ctx context.Context, toolCtx *relayToolContext, acpTurn *acpTurn, calls []wire.ToolCall) [][]byte {
 	results := make([][]byte, len(calls))
 	for i, call := range calls {
 		started := h.now()
+		if acpTurn != nil && acp.IsGatewayTool(call.Name) {
+			results[i] = h.executeACPTool(acpTurn, call)
+			toolCtx.callsExecuted++
+			continue
+		}
+		if toolCtx.registry == nil {
+			results[i] = tools.ErrorContent(call.Name, tools.ErrorCodeUnknownTool, "tool is not available")
+			toolCtx.failures++
+			continue
+		}
 		result, err := toolCtx.registry.Execute(ctx, tools.Call{
 			ID:        call.ID,
 			Name:      call.Name,
 			Input:     json.RawMessage(call.Arguments),
 			Model:     toolCtx.model,
 			OrgID:     toolCtx.orgID,
+			UserID:    toolCtx.userID,
 			RequestID: toolCtx.requestID,
 		})
 		latency := h.now().Sub(started).Milliseconds()

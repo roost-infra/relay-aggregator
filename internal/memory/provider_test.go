@@ -33,6 +33,7 @@ func newProviderForTest(t *testing.T, mock *mockMCP, maxOutput int) *Provider {
 	provider, err := NewProvider(ProviderOptions{
 		Client:         newProviderTestClient(t, mock),
 		MaxOutputChars: maxOutput,
+		Scope:          ScopeOrg,
 	})
 	if err != nil {
 		t.Fatalf("NewProvider: %v", err)
@@ -47,6 +48,26 @@ func decodeToolContent(t *testing.T, result tools.Result) map[string]any {
 		t.Fatalf("tool content is not JSON: %v: %s", err, result.Content)
 	}
 	return payload
+}
+
+func TestUserScopeHidesOtherUsersAndUnmarkedMemory(t *testing.T) {
+	t.Parallel()
+	alice := StampScope(ScopeUser, "alice", "alice-secret")
+	bob := StampScope(ScopeUser, "bob", "bob-secret")
+	mixed := alice + "\n" + bob
+	got := FilterScope(ScopeUser, "alice", mixed)
+	if strings.Contains(got, "bob-secret") || !strings.Contains(got, "alice-secret") {
+		t.Fatalf("alice view = %q", got)
+	}
+	if unmarked := FilterScope(ScopeUser, "alice", "org-wide fact"); unmarked != "" {
+		t.Fatalf("unmarked memory leaked into user scope: %q", unmarked)
+	}
+	if org := FilterScope(ScopeOrg, "alice", mixed); strings.Contains(org, "alice-secret") || strings.Contains(org, "bob-secret") {
+		t.Fatalf("org scope returned private memory: %q", org)
+	}
+	if org := FilterScope(ScopeOrg, "alice", "shared fact"); org != "shared fact" {
+		t.Fatalf("org scope dropped unmarked memory: %q", org)
+	}
 }
 
 func TestProviderDefinitions(t *testing.T) {

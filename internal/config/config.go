@@ -701,6 +701,8 @@ const (
 const (
 	MemoryModeAuto         = "auto"
 	MemoryModeModelDecided = "model_decided"
+	MemoryScopeUser        = "user"
+	MemoryScopeOrg         = "org"
 )
 
 // MemoryConfig is the relay-side configuration of the optional causal-memory
@@ -715,6 +717,9 @@ const (
 // write={enabled:true,timeout:5s,mode:record_decision},
 // inject.header=<untrusted-memory preamble> and inject.format=<roost-memory>.
 type MemoryConfig struct {
+	// Scope is "user" (private to the authenticated principal) or "org"
+	// (explicit organization-wide memory). Default is user.
+	Scope string `yaml:"scope" json:"scope"`
 	// Enabled is the top-level switch. Default false means the relay takes the
 	// original byte-for-byte path and never contacts the memory service.
 	Enabled bool `yaml:"enabled" json:"enabled"`
@@ -777,6 +782,7 @@ type MemoryInjectConfig struct {
 func DefaultMemoryConfig() MemoryConfig {
 	return MemoryConfig{
 		Enabled:          false,
+		Scope:            MemoryScopeUser,
 		Mode:             MemoryModeAuto,
 		RequireSession:   false,
 		MCPURL:           DefaultMemoryMCPURL,

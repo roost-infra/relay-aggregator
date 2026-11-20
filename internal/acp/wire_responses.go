@@ -677,7 +677,7 @@ func responsesPatchOriginalItem(original any, source CoreMessage, next CoreMessa
 		}
 		message.set("name", name)
 		message.set("call_id", callID)
-		message.set("arguments", coreTextValue(next))
+		message.set("arguments", ProtocolPayloadText(next))
 		return message
 	case "function_call_output":
 		callID := ""
@@ -693,7 +693,7 @@ func responsesPatchOriginalItem(original any, source CoreMessage, next CoreMessa
 			message = newJSObject()
 		}
 		message.set("call_id", callID)
-		message.set("output", coreTextValue(next))
+		message.set("output", ProtocolPayloadText(next))
 		return message
 	}
 	return original
@@ -985,7 +985,7 @@ func CoreToResponses(messages []CoreMessage, customToolCallIDs map[string]struct
 						"type", "custom_tool_call",
 						"call_id", callID,
 						"name", name,
-						"input", coreTextValue(message),
+						"input", ProtocolPayloadText(message),
 						"status", "completed",
 					))
 				} else {
@@ -993,7 +993,7 @@ func CoreToResponses(messages []CoreMessage, customToolCallIDs map[string]struct
 						"type", "function_call",
 						"call_id", callID,
 						"name", name,
-						"arguments", coreTextValue(message),
+						"arguments", ProtocolPayloadText(message),
 					))
 				}
 			case ContentTypeReasoning:
@@ -1010,13 +1010,13 @@ func CoreToResponses(messages []CoreMessage, customToolCallIDs map[string]struct
 				out = append(out, wireObjectOf(
 					"type", "custom_tool_call_output",
 					"call_id", callID,
-					"output", coreTextValue(message),
+					"output", ProtocolPayloadText(message),
 				))
 			} else {
 				out = append(out, wireObjectOf(
 					"type", "function_call_output",
 					"call_id", callID,
-					"output", coreTextValue(message),
+					"output", ProtocolPayloadText(message),
 				))
 			}
 		}

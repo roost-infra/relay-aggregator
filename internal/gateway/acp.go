@@ -17,6 +17,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -25,7 +26,9 @@ import (
 	"github.com/JingxuanC/relay-aggregator/internal/acp"
 	"github.com/JingxuanC/relay-aggregator/internal/acpstore"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
+	"github.com/JingxuanC/relay-aggregator/internal/context/wire"
 	"github.com/JingxuanC/relay-aggregator/internal/observability"
+	"github.com/JingxuanC/relay-aggregator/internal/tools"
 	"github.com/JingxuanC/relay-aggregator/internal/upstream"
 )
 
@@ -71,9 +74,21 @@ type acpTurn struct {
 	body       []byte
 	state      *acp.CompressionState
 	metadata   acp.RelayMetadata
+	version    int64
+	toolsOn    bool
+	config     acp.Config
+	compacted  []byte
 	lock       func()
 	released   bool
 	releaseMux sync.Mutex
+}
+
+// recordStore is the fenced session store. A plain Store is not used for
+// active writes: an unversioned overwrite would drop another replica's turn.
+type recordStore interface {
+	acpstore.Store
+	LoadRecord(ctx context.Context, key acpstore.SessionKey) (acpstore.StateRecord, bool, error)
+	SaveRecord(ctx context.Context, key acpstore.SessionKey, record acpstore.StateRecord, ttl time.Duration) (acpstore.StateRecord, error)
 }
 
 func (turn *acpTurn) release() {
@@ -107,6 +122,7 @@ func (h *Handler) prepareACPTurn(
 	modelCfg config.ModelConfig,
 	orgID string,
 	userID string,
+	apiKey string,
 	body []byte,
 ) (*acpTurn, bool) {
 	runtime := h.acp
@@ -124,13 +140,15 @@ func (h *Handler) prepareACPTurn(
 		return nil, false
 	}
 
-	key, err := acpSessionKey(orgID, userID, headerValue)
+	key, err := acpSessionKey(orgID, userID, apiKey, headerValue)
 	if err != nil {
-		h.log(observability.LevelWarn, "acp session header rejected", observability.Fields{
-			RequestID: requestID, Model: req.model, Status: "fail_open",
-			ErrorCode: "acp_invalid_session", ACPProtocol: string(relayProtocol),
+		// Missing identity must not fall into the org-wide bucket, and it must
+		// not disable the legacy compressor. The request passes through.
+		h.log(observability.LevelWarn, "acp session identity rejected", observability.Fields{
+			RequestID: requestID, Model: req.model, Status: "pass_through",
+			ErrorCode: "acp_identity_required", ACPProtocol: string(relayProtocol),
 		})
-		return nil, true
+		return nil, false
 	}
 	release, err := runtime.locks.acquire(ctx, key)
 	if err != nil {
@@ -150,7 +168,16 @@ func (h *Handler) prepareACPTurn(
 		lock:      release,
 	}
 
-	state, found, err := runtime.store.Load(ctx, key)
+	records, ok := runtime.store.(recordStore)
+	if !ok {
+		h.log(observability.LevelWarn, "acp store has no version fence", observability.Fields{
+			RequestID: requestID, Model: req.model, Status: "fail_open",
+			ErrorCode: "acp_store_unversioned", ACPProtocol: string(relayProtocol),
+		})
+		turn.release()
+		return nil, true
+	}
+	loaded, found, err := records.LoadRecord(ctx, key)
 	if err != nil {
 		h.log(observability.LevelWarn, "acp state load failed", observability.Fields{
 			RequestID: requestID, Model: req.model, Status: "fail_open",
@@ -159,9 +186,13 @@ func (h *Handler) prepareACPTurn(
 		turn.release()
 		return nil, true
 	}
+	state := loaded.State
+	version := loaded.Version
 	if !found {
 		state = *acp.CreateInitialState()
+		version = 0
 	}
+	turn.version = version
 
 	parsed, ok := acp.ParseWireJSON(string(body))
 	if !ok {
@@ -172,9 +203,11 @@ func (h *Handler) prepareACPTurn(
 		turn.release()
 		return nil, true
 	}
+	kernelConfig := acp.DefaultConfig(acpContextLimit(modelCfg, runtime.cfg), acpConfigOverrides(runtime.cfg))
+	turn.config = kernelConfig
 	result, err := acp.TransformRelayBody(ctx, relayProtocol, parsed, &state, acp.RelayAdapterOptions{
 		Enabled:   true,
-		Config:    acp.DefaultConfig(acpContextLimit(modelCfg, runtime.cfg), acpConfigOverrides(runtime.cfg)),
+		Config:    kernelConfig,
 		SessionID: key.SessionID,
 	})
 	if err != nil {
@@ -193,6 +226,18 @@ func (h *Handler) prepareACPTurn(
 	if result.Metadata.Applied {
 		if transformed := []byte(result.BodyJSON()); len(transformed) > 0 {
 			turn.body = transformed
+		}
+	}
+	if !turn.shadow {
+		injected, names, injectErr := tools.InjectTools(turn.body, engineProtocol(protocol), wire.CompressionToolDefs())
+		if injectErr != nil {
+			h.log(observability.LevelWarn, "acp tool injection failed", observability.Fields{
+				RequestID: requestID, Model: req.model, Status: "fail_open",
+				ErrorCode: "acp_tool_inject_failed", ACPProtocol: string(relayProtocol),
+			})
+		} else if len(names) > 0 {
+			turn.body = injected
+			turn.toolsOn = true
 		}
 	}
 	h.logACPTurn(turn)
@@ -240,34 +285,133 @@ func (h *Handler) finishACPTurn(turn *acpTurn, loop loopResult) {
 	if turn.shadow || turn.state == nil {
 		return
 	}
-	accepted := loop.Success != nil || loop.Stream != nil
-	if !accepted {
+	if !acpPersistAllowed(loop) {
+		h.log(observability.LevelInfo, "acp state not saved", observability.Fields{
+			RequestID: turn.requestID, Model: turn.model, Status: "skipped",
+			ErrorCode: "acp_persist_skipped", ACPProtocol: string(turn.protocol),
+			ACPVersion: turn.version,
+		})
+		return
+	}
+	records, ok := h.acp.store.(recordStore)
+	if !ok {
+		h.log(observability.LevelWarn, "acp state save skipped", observability.Fields{
+			RequestID: turn.requestID, Model: turn.model, Status: "fail_open",
+			ErrorCode: "acp_store_unversioned", ACPProtocol: string(turn.protocol),
+		})
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), acpSaveTimeout)
 	defer cancel()
-	if err := h.acp.store.Save(ctx, turn.key, *turn.state, h.acp.cfg.TTL); err != nil {
+	saved, err := records.SaveRecord(ctx, turn.key, acpstore.StateRecord{State: *turn.state, Version: turn.version}, h.acp.cfg.TTL)
+	if err != nil {
+		code := "acp_store_save_failed"
+		if errors.Is(err, acpstore.ErrVersionConflict) {
+			code = "acp_version_conflict"
+		}
+		if errors.Is(err, acpstore.ErrStateTooLarge) {
+			code = "acp_state_too_large"
+		}
 		h.log(observability.LevelWarn, "acp state save failed", observability.Fields{
 			RequestID: turn.requestID, Model: turn.model, Status: "fail_open",
-			ErrorCode: "acp_store_save_failed", ACPProtocol: string(turn.protocol),
+			ErrorCode: code, ACPProtocol: string(turn.protocol), ACPVersion: turn.version,
 		})
 		return
 	}
+	turn.version = saved.Version
 	h.log(observability.LevelDebug, "acp state saved", observability.Fields{
 		RequestID: turn.requestID, Model: turn.model, Status: "saved",
 		ACPProtocol: string(turn.protocol),
 	})
 }
 
-// acpSessionKey binds state to the authenticated console user when the
-// platform provides one. A legacy token (or a platform that has not yet bound
-// keys to users) has no user id and falls back to the org-scoped legacy bucket
-// rather than rejecting the request.
-func acpSessionKey(orgID, userID, headerValue string) (acpstore.SessionKey, error) {
-	if strings.TrimSpace(userID) != "" {
-		return acpstore.KeyFromHeader(orgID, userID, headerValue)
+// acpPersistAllowed is true only after a completed upstream attempt. A stream
+// that opened and then failed does not commit compression state.
+func acpPersistAllowed(loop loopResult) bool {
+	if loop.Success == nil {
+		return false
 	}
-	return acpstore.KeyFromHeaderLegacy(orgID, headerValue)
+	if loop.Stream != nil && !loop.Stream.SawDone {
+		return false
+	}
+	return true
+}
+
+// acpSessionKey binds state to the authenticated console user. When the
+// platform has no user id, the key is a one-way fingerprint of the presented
+// API key so two keys in the same org do not share a session. The fingerprint
+// is not the key and must not be logged. An empty key is rejected.
+func acpSessionKey(orgID, userID, apiKey, headerValue string) (acpstore.SessionKey, error) {
+	user := strings.TrimSpace(userID)
+	if user == "" {
+		fingerprint, err := acpKeyFingerprint(apiKey)
+		if err != nil {
+			return acpstore.SessionKey{}, err
+		}
+		user = "key:" + fingerprint
+	}
+	return acpstore.KeyFromHeader(orgID, user, headerValue)
+}
+
+func (h *Handler) executeACPTool(turn *acpTurn, call wire.ToolCall) []byte {
+	if turn == nil || turn.state == nil {
+		return tools.ErrorContent(call.Name, tools.ErrorCodeProviderError, "acp session is not active")
+	}
+	parsed, ok := acp.ParseWireJSON(string(turn.body))
+	if !ok {
+		return tools.ErrorContent(call.Name, tools.ErrorCodeInvalidArguments, "request body is not JSON")
+	}
+	started := time.Now()
+	outcome, err := acp.ExecuteRelayTool(turn.protocol, parsed, turn.state, turn.config, call.Name, call.ID, []byte(call.Arguments))
+	elapsed := time.Since(started).Milliseconds()
+	if err != nil {
+		h.log(observability.LevelWarn, "acp tool failed", observability.Fields{
+			RequestID: turn.requestID, Model: turn.model, ToolName: call.Name,
+			Status: "fail_open", ErrorCode: "acp_tool_failed", LatencyMS: elapsed,
+			ACPProtocol: string(turn.protocol),
+		})
+		return tools.ErrorContent(call.Name, "acp_tool_failed", "acp tool failed")
+	}
+	if !outcome.OK {
+		h.log(observability.LevelInfo, "acp tool rejected", observability.Fields{
+			RequestID: turn.requestID, Model: turn.model, ToolName: call.Name,
+			Status: "rejected", ErrorCode: outcome.ErrorCode, LatencyMS: elapsed,
+			ACPProtocol: string(turn.protocol), ACPDecision: outcome.ErrorCode,
+		})
+		message := "acp tool rejected"
+		if outcome.Detail != "" {
+			message = outcome.Detail
+		}
+		return tools.ErrorContent(call.Name, outcome.ErrorCode, message)
+	}
+	if outcome.State != nil {
+		turn.state = outcome.State
+	}
+	if outcome.Body != nil {
+		if encoded := acp.StringifyWireJSON(outcome.Body); encoded != "" {
+			turn.compacted = []byte(encoded)
+			turn.body = turn.compacted
+		}
+	}
+	h.log(observability.LevelInfo, "acp tool applied", observability.Fields{
+		RequestID: turn.requestID, Model: turn.model, ToolName: call.Name,
+		Status: "ok", LatencyMS: elapsed, ToolCalls: int64(outcome.Blocks),
+		ACPProtocol: string(turn.protocol), ACPVersion: turn.version,
+		ACPDecision: "applied", ACPTokensSaved: int64(outcome.SummaryChars),
+	})
+	if outcome.ModelText == "" {
+		return tools.ErrorContent(call.Name, tools.ErrorCodeProviderError, "acp tool produced no result")
+	}
+	return []byte(outcome.ModelText)
+}
+
+func acpKeyFingerprint(apiKey string) (string, error) {
+	apiKey = strings.TrimSpace(apiKey)
+	if apiKey == "" {
+		return "", fmt.Errorf("%w: empty api key", acpstore.ErrInvalidKey)
+	}
+	sum := sha256.Sum256([]byte(apiKey))
+	return hex.EncodeToString(sum[:16]), nil
 }
 
 func acpRelayProtocol(protocol upstream.Protocol) (acp.RelayProtocol, bool) {

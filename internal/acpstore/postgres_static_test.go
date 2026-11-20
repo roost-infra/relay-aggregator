@@ -54,6 +54,28 @@ func TestMigration0008Static(t *testing.T) {
 	}
 }
 
+func TestMigration0009RepairsRecorded0008(t *testing.T) {
+	t.Parallel()
+	body, err := migrations.FS.ReadFile("0009_acp_sessions_version.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema := string(body)
+	for _, want := range []string{
+		"ADD COLUMN IF NOT EXISTS user_id",
+		"ADD COLUMN IF NOT EXISTS version bigint NOT NULL DEFAULT 1",
+		"PRIMARY KEY (org_id, user_id, session_id)",
+		"IF primary_key_columns IS DISTINCT FROM 'org_id,user_id,session_id'",
+	} {
+		if !strings.Contains(schema, want) {
+			t.Errorf("0009 is missing %q", want)
+		}
+	}
+	if strings.Contains(strings.ToUpper(schema), "DROP TABLE") || strings.Contains(strings.ToUpper(schema), "DELETE FROM") {
+		t.Fatal("0009 deletes data")
+	}
+}
+
 func TestPostgresStatementsStatic(t *testing.T) {
 	t.Parallel()
 
@@ -101,22 +123,22 @@ func TestPostgresStatementsStatic(t *testing.T) {
 		t.Errorf("delete does not key on (org_id, user_id, session_id): %s", deleteSessionSQL)
 	}
 
-	for _, placeholder := range []string{"$1", "$2", "$3", "$4", "$5", "$6"} {
-		if !strings.Contains(saveSessionSQL, placeholder) {
-			t.Errorf("save is missing %s", placeholder)
+	for _, placeholder := range []string{"$1", "$2", "$3", "$4", "$5", "$6", "$7"} {
+		if !strings.Contains(updateSessionSQL, placeholder) {
+			t.Errorf("versioned update is missing %s", placeholder)
 		}
 	}
-	if strings.Contains(saveSessionSQL, "$7") {
-		t.Error("save has more than six placeholders")
+	if !strings.Contains(updateSessionSQL, "version = version + 1") || !strings.Contains(updateSessionSQL, "version = $7") {
+		t.Error("update is not fenced on the stored version")
+	}
+	if !strings.Contains(insertSessionSQL, "ON CONFLICT (org_id, user_id, session_id) DO NOTHING") {
+		t.Error("insert does not refuse to clobber an existing key")
 	}
 	if !strings.Contains(saveSessionSQL, "user_id") {
 		t.Error("save does not write user_id")
 	}
-	if !strings.Contains(saveSessionSQL, "ON CONFLICT (org_id, user_id, session_id) DO UPDATE") {
-		t.Error("save is not an upsert on the (org_id, user_id, session_id) key")
-	}
-	if !strings.Contains(loadSessionSQL, "SELECT state, expires_at") {
-		t.Error("load does not read state and expires_at")
+	if !strings.Contains(loadSessionSQL, "SELECT state, expires_at, version") {
+		t.Error("load does not read state, expires_at and version")
 	}
 	if !strings.Contains(deleteExpiredSQL, "expires_at <= $1") {
 		t.Error("delete expired does not use the deadline parameter")

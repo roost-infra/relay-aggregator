@@ -2,6 +2,7 @@ package acpstore
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/JingxuanC/relay-aggregator/internal/acp"
@@ -11,6 +12,24 @@ import (
 // default is a production-safety property: an accidental zero must not create
 // an immortal per-session payload.
 const DefaultTTL = time.Hour
+
+// DefaultMaxStateBytes is the largest JSON state a store will persist.
+// Oversized snapshots are rejected instead of being written.
+const DefaultMaxStateBytes = 1 << 20
+
+// ErrVersionConflict is returned when SaveRecord's expected version is not the
+// version currently stored. Callers must reload; they must not overwrite.
+var ErrVersionConflict = errors.New("acpstore: version conflict")
+
+// ErrStateTooLarge is returned when the encoded state exceeds the store cap.
+var ErrStateTooLarge = errors.New("acpstore: state exceeds max bytes")
+
+// StateRecord is one stored snapshot plus the fencing version that produced it.
+// Version is 0 when the key is absent. The first successful insert becomes 1.
+type StateRecord struct {
+	State   acp.CompressionState
+	Version int64
+}
 
 // Store persists one acp.CompressionState per (OrgID, UserID, SessionID)
 // triple.

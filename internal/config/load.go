@@ -477,6 +477,9 @@ func applyMemoryDefaults(c *Config, root *yaml.Node) {
 	if !hasPath(root, "memory", "mode") {
 		memory.Mode = defaults.Mode
 	}
+	if !hasPath(root, "memory", "scope") {
+		memory.Scope = defaults.Scope
+	}
 	if !hasPath(root, "memory", "require_session") {
 		// The session requirement follows the mode: model_decided defaults to
 		// requiring an explicit session; auto mode ignores the flag.

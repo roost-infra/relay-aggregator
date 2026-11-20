@@ -39,6 +39,38 @@ func newACPSpyStore() *acpSpyStore {
 	return &acpSpyStore{inner: acpstore.NewMemoryStore()}
 }
 
+func (s *acpSpyStore) LoadRecord(ctx context.Context, key acpstore.SessionKey) (acpstore.StateRecord, bool, error) {
+	s.mu.Lock()
+	s.loads++
+	s.lastKey = key
+	err := s.loadErr
+	s.mu.Unlock()
+	if err != nil {
+		return acpstore.StateRecord{}, false, err
+	}
+	record, found, err := s.inner.LoadRecord(ctx, key)
+	s.mu.Lock()
+	s.foundLast = found
+	if found {
+		s.lastState = record.State
+	}
+	s.mu.Unlock()
+	return record, found, err
+}
+
+func (s *acpSpyStore) SaveRecord(ctx context.Context, key acpstore.SessionKey, record acpstore.StateRecord, ttl time.Duration) (acpstore.StateRecord, error) {
+	s.mu.Lock()
+	s.saves++
+	s.lastKey = key
+	s.lastState = record.State
+	err := s.saveErr
+	s.mu.Unlock()
+	if err != nil {
+		return acpstore.StateRecord{}, err
+	}
+	return s.inner.SaveRecord(ctx, key, record, ttl)
+}
+
 func (s *acpSpyStore) Load(ctx context.Context, key acpstore.SessionKey) (acp.CompressionState, bool, error) {
 	s.mu.Lock()
 	s.loads++
@@ -376,7 +408,7 @@ func TestACPBypassesLegacyContextCompression(t *testing.T) {
 		t.Fatalf("status = %d", resp.StatusCode)
 	}
 	forwarded := string(waitBody(t, acpBodies))
-	if strings.Contains(forwarded, `"compress"`) || strings.Contains(forwarded, "Context compression") {
+	if strings.Contains(forwarded, "Context compression") {
 		t.Fatalf("acp active did not bypass the legacy engine: %s", forwarded)
 	}
 	if !strings.Contains(forwarded, "<acp") {

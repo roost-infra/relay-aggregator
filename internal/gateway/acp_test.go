@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,6 +10,25 @@ import (
 	"github.com/JingxuanC/relay-aggregator/internal/acpstore"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
 )
+
+func TestACPPersistRequiresCompletedAttempt(t *testing.T) {
+	t.Parallel()
+	if acpPersistAllowed(loopResult{}) {
+		t.Fatal("empty result was persisted")
+	}
+	if acpPersistAllowed(loopResult{Stream: &streamOutcome{SawData: true}}) {
+		t.Fatal("stream without a completed attempt was persisted")
+	}
+	if acpPersistAllowed(loopResult{Success: &attemptSuccess{}, Stream: &streamOutcome{SawDone: false}}) {
+		t.Fatal("partial stream was persisted")
+	}
+	if !acpPersistAllowed(loopResult{Success: &attemptSuccess{}}) {
+		t.Fatal("completed non-stream result was not persisted")
+	}
+	if !acpPersistAllowed(loopResult{Success: &attemptSuccess{}, Stream: &streamOutcome{SawDone: true}}) {
+		t.Fatal("finished stream was not persisted")
+	}
+}
 
 func TestACPSessionLocksSerializeSameKey(t *testing.T) {
 	t.Parallel()
@@ -194,21 +214,35 @@ func TestACPContextLimitFallsBackToModelWindow(t *testing.T) {
 func TestACPSessionKeyUsesAuthenticatedUser(t *testing.T) {
 	t.Parallel()
 
-	bound, err := acpSessionKey("org-1", "user-1", "header-1")
+	bound, err := acpSessionKey("org-1", "user-1", "sk-live", "header-1")
 	if err != nil {
 		t.Fatalf("user-bound key: %v", err)
 	}
 	if bound.OrgID != "org-1" || bound.UserID != "user-1" || bound.SessionID != "header-1" {
 		t.Fatalf("user-bound key = %+v", bound)
 	}
-	legacy, err := acpSessionKey("org-1", "", "header-1")
+	first, err := acpSessionKey("org-1", "", "sk-one", "header-1")
 	if err != nil {
-		t.Fatalf("legacy key: %v", err)
+		t.Fatalf("key-scoped key: %v", err)
 	}
-	if legacy.OrgID != "org-1" || legacy.UserID != "" || legacy.SessionID != "header-1" {
-		t.Fatalf("legacy key = %+v", legacy)
+	second, err := acpSessionKey("org-1", "", "sk-two", "header-1")
+	if err != nil {
+		t.Fatalf("second key-scoped key: %v", err)
 	}
-	if _, err := acpSessionKey("org-1", "", ""); err == nil {
+	if first.UserID == "" || second.UserID == "" || first.UserID == second.UserID {
+		t.Fatalf("empty user id collapsed keys: %+v %+v", first, second)
+	}
+	if first.UserID == "user-1" || !strings.HasPrefix(first.UserID, "key:") {
+		t.Fatalf("fingerprint user = %q", first.UserID)
+	}
+	again, err := acpSessionKey("org-1", "", "sk-one", "header-1")
+	if err != nil || again.UserID != first.UserID {
+		t.Fatalf("fingerprint not stable: %v %+v", err, again)
+	}
+	if _, err := acpSessionKey("org-1", "", "", "header-1"); err == nil {
+		t.Fatal("empty api key was accepted")
+	}
+	if _, err := acpSessionKey("org-1", "user-1", "sk-live", ""); err == nil {
 		t.Fatal("blank header was accepted")
 	}
 }

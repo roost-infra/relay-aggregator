@@ -464,7 +464,7 @@ func (s *stack) initTools(ctx context.Context, cfg *config.Config, logger observ
 				Status: "disabled", ErrorCode: "memory_tools_client_unavailable",
 			})
 		} else {
-			provider, err := memory.NewProvider(memory.ProviderOptions{Client: s.memoryClient})
+			provider, err := memory.NewProvider(memory.ProviderOptions{Client: s.memoryClient, Scope: cfg.Memory.Scope})
 			if err != nil {
 				logger.Log(ctx, observability.LevelWarn, "memory tools disabled: provider configuration invalid", observability.Fields{
 					Status: "disabled", ErrorCode: "memory_tools_provider_invalid",

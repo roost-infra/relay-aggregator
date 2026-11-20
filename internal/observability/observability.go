@@ -201,6 +201,8 @@ type Fields struct {
 	ACPNudge        bool
 	ACPBodyHash     string
 	ACPDiffBytes    int64
+	ACPVersion      int64
+	ACPDecision     string
 }
 
 // Logger writes structured request-scoped logs.

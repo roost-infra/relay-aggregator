@@ -393,11 +393,9 @@ func CoreToOpenAI(messages []CoreMessage) []any {
 			}
 			switch message.ContentType {
 			case ContentTypeReasoning:
-				addition := ""
+				addition := ProtocolPayloadText(message)
 				if message.ReasoningContent != nil {
-					addition = *message.ReasoningContent
-				} else if message.Text != nil {
-					addition = *message.Text
+					addition = StripLeadingACPTag(*message.ReasoningContent)
 				}
 				base := ""
 				if pending.reasoning != nil {
@@ -425,10 +423,7 @@ func CoreToOpenAI(messages []CoreMessage) []any {
 				if message.ToolName != nil {
 					name = *message.ToolName
 				}
-				arguments := ""
-				if message.Text != nil {
-					arguments = *message.Text
-				}
+				arguments := ProtocolPayloadText(message)
 				pending.toolCalls = append(pending.toolCalls, wireObjectOf(
 					"id", callID,
 					"type", "function",
@@ -486,7 +481,7 @@ func CoreToOpenAI(messages []CoreMessage) []any {
 				if message.ToolCallID != nil {
 					callID = *message.ToolCallID
 				}
-				out = append(out, wireObjectOf("role", "tool", "tool_call_id", callID, "content", text))
+				out = append(out, wireObjectOf("role", "tool", "tool_call_id", callID, "content", ProtocolPayloadText(message)))
 			}
 		}
 	}

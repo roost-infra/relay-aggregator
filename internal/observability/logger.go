@@ -311,6 +311,10 @@ func addLogFields(record map[string]any, f Fields) {
 	if f.ACPDiffBytes != 0 {
 		record["acp_diff_bytes"] = f.ACPDiffBytes
 	}
+	if f.ACPVersion != 0 {
+		record["acp_version"] = f.ACPVersion
+	}
+	addString(record, "acp_decision", f.ACPDecision)
 }
 
 func addString(record map[string]any, key, value string) {

@@ -3,6 +3,7 @@ package acpstore
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -34,14 +35,16 @@ func TestPostgresStoreIntegration(t *testing.T) {
 		pool.Close()
 		t.Fatalf("ping: %v", err)
 	}
-	body, err := migrations.FS.ReadFile("0008_acp_sessions.sql")
-	if err != nil {
-		pool.Close()
-		t.Fatalf("read migration: %v", err)
-	}
-	if _, err := pool.Exec(ctx, string(body)); err != nil {
-		pool.Close()
-		t.Fatalf("apply 0008_acp_sessions.sql: %v", err)
+	for _, name := range []string{"0008_acp_sessions.sql", "0009_acp_sessions_version.sql"} {
+		body, err := migrations.FS.ReadFile(name)
+		if err != nil {
+			pool.Close()
+			t.Fatalf("read migration %s: %v", name, err)
+		}
+		if _, err := pool.Exec(ctx, string(body)); err != nil {
+			pool.Close()
+			t.Fatalf("apply %s: %v", name, err)
+		}
 	}
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
@@ -93,6 +96,16 @@ func TestPostgresStoreIntegration(t *testing.T) {
 	}
 	if got := mustJSON(t, loaded); got != wantJSON {
 		t.Fatalf("round trip changed JSON\n got: %s\nwant: %s", got, wantJSON)
+	}
+	record, found, err := store.LoadRecord(ctx, key)
+	if err != nil || !found || record.Version != 1 {
+		t.Fatalf("LoadRecord version = %d found %v err %v", record.Version, found, err)
+	}
+	if _, err := store.SaveRecord(ctx, key, StateRecord{State: state, Version: 1}, time.Minute); err != nil {
+		t.Fatalf("fenced update: %v", err)
+	}
+	if _, err := store.SaveRecord(ctx, key, StateRecord{State: state, Version: 1}, time.Minute); !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("stale version err = %v, want conflict", err)
 	}
 
 	// Upsert replaces the payload for the same composite key.

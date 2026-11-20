@@ -1,0 +1,51 @@
+Relay Aggregator third-party notices
+
+This tree contains a Go port of the context-compression kernel and wire codecs
+from billion-context (npm package billion-context, kernel package acp-kernel).
+
+Upstream: https://github.com/ranxianglei/billion-context
+Kernel:   https://github.com/ranxianglei/billion-context/tree/master/kernel
+Pinned package version inspected for this port: acp-kernel 0.0.200
+
+The upstream work is MIT-licensed with an additional attribution term.
+The copyright notice, permission notice and attribution term follow.
+
+---
+
+MIT License
+
+Copyright (c) 2026 ranxianglei
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Additional term — attribution
+
+This product includes billion-context and acp-kernel.
+https://github.com/ranxianglei/billion-context
+https://github.com/ranxianglei/acp-kernel
+
+For a server-side deployment, shipping this NOTICE satisfies the upstream
+attribution term. A user-facing product must also show the same attribution
+on its home page, documentation, or About/Credits page.
+
+---
+
+Tokenizer files under internal/context/tokenize/hf/models/ keep the license
+text that shipped with each tokenizer.json (DeepSeek model license, Apache-2.0
+for Qwen, MIT for GLM). Those terms are separate from the kernel port.

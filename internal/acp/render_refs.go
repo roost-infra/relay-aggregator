@@ -47,6 +47,53 @@ func renderClassifyType(message CoreMessage) string {
 	return string(message.ContentType)
 }
 
+// leadingACPTag matches one ref annotation that renderMessage prepends to text.
+// The tag is an annotation, not part of a tool argument or a signed thinking
+// payload, so wire rebuild strips exactly one leading tag from those fields.
+var leadingACPTag = regexp.MustCompile(`^<acp [^>\n]*>[^<\n]*</acp>\n?`)
+var embeddedACPTag = regexp.MustCompile(`<acp [^>]*>[^<]*</acp>(?:\\n|\n)?`)
+
+// StripEmbeddedACPTags removes ref annotations anywhere in a rendered document
+// so a later decode hashes the same message identity as the untagged source.
+func StripEmbeddedACPTags(text string) string {
+	if text == "" {
+		return text
+	}
+	return embeddedACPTag.ReplaceAllString(text, "")
+}
+
+// StripLeadingACPTag removes one leading <acp …>ref</acp> annotation. Text
+// without that prefix is returned unchanged.
+func StripLeadingACPTag(text string) string {
+	if text == "" {
+		return text
+	}
+	if loc := leadingACPTag.FindStringIndex(text); loc != nil && loc[0] == 0 {
+		return text[loc[1]:]
+	}
+	return text
+}
+
+// ProtocolPayloadText is the text a provider protocol field must carry.
+// Tool arguments, tool results and reasoning are returned without a leading
+// ref tag so JSON arguments stay valid and signed thinking bytes stay the
+// bytes the signature was computed over. Ordinary text keeps its tag.
+func ProtocolPayloadText(message CoreMessage) string {
+	text := ""
+	if message.Text != nil {
+		text = *message.Text
+	}
+	switch message.ContentType {
+	case ContentTypeToolCall, ContentTypeToolResult, ContentTypeReasoning:
+		return StripLeadingACPTag(text)
+	default:
+		if message.ThinkingSignature != nil || message.GoogleThoughtSignature != nil {
+			return StripLeadingACPTag(text)
+		}
+		return text
+	}
+}
+
 func renderACPTag(ref string, tokens int, kind string, ts *int64) string {
 	tag := TagOpen + `tokens="` + formatTokens(tokens) + `" type="` + kind + `"`
 	if ts != nil {

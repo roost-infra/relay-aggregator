@@ -19,6 +19,9 @@ type relayRequest struct {
 	maxTokens           *int64
 	maxCompletionTokens *int64
 	inputEstimate       int64
+	// memoryPrincipal is the authenticated user, or a key fingerprint when the
+	// platform has not bound a user. It is never a raw API key.
+	memoryPrincipal string
 }
 
 // requestedOutputCap returns the client-requested output limit, or zero when
