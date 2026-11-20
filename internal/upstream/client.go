@@ -1,6 +1,7 @@
 package upstream
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -16,6 +17,7 @@ import (
 	"net/http/httptrace"
 	"net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -26,8 +28,6 @@ import (
 )
 
 const (
-	// chatCompletionsPath is appended to the configured upstream base URL.
-	chatCompletionsPath = "/chat/completions"
 	// userAgent identifies this service to upstreams.
 	userAgent = "relay-aggregator/0.1"
 	// defaultUpstreamTimeout applies when neither the upstream config nor the
@@ -40,7 +40,20 @@ const (
 	maxResponseHeaderBytes = 64 << 10
 	// maxRequestIDLen bounds the propagated request id.
 	maxRequestIDLen = 128
+	// maxStreamLineBytes bounds one SSE line. The default bufio.Scanner token
+	// limit (64 KiB) is too small for models that emit long tool-call deltas.
+	maxStreamLineBytes = 4 << 20
 )
+
+// SSE framing used by the OpenAI-compatible streaming contract.
+var (
+	streamDataPrefix = []byte("data: ")
+	streamDoneMarker = []byte("[DONE]")
+)
+
+// forwardHeaderAllowlist is the fixed set of downstream protocol headers copied
+// to the upstream request. The relay never forwards arbitrary client headers.
+var forwardHeaderAllowlist = []string{"Anthropic-Version", "Anthropic-Beta"}
 
 // Additional sentinel errors returned by the HTTP client and its constructor.
 // The contract sentinels (ErrInvalidUpstreamURL, ErrForbiddenAddress,
@@ -58,6 +71,9 @@ var (
 	// ErrMaxInFlight is returned when the per-upstream in-flight limit is
 	// reached and the request deadline expires while waiting.
 	ErrMaxInFlight = errors.New("upstream: max in-flight reached")
+	// ErrStreamIdleTimeout is returned when no SSE line arrives within the
+	// configured stream idle timeout.
+	ErrStreamIdleTimeout = errors.New("upstream: stream idle timeout")
 )
 
 // ErrorClass values recorded on AttemptResult.ErrorClass. They are a small
@@ -80,6 +96,12 @@ const (
 	ErrorClassUnknownUpstream    = "unknown_upstream"
 	ErrorClassMaxInFlight        = "max_in_flight"
 	ErrorClassInvalidRequest     = "invalid_request"
+	// ErrorClassStreamIncomplete marks a 2xx SSE body that ended without
+	// data: [DONE]. Bytes may already have been forwarded to the client.
+	ErrorClassStreamIncomplete = "stream_incomplete"
+	// ErrorClassClientWrite marks a downstream write failure while streaming.
+	// It is not an upstream fault and does not affect upstream health.
+	ErrorClassClientWrite = "client_write"
 )
 
 // StatusError reports a non-2xx HTTP response. It lets callers distinguish an
@@ -191,7 +213,7 @@ func WithMaxBodyBytes(n int64) Option {
 	}
 }
 
-// httpClient implements Client on top of net/http.
+// httpClient implements Client and Streamer on top of net/http.
 type httpClient struct {
 	cfg          *config.Config
 	catalog      Catalog
@@ -205,6 +227,11 @@ type httpClient struct {
 	limits       map[string]chan struct{}
 	maxBodyBytes int64
 }
+
+var (
+	_ Client   = (*httpClient)(nil)
+	_ Streamer = (*httpClient)(nil)
+)
 
 // NewHTTPClient builds the upstream client. The catalog supplies the immutable
 // per-upstream view; the config supplies secret references, health-check paths
@@ -367,12 +394,65 @@ func parseBaseURL(raw string, policy IPPolicy) (*url.URL, error) {
 	return u, nil
 }
 
+// openedAttempt owns the resources of one sent HTTP attempt. close must be
+// called after the response body has been consumed.
+type openedAttempt struct {
+	resp    *http.Response
+	start   time.Time
+	release func()
+	cancel  context.CancelFunc
+}
+
+func (a *openedAttempt) close() {
+	if a == nil {
+		return
+	}
+	if a.release != nil {
+		a.release()
+	}
+	if a.cancel != nil {
+		a.cancel()
+	}
+	if a.resp != nil && a.resp.Body != nil {
+		_ = a.resp.Body.Close()
+	}
+}
+
 // Do implements Client.Do.
 func (c *httpClient) Do(ctx context.Context, req AttemptRequest) AttemptResult {
+	opened, failure := c.openAttempt(ctx, req, "application/json")
+	if failure != nil {
+		return *failure
+	}
+	defer opened.close()
+	return c.handleResponse(req.UpstreamID, req.Protocol, opened.resp, opened.start)
+}
+
+// Stream implements Client.Stream. It forwards the upstream SSE body line by
+// line, parses completion deltas and usage, and never retries: the attempt loop
+// decides what to do with the result.
+func (c *httpClient) Stream(ctx context.Context, req AttemptRequest, sink StreamSink) AttemptResult {
+	opened, failure := c.openAttempt(ctx, req, "text/event-stream")
+	if failure != nil {
+		return *failure
+	}
+	defer opened.close()
+	return c.handleStream(ctx, req.UpstreamID, req.Protocol, opened.resp, opened.start, req.IdleTimeout, sink)
+}
+
+// openAttempt resolves the upstream, acquires the in-flight slot, builds the
+// allowlisted request and sends it. On failure it returns a fully classified
+// AttemptResult; on success the caller owns the returned openedAttempt.
+func (c *httpClient) openAttempt(ctx context.Context, req AttemptRequest, accept string) (*openedAttempt, *AttemptResult) {
 	start := c.clk.Now()
+	fail := func(res AttemptResult) (*openedAttempt, *AttemptResult) {
+		out := c.fail(req.UpstreamID, start, res)
+		return nil, &out
+	}
+
 	up, ok := c.catalog.Upstream(req.UpstreamID)
 	if !ok {
-		return c.fail(req.UpstreamID, start, AttemptResult{
+		return fail(AttemptResult{
 			ErrorClass: ErrorClassUnknownUpstream,
 			ErrorCode:  ErrorClassUnknownUpstream,
 			Err:        fmt.Errorf("upstream: unknown upstream %q", req.UpstreamID),
@@ -380,7 +460,7 @@ func (c *httpClient) Do(ctx context.Context, req AttemptRequest) AttemptResult {
 	}
 	base, ok := c.endpoints[req.UpstreamID]
 	if !ok {
-		return c.fail(req.UpstreamID, start, AttemptResult{
+		return fail(AttemptResult{
 			ErrorClass: ErrorClassUnknownUpstream,
 			ErrorCode:  ErrorClassUnknownUpstream,
 			Err:        fmt.Errorf("upstream: upstream %q has no validated base URL", req.UpstreamID),
@@ -389,16 +469,16 @@ func (c *httpClient) Do(ctx context.Context, req AttemptRequest) AttemptResult {
 
 	timeout := attemptTimeout(up.Timeout, req.Deadline, start)
 	if timeout <= 0 {
-		return c.fail(req.UpstreamID, start, AttemptResult{
+		return fail(AttemptResult{
 			ErrorClass: ErrorClassTimeout,
 			Err:        fmt.Errorf("upstream: attempt deadline already elapsed: %w", context.DeadlineExceeded),
 		})
 	}
 	callCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
 
 	release, err := c.acquire(callCtx, req.UpstreamID)
 	if err != nil {
+		cancel()
 		// The request never left this process, so it is classified as a
 		// pre-connect failure. It is not recorded against upstream health:
 		// the limit belongs to this service, not to the upstream.
@@ -410,13 +490,14 @@ func (c *httpClient) Do(ctx context.Context, req AttemptRequest) AttemptResult {
 			Err:        fmt.Errorf("%w: %v", ErrMaxInFlight, err),
 		}
 		c.observe(req.UpstreamID, res)
-		return res
+		return nil, &res
 	}
-	defer release()
 
 	secret, err := c.resolveSecret(req.UpstreamID)
 	if err != nil {
-		return c.fail(req.UpstreamID, start, AttemptResult{
+		release()
+		cancel()
+		return fail(AttemptResult{
 			ErrorClass: ErrorClassSecretUnavailable,
 			ErrorCode:  ErrorClassSecretUnavailable,
 			Err:        err,
@@ -427,28 +508,40 @@ func (c *httpClient) Do(ctx context.Context, req AttemptRequest) AttemptResult {
 	if body == nil {
 		body = []byte{}
 	}
+	// Path selection is per protocol and per upstream. An unknown config entry
+	// (for example a catalog injected by a test) keeps the chat default.
+	path := config.DefaultUpstreamChatPath
+	if uc, ok := c.cfg.UpstreamByID(req.UpstreamID); ok {
+		path = uc.EndpointPath(req.Protocol)
+	}
 	tracked := &trackedBody{reader: bytes.NewReader(body)}
 	trace := &attemptTrace{}
 	traceCtx := httptrace.WithClientTrace(callCtx, &httptrace.ClientTrace{
 		WroteHeaders: func() { trace.wroteHeaders.Store(true) },
 		WroteRequest: func(httptrace.WroteRequestInfo) { trace.wroteRequest.Store(true) },
 	})
-	httpReq, err := http.NewRequestWithContext(traceCtx, http.MethodPost, endpointURL(base, chatCompletionsPath).String(), tracked)
+	httpReq, err := http.NewRequestWithContext(traceCtx, http.MethodPost, endpointURL(base, path).String(), tracked)
 	if err != nil {
-		return c.fail(req.UpstreamID, start, AttemptResult{
+		release()
+		cancel()
+		return fail(AttemptResult{
 			ErrorClass: ErrorClassInvalidRequest,
 			Err:        fmt.Errorf("upstream: build request: %w", err),
 		})
 	}
-	httpReq.Header = attemptHeaders(req.RequestID, secret)
+	headers := attemptHeaders(req.RequestID, secret, accept)
+	copyForwardHeaders(headers, req.ForwardHeaders)
+	httpReq.Header = headers
 	httpReq.GetBody = func() (io.ReadCloser, error) {
 		return io.NopCloser(bytes.NewReader(body)), nil
 	}
 	httpReq.ContentLength = int64(len(body))
 
 	resp, err := c.client.Do(httpReq)
-	latency := c.clk.Now().Sub(start)
 	if err != nil {
+		latency := c.clk.Now().Sub(start)
+		release()
+		cancel()
 		res := AttemptResult{Latency: latency, Err: err, ErrorClass: classifyError(err)}
 		switch {
 		case errors.Is(err, ErrRedirectNotAllowed):
@@ -469,16 +562,12 @@ func (c *httpClient) Do(ctx context.Context, req AttemptRequest) AttemptResult {
 		}
 		c.recordFailure(req.UpstreamID)
 		c.observe(req.UpstreamID, res)
-		return res
+		return nil, &res
 	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	return c.handleResponse(req.UpstreamID, resp, start)
+	return &openedAttempt{resp: resp, start: start, release: release, cancel: cancel}, nil
 }
 
-func (c *httpClient) handleResponse(upstreamID string, resp *http.Response, start time.Time) AttemptResult {
+func (c *httpClient) handleResponse(upstreamID string, protocol Protocol, resp *http.Response, start time.Time) AttemptResult {
 	latency := c.clk.Now().Sub(start)
 	body, readErr, truncated := c.readResponseBody(resp.Body)
 	res := AttemptResult{
@@ -498,7 +587,7 @@ func (c *httpClient) handleResponse(upstreamID string, resp *http.Response, star
 		res.Err = readErr
 	case resp.StatusCode >= 200 && resp.StatusCode <= 299:
 		res.Phase = PhaseCompleted
-		res.Usage, res.UsagePresent = parseUsage(body)
+		res.Usage, res.UsagePresent = parseUsageFor(protocol, body)
 		c.recordSuccess(upstreamID, latency)
 		c.observe(upstreamID, res)
 		return res
@@ -506,10 +595,531 @@ func (c *httpClient) handleResponse(upstreamID string, resp *http.Response, star
 		res.Phase = PhaseResponseStarted
 		res.ErrorClass = ErrorClassUpstreamStatus
 		res.Err = &StatusError{StatusCode: resp.StatusCode}
+		// A 4xx is the upstream answering (bad request, model not entitled,
+		// rate limit) — not an upstream outage. Counting it as a circuit
+		// failure lets one unsupported model open the shared upstream circuit
+		// and 503 every other model. Only 5xx/malformed responses are failures.
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
+			c.recordSuccess(upstreamID, latency)
+			c.observe(upstreamID, res)
+			return res
+		}
 	}
 	c.recordFailure(upstreamID)
 	c.observe(upstreamID, res)
 	return res
+}
+
+// handleStream consumes a 2xx SSE response.
+//
+// Chat keeps the existing OpenAI behavior: only "data: " lines are forwarded
+// (including the terminal data: [DONE]); framework lines are dropped and usage
+// is captured from any chunk that carries a non-null usage object.
+//
+// Anthropic Messages and OpenAI Responses are native passthrough: every
+// upstream line (event:, data:, comments and blank separators) is forwarded
+// unchanged. Usage is parsed from message_start/message_delta and
+// response.completed/response.done respectively, and generated text is counted
+// for the fallback estimate.
+func (c *httpClient) handleStream(
+	ctx context.Context,
+	upstreamID string,
+	protocol Protocol,
+	resp *http.Response,
+	start time.Time,
+	idleTimeout time.Duration,
+	sink StreamSink,
+) AttemptResult {
+	result := AttemptResult{HTTPStatus: resp.StatusCode}
+	finish := func() AttemptResult {
+		result.Latency = c.clk.Now().Sub(start)
+		return result
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		// Error bytes are never forwarded. Drain a bounded prefix so the
+		// connection can be reused.
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		result.Phase = PhaseResponseStarted
+		result.ErrorClass = ErrorClassUpstreamStatus
+		result.Err = &StatusError{StatusCode: resp.StatusCode}
+		c.recordFailure(upstreamID)
+		c.observe(upstreamID, result)
+		return finish()
+	}
+	if sink == nil {
+		result.Phase = PhaseResponseStarted
+		result.ErrorClass = ErrorClassInvalidRequest
+		result.Err = errors.New("upstream: nil stream sink")
+		c.recordFailure(upstreamID)
+		c.observe(upstreamID, result)
+		return finish()
+	}
+
+	reader := &idleReader{body: resp.Body, timeout: idleTimeout}
+	defer reader.stop()
+	scanner := bufio.NewScanner(reader)
+	scanner.Buffer(make([]byte, 64*1024), maxStreamLineBytes)
+	native := protocol == ProtocolMessages || protocol == ProtocolResponses
+
+	var (
+		sawData         bool
+		sawDone         bool
+		completionChars int64
+		usage           TokenUsage
+		usagePresent    bool
+		terminalSeen    bool
+	)
+
+	// failAfterBytes classifies a failure that happened after the upstream
+	// returned 2xx. The gateway decides from SawData whether it may still write
+	// the JSON error envelope; once bytes were forwarded it settles instead.
+	failAfterBytes := func(class string, err error, penalize bool) AttemptResult {
+		result.Phase = PhaseResponseStarted
+		result.ErrorClass = class
+		result.Err = err
+		result.SawData = sawData
+		result.SawDone = sawDone
+		result.CompletionChars = completionChars
+		result.Usage = usage
+		result.UsagePresent = usagePresent
+		if penalize {
+			c.recordFailure(upstreamID)
+		}
+		c.observe(upstreamID, result)
+		return finish()
+	}
+
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		if native {
+			if payload, ok := sseDataPayload(line); ok {
+				chunk := parseNativeStreamChunk(protocol, payload)
+				if chunk.usagePresent {
+					usagePresent = true
+					usage.apply(chunk.usage)
+				}
+				completionChars += chunk.contentChars
+				if chunk.terminal || bytes.Equal(bytes.TrimSpace(payload), streamDoneMarker) {
+					terminalSeen = true
+				}
+			}
+			if err := sink(line); err != nil {
+				// Headers may already be on the wire. A downstream write
+				// failure is not an upstream fault.
+				sawData = true
+				return failAfterBytes(ErrorClassClientWrite, err, false)
+			}
+			sawData = true
+			// The terminal event is followed by a blank line that closes the
+			// SSE frame. Forward it and stop, so an upstream that keeps the
+			// connection open cannot hold the relay after a completed stream.
+			if terminalSeen && len(bytes.TrimSpace(line)) == 0 {
+				sawDone = true
+				break
+			}
+			continue
+		}
+		if !bytes.HasPrefix(line, streamDataPrefix) {
+			// SSE comments, event: and id: lines are not forwarded.
+			continue
+		}
+		payload := line[len(streamDataPrefix):]
+		if bytes.Equal(bytes.TrimSpace(payload), streamDoneMarker) {
+			if err := sink(line); err != nil {
+				// Headers may already be on the wire. A downstream write
+				// failure is not an upstream fault.
+				sawData = true
+				return failAfterBytes(ErrorClassClientWrite, err, false)
+			}
+			sawData = true
+			sawDone = true
+			break
+		}
+		chunk, parsed := parseStreamChunk(payload)
+		if !parsed {
+			// Preserve vendor-specific non-JSON data lines verbatim.
+			if err := sink(line); err != nil {
+				sawData = true
+				return failAfterBytes(ErrorClassClientWrite, err, false)
+			}
+			sawData = true
+			continue
+		}
+		if chunk.usagePresent {
+			usage = chunk.usage
+			usagePresent = true
+		}
+		completionChars += chunk.contentChars
+		if chunk.choiceCount == 0 && !chunk.usagePresent {
+			// An empty keep-alive chunk adds nothing for the client.
+			continue
+		}
+		if err := sink(line); err != nil {
+			sawData = true
+			return failAfterBytes(ErrorClassClientWrite, err, false)
+		}
+		sawData = true
+	}
+	if native && terminalSeen {
+		sawDone = true
+	}
+
+	result.SawData = sawData
+	result.SawDone = sawDone
+	result.CompletionChars = completionChars
+	result.Usage = usage
+	result.UsagePresent = usagePresent
+	if sawDone {
+		result.Phase = PhaseCompleted
+		result.Latency = c.clk.Now().Sub(start)
+		c.recordSuccess(upstreamID, result.Latency)
+		c.observe(upstreamID, result)
+		return result
+	}
+
+	// 2xx but the body ended before the terminal event. Bytes already forwarded
+	// cannot be taken back; the gateway will settle what was delivered.
+	scanErr := scanner.Err()
+	switch {
+	case ctx.Err() != nil:
+		// Downstream disconnect or request deadline: do not trip the upstream
+		// circuit breaker for the client going away.
+		return failAfterBytes(ErrorClassCanceled, ctx.Err(), false)
+	case reader.timedOut():
+		return failAfterBytes(ErrorClassTimeout, ErrStreamIdleTimeout, true)
+	case scanErr != nil:
+		return failAfterBytes(classifyReadError(scanErr), scanErr, true)
+	default:
+		return failAfterBytes(ErrorClassStreamIncomplete, io.ErrUnexpectedEOF, true)
+	}
+}
+
+// sseDataPayload returns the payload of an SSE data line. It accepts both
+// "data: " and "data:" framing so native protocol streams are forwarded and
+// parsed regardless of the producer's spacing.
+func sseDataPayload(line []byte) ([]byte, bool) {
+	if !bytes.HasPrefix(line, []byte("data:")) {
+		return nil, false
+	}
+	payload := line[len("data:"):]
+	if len(payload) > 0 && payload[0] == ' ' {
+		payload = payload[1:]
+	}
+	return payload, true
+}
+
+// usageDelta is a partial usage object. Message lifecycle events (Anthropic
+// message_start/message_delta, Responses response.completed) only carry the
+// fields they update, so a patch is applied field by field.
+type usageDelta struct {
+	usage      TokenUsage
+	input      bool
+	output     bool
+	cacheRead  bool
+	cacheWrite bool
+}
+
+func (u *TokenUsage) apply(d usageDelta) {
+	if d.input {
+		u.Input = d.usage.Input
+	}
+	if d.output {
+		u.Output = d.usage.Output
+	}
+	if d.cacheRead {
+		u.CacheRead = d.usage.CacheRead
+	}
+	if d.cacheWrite {
+		u.CacheWrite = d.usage.CacheWrite
+	}
+}
+
+// nativeStreamChunk is the billing-relevant part of one native SSE event.
+type nativeStreamChunk struct {
+	contentChars int64
+	usage        usageDelta
+	usagePresent bool
+	terminal     bool
+}
+
+// parseNativeStreamChunk dispatches one native SSE data payload.
+func parseNativeStreamChunk(protocol Protocol, payload []byte) nativeStreamChunk {
+	switch protocol {
+	case ProtocolMessages:
+		return parseAnthropicStreamChunk(payload)
+	case ProtocolResponses:
+		return parseResponsesStreamChunk(payload)
+	default:
+		return nativeStreamChunk{}
+	}
+}
+
+// anthropicUsagePayload mirrors the Anthropic usage object. Pointers keep
+// "absent" distinct from "reported zero", which matters for message_delta.
+type anthropicUsagePayload struct {
+	InputTokens              *int64 `json:"input_tokens"`
+	OutputTokens             *int64 `json:"output_tokens"`
+	CacheReadInputTokens     *int64 `json:"cache_read_input_tokens"`
+	CacheCreationInputTokens *int64 `json:"cache_creation_input_tokens"`
+}
+
+func (p *anthropicUsagePayload) delta() usageDelta {
+	var d usageDelta
+	if p == nil {
+		return d
+	}
+	if p.InputTokens != nil {
+		d.usage.Input = nonNegative(*p.InputTokens)
+		d.input = true
+	}
+	if p.OutputTokens != nil {
+		d.usage.Output = nonNegative(*p.OutputTokens)
+		d.output = true
+	}
+	if p.CacheReadInputTokens != nil {
+		d.usage.CacheRead = nonNegative(*p.CacheReadInputTokens)
+		d.cacheRead = true
+	}
+	if p.CacheCreationInputTokens != nil {
+		d.usage.CacheWrite = nonNegative(*p.CacheCreationInputTokens)
+		d.cacheWrite = true
+	}
+	return d
+}
+
+// parseAnthropicStreamChunk parses one Anthropic Messages SSE event. Input and
+// cache tokens arrive in message_start; message_delta updates output_tokens.
+func parseAnthropicStreamChunk(payload []byte) nativeStreamChunk {
+	var decoded struct {
+		Type    string `json:"type"`
+		Message *struct {
+			Usage *anthropicUsagePayload `json:"usage"`
+		} `json:"message"`
+		Usage *anthropicUsagePayload `json:"usage"`
+		Delta *struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"delta"`
+	}
+	if err := json.Unmarshal(payload, &decoded); err != nil {
+		return nativeStreamChunk{}
+	}
+	out := nativeStreamChunk{}
+	switch decoded.Type {
+	case "message_start":
+		if decoded.Message != nil && decoded.Message.Usage != nil {
+			out.usage = decoded.Message.Usage.delta()
+			out.usagePresent = true
+		}
+	case "message_delta":
+		if decoded.Usage != nil {
+			out.usage = decoded.Usage.delta()
+			out.usagePresent = true
+		}
+	case "content_block_delta":
+		if decoded.Delta != nil && decoded.Delta.Type == "text_delta" {
+			out.contentChars = int64(len(decoded.Delta.Text))
+		}
+	case "message_stop":
+		out.terminal = true
+	}
+	return out
+}
+
+// responsesUsagePayload mirrors the OpenAI Responses usage object.
+type responsesUsagePayload struct {
+	InputTokens        *int64 `json:"input_tokens"`
+	OutputTokens       *int64 `json:"output_tokens"`
+	InputTokensDetails *struct {
+		CachedTokens *int64 `json:"cached_tokens"`
+	} `json:"input_tokens_details"`
+}
+
+func (p *responsesUsagePayload) delta() usageDelta {
+	var d usageDelta
+	if p == nil {
+		return d
+	}
+	if p.InputTokens != nil {
+		d.usage.Input = nonNegative(*p.InputTokens)
+		d.input = true
+	}
+	if p.OutputTokens != nil {
+		d.usage.Output = nonNegative(*p.OutputTokens)
+		d.output = true
+	}
+	if p.InputTokensDetails != nil && p.InputTokensDetails.CachedTokens != nil {
+		d.usage.CacheRead = nonNegative(*p.InputTokensDetails.CachedTokens)
+		d.cacheRead = true
+	}
+	return d
+}
+
+// parseResponsesStreamChunk parses one OpenAI Responses SSE event.
+func parseResponsesStreamChunk(payload []byte) nativeStreamChunk {
+	var decoded struct {
+		Type     string `json:"type"`
+		Delta    string `json:"delta"`
+		Response *struct {
+			Usage *responsesUsagePayload `json:"usage"`
+		} `json:"response"`
+	}
+	if err := json.Unmarshal(payload, &decoded); err != nil {
+		return nativeStreamChunk{}
+	}
+	out := nativeStreamChunk{}
+	switch decoded.Type {
+	case "response.output_text.delta":
+		out.contentChars = int64(len(decoded.Delta))
+	case "response.completed", "response.done":
+		out.terminal = true
+		if decoded.Response != nil && decoded.Response.Usage != nil {
+			out.usage = decoded.Response.Usage.delta()
+			out.usagePresent = true
+		}
+	}
+	return out
+}
+
+// parseUsageFor dispatches non-stream usage parsing by protocol.
+func parseUsageFor(protocol Protocol, body []byte) (TokenUsage, bool) {
+	switch protocol {
+	case ProtocolMessages:
+		return parseAnthropicUsage(body)
+	case ProtocolResponses:
+		return parseResponsesUsage(body)
+	default:
+		return parseUsage(body)
+	}
+}
+
+// parseAnthropicUsage extracts the non-stream Anthropic usage object.
+// Anthropic reports input_tokens excluding cache reads and cache creation;
+// those stay separate billing components.
+func parseAnthropicUsage(body []byte) (TokenUsage, bool) {
+	if len(body) == 0 {
+		return TokenUsage{}, false
+	}
+	var payload struct {
+		Usage *anthropicUsagePayload `json:"usage"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return TokenUsage{}, false
+	}
+	if payload.Usage == nil {
+		return TokenUsage{}, false
+	}
+	d := payload.Usage.delta()
+	return d.usage, true
+}
+
+// parseResponsesUsage extracts the non-stream OpenAI Responses usage object.
+func parseResponsesUsage(body []byte) (TokenUsage, bool) {
+	if len(body) == 0 {
+		return TokenUsage{}, false
+	}
+	var payload struct {
+		Usage *responsesUsagePayload `json:"usage"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return TokenUsage{}, false
+	}
+	if payload.Usage == nil {
+		return TokenUsage{}, false
+	}
+	d := payload.Usage.delta()
+	return d.usage, true
+}
+
+// streamChunk is the part of one SSE data chunk the relay needs for billing.
+type streamChunk struct {
+	choiceCount  int
+	contentChars int64
+	usage        TokenUsage
+	usagePresent bool
+}
+
+// parseStreamChunk reports false when payload is not a JSON object the relay
+// understands; such vendor lines are still forwarded verbatim.
+func parseStreamChunk(payload []byte) (streamChunk, bool) {
+	var decoded struct {
+		Choices []struct {
+			Delta struct {
+				Content string `json:"content"`
+			} `json:"delta"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(payload, &decoded); err != nil {
+		return streamChunk{}, false
+	}
+	chunk := streamChunk{choiceCount: len(decoded.Choices)}
+	for _, choice := range decoded.Choices {
+		chunk.contentChars += int64(len(choice.Delta.Content))
+	}
+	chunk.usage, chunk.usagePresent = parseUsage(payload)
+	return chunk, true
+}
+
+// idleReader closes the response body when no Read makes progress within the
+// configured idle timeout. Closing the body unblocks the scanner; the
+// resulting read error is surfaced as ErrStreamIdleTimeout by handleStream.
+type idleReader struct {
+	body    io.ReadCloser
+	timeout time.Duration
+
+	mu      sync.Mutex
+	timer   *time.Timer
+	expired bool
+}
+
+func (r *idleReader) Read(p []byte) (int, error) {
+	if r.timeout <= 0 {
+		return r.body.Read(p)
+	}
+	r.arm()
+	n, err := r.body.Read(p)
+	r.disarm()
+	return n, err
+}
+
+func (r *idleReader) arm() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.timer == nil {
+		r.timer = time.AfterFunc(r.timeout, r.fire)
+		return
+	}
+	r.timer.Reset(r.timeout)
+}
+
+func (r *idleReader) disarm() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.timer != nil {
+		r.timer.Stop()
+	}
+}
+
+func (r *idleReader) fire() {
+	r.mu.Lock()
+	r.expired = true
+	r.mu.Unlock()
+	_ = r.body.Close()
+}
+
+func (r *idleReader) timedOut() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.expired
+}
+
+func (r *idleReader) stop() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.timer != nil {
+		r.timer.Stop()
+	}
 }
 
 // Probe implements Client.Probe. It issues one GET against the configured
@@ -705,10 +1315,13 @@ func (b *trackedBody) Read(p []byte) (int, error) {
 
 func (b *trackedBody) Close() error { return nil }
 
-func attemptHeaders(requestID, secret string) http.Header {
-	headers := make(http.Header, 5)
+func attemptHeaders(requestID, secret, accept string) http.Header {
+	headers := make(http.Header, 7)
 	headers.Set("Content-Type", "application/json")
-	headers.Set("Accept", "application/json")
+	if accept == "" {
+		accept = "application/json"
+	}
+	headers.Set("Accept", accept)
 	headers.Set("User-Agent", userAgent)
 	headers.Set("X-Request-Id", sanitizeRequestID(requestID))
 	if secret != "" {
@@ -717,9 +1330,48 @@ func attemptHeaders(requestID, secret string) http.Header {
 	return headers
 }
 
-func endpointURL(base *url.URL, suffix string) *url.URL {
+// copyForwardHeaders copies only the documented downstream protocol headers.
+// Any other name in src is ignored, so a client cannot inject arbitrary
+// upstream headers through the passthrough routes.
+func copyForwardHeaders(dst, src http.Header) {
+	if src == nil {
+		return
+	}
+	for name, values := range src {
+		if !forwardHeaderAllowed(name) {
+			continue
+		}
+		for _, value := range values {
+			dst.Add(name, value)
+		}
+	}
+}
+
+// forwardHeaderAllowed reports whether name is in the fixed allowlist. Header
+// names are case-insensitive and may arrive in a non-canonical form.
+func forwardHeaderAllowed(name string) bool {
+	for _, allowed := range forwardHeaderAllowlist {
+		if strings.EqualFold(name, allowed) {
+			return true
+		}
+	}
+	return false
+}
+
+// endpointURL applies a configured endpoint path to the base URL. Configured
+// paths are absolute and replace the path component of the base, so
+// base "https://host/v1" plus "/v1/messages" is "https://host/v1/messages".
+// A suffix without a leading slash keeps the legacy base+"/"+suffix join.
+func endpointURL(base *url.URL, path string) *url.URL {
 	u := *base
-	u.Path = strings.TrimSuffix(base.Path, "/") + "/" + strings.TrimPrefix(suffix, "/")
+	if path == "" {
+		path = "/"
+	}
+	if strings.HasPrefix(path, "/") {
+		u.Path = path
+	} else {
+		u.Path = strings.TrimSuffix(base.Path, "/") + "/" + path
+	}
 	u.RawPath = ""
 	return &u
 }

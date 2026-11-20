@@ -13,9 +13,11 @@ import (
 	"time"
 )
 
-// Credentials is one API key accepted by the mock platform.
+// Credentials is one API key accepted by the mock platform. UserID mirrors the
+// console's optional introspect user_id: empty means a legacy org-scoped token.
 type Credentials struct {
 	SubjectRef   string
+	UserID       string
 	BalanceMinor int64
 	Currency     string
 	Revoked      bool
@@ -265,6 +267,7 @@ type introspectRequest struct {
 
 type introspectResponse struct {
 	SubjectRef   string    `json:"subject_ref"`
+	UserID       string    `json:"user_id"`
 	BalanceMinor int64     `json:"balance_minor"`
 	Currency     string    `json:"currency"`
 	AsOf         time.Time `json:"as_of"`
@@ -295,6 +298,7 @@ func (p *Platform) handleIntrospect(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, introspectResponse{
 		SubjectRef:   credentials.SubjectRef,
+		UserID:       credentials.UserID,
 		BalanceMinor: balance,
 		Currency:     currency,
 		AsOf:         now,

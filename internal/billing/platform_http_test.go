@@ -70,13 +70,13 @@ func TestPlatformClientIntrospect(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Errorf("decode body: %v", err)
 		}
-		writeJSON(t, w, http.StatusOK, `{"subject_ref":"subject-1","balance_minor":1000000,"currency":"CREDIT","as_of":"2026-01-01T00:00:00Z"}`)
+		writeJSON(t, w, http.StatusOK, `{"subject_ref":"subject-1","user_id":"user-1","balance_minor":1000000,"currency":"CREDIT","as_of":"2026-01-01T00:00:00Z"}`)
 	})
 	client := mustPlatformClient(t, cfg)
 
 	result, err := client.Introspect(context.Background(), "sk-test")
 	requireNoError(t, err, "Introspect")
-	if result.SubjectRef != "subject-1" || result.BalanceMinor != 1_000_000 || result.Currency != "CREDIT" {
+	if result.SubjectRef != "subject-1" || result.UserID != "user-1" || result.BalanceMinor != 1_000_000 || result.Currency != "CREDIT" {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 	if !result.AsOf.Equal(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)) {
@@ -84,6 +84,21 @@ func TestPlatformClientIntrospect(t *testing.T) {
 	}
 	if body["api_key"] != "sk-test" {
 		t.Fatalf("introspect body api_key = %v", body["api_key"])
+	}
+}
+
+// A platform that predates user binding (or a token issued before it) simply
+// omits user_id; introspect must keep working with an org-scoped result.
+func TestPlatformClientIntrospectLegacyWithoutUserID(t *testing.T) {
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(t, w, http.StatusOK, `{"subject_ref":"subject-1","balance_minor":1000000,"currency":"CREDIT"}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	result, err := client.Introspect(context.Background(), "rk-legacy")
+	requireNoError(t, err, "Introspect")
+	if result.SubjectRef != "subject-1" || result.UserID != "" || result.BalanceMinor != 1_000_000 {
+		t.Fatalf("unexpected legacy result: %+v", result)
 	}
 }
 
@@ -203,6 +218,70 @@ func TestPlatformClientSettleWireShape(t *testing.T) {
 	}
 	if body["settlement_id"] != "stl-1" || body["idempotency_key"] != "settle:req-1" || body["amount_minor"] != float64(2400) {
 		t.Fatalf("unexpected settle body: %+v", body)
+	}
+	if _, ok := body["compression"]; ok {
+		t.Fatalf("uncompressed settle body must omit compression: %+v", body)
+	}
+}
+
+func TestPlatformClientSettleCompressionWireShape(t *testing.T) {
+	var body map[string]any
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/relay/reservations/res-1/settle" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(t, w, http.StatusOK, `{"status":"settled","amount_minor":2407}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	result, err := client.Settle(context.Background(), SettleRequest{
+		RequestID:      "req-1",
+		SettlementID:   "stl-1",
+		IdempotencyKey: "settle:req-1",
+		ReservationID:  "res-1",
+		AmountMinor:    2407,
+		Currency:       "CREDIT",
+		UsageStatus:    "known",
+		Compression: &CompressionAccounting{
+			Applied:               true,
+			OriginalInputTokens:   1000,
+			CompressedInputTokens: 400,
+			SavedTokens:           600,
+			UserShareTokens:       180,
+			UserShareMinor:        180,
+			SummaryCostMinor:      7,
+		},
+	})
+	requireNoError(t, err, "Settle")
+	if result.AmountMinor != 2407 {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+	raw, ok := body["compression"]
+	if !ok {
+		t.Fatalf("settle body lacks compression: %+v", body)
+	}
+	compression, ok := raw.(map[string]any)
+	if !ok {
+		t.Fatalf("compression = %T, want a JSON object", raw)
+	}
+	want := map[string]float64{
+		"original_input_tokens":   1000,
+		"compressed_input_tokens": 400,
+		"saved_tokens":            600,
+		"user_share_tokens":       180,
+		"user_share_minor":        180,
+		"summary_cost_minor":      7,
+	}
+	if compression["applied"] != true {
+		t.Fatalf("compression.applied = %v, want true", compression["applied"])
+	}
+	for key, value := range want {
+		if compression[key] != value {
+			t.Fatalf("compression.%s = %v, want %v", key, compression[key], value)
+		}
 	}
 }
 
@@ -504,5 +583,243 @@ func TestIsKindHandlesWrappedErrors(t *testing.T) {
 	}
 	if IsKind(errors.New("plain"), PlatformKindConflict) {
 		t.Fatal("IsKind must be false for non-platform errors")
+	}
+}
+
+func TestPlatformClientSettleWireShapeIncludesToolCharges(t *testing.T) {
+	var body map[string]any
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(t, w, http.StatusOK, `{"status":"settled","amount_minor":2407}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	_, err := client.Settle(context.Background(), SettleRequest{
+		RequestID:      "req-1",
+		SettlementID:   "stl-1",
+		IdempotencyKey: "settle:req-1",
+		ReservationID:  "res-1",
+		AmountMinor:    2407,
+		Currency:       "CREDIT",
+		UsageStatus:    "known",
+		ToolCharges: []ToolCharge{{
+			Tool:              "search",
+			Unit:              "call",
+			Quantity:          1,
+			UnitPriceMicro:    7000,
+			AmountMinor:       7,
+			ProviderCostMicro: 750,
+			Status:            "succeeded",
+		}},
+	})
+	requireNoError(t, err, "Settle with tool charges")
+
+	if body["amount_minor"] != float64(2407) {
+		t.Fatalf("amount_minor = %v, want 2407 (token + tool)", body["amount_minor"])
+	}
+	raw, ok := body["tool_charges"].([]any)
+	if !ok || len(raw) != 1 {
+		t.Fatalf("tool_charges = %#v, want one element", body["tool_charges"])
+	}
+	charge, ok := raw[0].(map[string]any)
+	if !ok {
+		t.Fatalf("tool_charges[0] = %#v", raw[0])
+	}
+	want := map[string]float64{
+		"quantity":            1,
+		"unit_price_micro":    7000,
+		"amount_minor":        7,
+		"provider_cost_micro": 750,
+	}
+	for field, value := range want {
+		if charge[field] != value {
+			t.Fatalf("tool_charges[0].%s = %v, want %v (charge %#v)", field, charge[field], value, charge)
+		}
+	}
+	if charge["tool"] != "search" || charge["unit"] != "call" || charge["status"] != "succeeded" {
+		t.Fatalf("tool_charges[0] identity = %#v", charge)
+	}
+}
+
+func TestPlatformClientSettleOmitsEmptyToolCharges(t *testing.T) {
+	var body map[string]any
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(t, w, http.StatusOK, `{"status":"settled","amount_minor":2400}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	_, err := client.Settle(context.Background(), SettleRequest{
+		RequestID:      "req-1",
+		SettlementID:   "stl-1",
+		IdempotencyKey: "settle:req-1",
+		ReservationID:  "res-1",
+		AmountMinor:    2400,
+		Currency:       "CREDIT",
+		UsageStatus:    "known",
+	})
+	requireNoError(t, err, "Settle")
+	if _, exists := body["tool_charges"]; exists {
+		t.Fatalf("token-only settle unexpectedly carries tool_charges: %#v", body)
+	}
+}
+
+func TestPlatformClientSettleUsageWireShape(t *testing.T) {
+	var body map[string]any
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/relay/reservations/res-1/settle" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(t, w, http.StatusOK, `{"status":"settled","amount_minor":2400}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	upstreamCost := int64(1616)
+	result, err := client.Settle(context.Background(), SettleRequest{
+		RequestID:      "req-1",
+		SettlementID:   "stl-1",
+		IdempotencyKey: "settle:req-1",
+		ReservationID:  "res-1",
+		AmountMinor:    2400,
+		Currency:       "CREDIT",
+		UsageStatus:    "known",
+		Usage: &UsageStats{
+			Model:             "deepseek-v4-pro",
+			Requests:          1,
+			InputTokens:       33404,
+			OutputTokens:      256,
+			CacheReadTokens:   8192,
+			CacheWriteTokens:  0,
+			UpstreamCostMinor: &upstreamCost,
+		},
+	})
+	requireNoError(t, err, "Settle")
+	if result.Status != "settled" || result.AmountMinor != 2400 {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+	raw, ok := body["usage"]
+	if !ok {
+		t.Fatalf("settle body lacks usage: %+v", body)
+	}
+	usageBody, ok := raw.(map[string]any)
+	if !ok {
+		t.Fatalf("usage = %T, want a JSON object", raw)
+	}
+	for key, want := range map[string]any{
+		"model":               "deepseek-v4-pro",
+		"requests":            float64(1),
+		"input_tokens":        float64(33404),
+		"output_tokens":       float64(256),
+		"cache_read_tokens":   float64(8192),
+		"cache_write_tokens":  float64(0),
+		"upstream_cost_minor": float64(1616),
+	} {
+		if got := usageBody[key]; got != want {
+			t.Errorf("usage.%s = %v, want %v", key, got, want)
+		}
+	}
+}
+
+func TestPlatformClientSettleOmitsAbsentUsage(t *testing.T) {
+	var body map[string]any
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(t, w, http.StatusOK, `{"status":"settled"}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	_, err := client.Settle(context.Background(), SettleRequest{
+		RequestID:      "req-1",
+		IdempotencyKey: "settle:req-1",
+		ReservationID:  "res-1",
+		AmountMinor:    2400,
+		Currency:       "CREDIT",
+		UsageStatus:    "known",
+	})
+	requireNoError(t, err, "Settle")
+	if raw, ok := body["usage"]; ok {
+		t.Fatalf("usage must be omitted when absent, got %v", raw)
+	}
+	// The existing fields are unchanged by the new optional object.
+	if body["amount_minor"] != float64(2400) || body["usage_status"] != "known" {
+		t.Fatalf("unexpected settle body: %+v", body)
+	}
+}
+
+func TestPlatformClientSettleOmitsUnknownUsageCost(t *testing.T) {
+	var body map[string]any
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(t, w, http.StatusOK, `{"status":"settled"}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	_, err := client.Settle(context.Background(), SettleRequest{
+		RequestID:      "req-1",
+		IdempotencyKey: "settle:req-1",
+		ReservationID:  "res-1",
+		AmountMinor:    2400,
+		Currency:       "CREDIT",
+		UsageStatus:    "known",
+		Usage: &UsageStats{
+			Model:        "deepseek-v4-pro",
+			Requests:     1,
+			InputTokens:  10,
+			OutputTokens: 2,
+		},
+	})
+	requireNoError(t, err, "Settle")
+	raw, ok := body["usage"]
+	if !ok {
+		t.Fatalf("settle body lacks usage: %+v", body)
+	}
+	usageBody, ok := raw.(map[string]any)
+	if !ok {
+		t.Fatalf("usage = %T, want a JSON object", raw)
+	}
+	if cost, ok := usageBody["upstream_cost_minor"]; ok {
+		t.Fatalf("unknown upstream cost must be omitted, got %v", cost)
+	}
+	if usageBody["model"] != "deepseek-v4-pro" || usageBody["input_tokens"] != float64(10) {
+		t.Fatalf("unexpected usage body: %+v", usageBody)
+	}
+}
+
+func TestPlatformClientSettleRejectsInvalidUsage(t *testing.T) {
+	calls := 0
+	_, cfg := newPlatformTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		writeJSON(t, w, http.StatusOK, `{"status":"settled"}`)
+	})
+	client := mustPlatformClient(t, cfg)
+
+	_, err := client.Settle(context.Background(), SettleRequest{
+		RequestID:      "req-1",
+		IdempotencyKey: "settle:req-1",
+		ReservationID:  "res-1",
+		AmountMinor:    2400,
+		Currency:       "CREDIT",
+		UsageStatus:    "known",
+		Usage: &UsageStats{
+			Model:    "deepseek-v4-pro",
+			Requests: 0,
+		},
+	})
+	if !errors.Is(err, ErrInvalidPlan) {
+		t.Fatalf("Settle error = %v, want ErrInvalidPlan", err)
+	}
+	if calls != 0 {
+		t.Fatalf("platform calls = %d, want 0: an invalid usage object must not be sent", calls)
 	}
 }

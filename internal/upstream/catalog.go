@@ -7,6 +7,7 @@ import (
 
 	"github.com/JingxuanC/relay-aggregator/internal/clock"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
+	"github.com/JingxuanC/relay-aggregator/internal/pricing"
 )
 
 // CatalogOption configures NewCatalog. Options exist for tests and for the
@@ -75,6 +76,21 @@ func NewCatalog(cfg *config.Config, opts ...CatalogOption) (Catalog, error) {
 		asOf = o.clk.Now()
 	}
 
+	// Downstream models may carry a long-context/peak pricing policy. The
+	// catalog resolves it against each upstream's flat configured price, so a
+	// request never parses YAML or timezones on the routing path.
+	policies := make(map[string]*PricingPolicy, len(cfg.Models))
+	for _, model := range cfg.Models {
+		card, err := model.RateCard(pricing.Price{})
+		if err != nil {
+			return nil, fmt.Errorf("upstream: NewCatalog: model %q pricing: %w", model.PublicName, err)
+		}
+		if len(card.Tiers) == 0 && len(card.Peak) == 0 {
+			continue
+		}
+		policies[model.PublicName] = &PricingPolicy{Tiers: card.Tiers, PeakWindows: card.Peak}
+	}
+
 	ups := make([]Upstream, 0, len(cfg.Upstreams))
 	byID := make(map[string]Upstream, len(cfg.Upstreams))
 	for _, uc := range cfg.Upstreams {
@@ -99,6 +115,7 @@ func NewCatalog(cfg *config.Config, opts ...CatalogOption) (Catalog, error) {
 				Output:     mc.OutputMinorPerMillion,
 				CacheRead:  mc.CacheReadMinorPerMillion,
 				CacheWrite: mc.CacheWriteMinorPerMillion,
+				Policy:     policies[mc.PublicName],
 			}
 		}
 		u := Upstream{

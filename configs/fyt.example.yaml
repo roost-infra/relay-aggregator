@@ -49,7 +49,6 @@ routing:
   max_attempts: 2
   overall_deadline: 110s
   switch_after_send: false
-  reject_stream: true
   no_price_policy: reject
   price_snapshot_ttl: 5m
   backoff_initial: 20ms
@@ -66,6 +65,10 @@ routing:
     latency_bps: 7000
     price_bps: 3000
     default_latency: 500ms
+
+stream:
+  enforce_include_usage: true
+  idle_timeout: 60s
 
 storage:
   # 本地联调用内存存储；接真实部署时改为 postgres。
@@ -135,3 +138,66 @@ models:
     capabilities: ["chat"]
     pricing_mode: multiplier
     downstream_multiplier_bps: 12000
+
+# 上下文压缩（默认关闭；FYT 真实联调时建议先 shadow）。
+context_compression:
+  enabled: false
+  shadow: true
+  min_input_tokens: 0
+  max_input_tokens: 0
+  context_window: 200000
+  models: []
+  billing_mode: original
+  # 用户获得的压缩节省分成（basis points，canonical 键）：3000 = 30%。
+  savings_share_bps: 3000
+  canary_pct: 0
+  session_header: X-Roost-Session
+  postgres_secret_ref: ""
+  redis_secret_ref: ""
+  store_ttl: 1h
+  max_rounds: 2
+  compression_model: ""
+  nudge_decision:
+    enabled: true
+    max_attempts: 1
+    timeout: 15s
+    max_tokens: 64
+    fallback: none
+  # 匿名会话亲和：无显式 session id 时按对话前缀哈希沿用会话（默认开启）。
+  session_affinity:
+    enabled: true
+    chain_ttl: 24h
+
+tokenizer:
+  # 缺省跟随 context_compression.enabled：压缩开启即启用模型族 tokenizer，
+  # 关闭压缩时保持旧启发式计数。需要时可显式覆盖。
+  # enabled: true
+  # 覆盖内置模型族路由：match 为正则（匹配小写 model），
+  # kind 取 tiktoken / hf / provider / calibrated / fallback。
+  overrides: []
+  calibration:
+    # EWMA：factor = alpha*actual/estimate + (1-alpha)*factor。
+    alpha: 0.2
+    # 少于 min_samples 次观测时使用 default_factors，不按半成品因子计费。
+    min_samples: 5
+    # 估算/上游偏差超过 tolerance 时降低置信度（超过 30% 强制 compressed 计费）。
+    tolerance: 0.15
+    default_factors:
+      anthropic: 0.65
+      openai: 1.0
+      deepseek: 1.0
+      qwen: 1.0
+      glm: 1.0
+      gemini: 1.0
+      unknown: 0.6
+    min_factor: 0.3
+    max_factor: 3.0
+  hf:
+    # 空列表表示使用内置的 DeepSeek / Qwen / GLM tokenizer；
+    # 也可以只列前缀，例如 [deepseek-v4-pro]。
+    models: []
+  provider:
+    # FYT 的 count_tokens 实测与真实 usage 不符，默认不用于计费。
+    anthropic_trust: false
+    # Gemini 仅在配置了 GEMINI_API_KEY / GOOGLE_API_KEY 时挂载。
+    gemini_trust: true

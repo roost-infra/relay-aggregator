@@ -73,7 +73,8 @@ func TestValidateRejects(t *testing.T) {
 		{name: "max attempts zero", mutate: func(c *Config) { c.Routing.MaxAttempts = 0 }, contains: "routing.max_attempts"},
 		{name: "overall deadline zero", mutate: func(c *Config) { c.Routing.OverallDeadline = 0 }, contains: "routing.overall_deadline"},
 		{name: "switch after send", mutate: func(c *Config) { c.Routing.SwitchAfterSend = true }, contains: "routing.switch_after_send"},
-		{name: "reject stream false", mutate: func(c *Config) { c.Routing.RejectStream = false }, contains: "routing.reject_stream"},
+		{name: "stream idle timeout zero", mutate: func(c *Config) { c.Stream.IdleTimeout = 0 }, contains: "stream.idle_timeout"},
+		{name: "stream idle timeout negative", mutate: func(c *Config) { c.Stream.IdleTimeout = -time.Second }, contains: "stream.idle_timeout"},
 		{name: "no price policy invalid", mutate: func(c *Config) { c.Routing.NoPricePolicy = "allow" }, contains: "routing.no_price_policy"},
 		{name: "price snapshot ttl zero", mutate: func(c *Config) { c.Routing.PriceSnapshotTTL = 0 }, contains: "routing.price_snapshot_ttl"},
 		{name: "backoff initial zero", mutate: func(c *Config) { c.Routing.BackoffInitial = 0 }, contains: "routing.backoff_initial"},
@@ -197,6 +198,60 @@ func TestValidateRejects(t *testing.T) {
 			c.Models[0].CommissionBPS = -1
 		}, contains: "commission_bps"},
 		{name: "model strategy invalid", mutate: func(c *Config) { c.Models[0].Strategy = "fastest" }, contains: "models[0].strategy"},
+		{name: "model tiers unsorted", mutate: func(c *Config) {
+			c.Models[0].Tiers = []PriceTierConfig{
+				{MaxInputTokens: 200000, InputMinorPerMillion: 1000},
+				{MaxInputTokens: 100000, InputMinorPerMillion: 2000},
+			}
+		}, contains: "tiers[1].max_input_tokens"},
+		{name: "model tiers duplicate boundary", mutate: func(c *Config) {
+			c.Models[0].Tiers = []PriceTierConfig{
+				{MaxInputTokens: 100000, InputMinorPerMillion: 1000},
+				{MaxInputTokens: 100000, InputMinorPerMillion: 2000},
+			}
+		}, contains: "tiers[1].max_input_tokens"},
+		{name: "model unbounded tier not last", mutate: func(c *Config) {
+			c.Models[0].Tiers = []PriceTierConfig{
+				{MaxInputTokens: 0, InputMinorPerMillion: 1000},
+				{MaxInputTokens: 100000, InputMinorPerMillion: 2000},
+			}
+		}, contains: "unbounded"},
+		{name: "model tier negative boundary", mutate: func(c *Config) {
+			c.Models[0].Tiers = []PriceTierConfig{{MaxInputTokens: -1, InputMinorPerMillion: 1000}}
+		}, contains: "tiers[0].max_input_tokens"},
+		{name: "model tier negative price", mutate: func(c *Config) {
+			c.Models[0].Tiers = []PriceTierConfig{{MaxInputTokens: 100000, OutputMinorPerMillion: -1}}
+		}, contains: "tiers[0].output"},
+		{name: "model peak start invalid", mutate: func(c *Config) {
+			c.Models[0].PeakWindows = []PeakWindowConfig{{
+				Weekdays: []int{1}, Start: "9:00", End: "12:00", Timezone: "Asia/Shanghai", MultiplierBPS: 10000,
+			}}
+		}, contains: "peak_windows[0].start"},
+		{name: "model peak end before start", mutate: func(c *Config) {
+			c.Models[0].PeakWindows = []PeakWindowConfig{{
+				Weekdays: []int{1}, Start: "12:00", End: "09:00", Timezone: "Asia/Shanghai", MultiplierBPS: 10000,
+			}}
+		}, contains: "peak_windows[0].end"},
+		{name: "model peak timezone empty", mutate: func(c *Config) {
+			c.Models[0].PeakWindows = []PeakWindowConfig{{
+				Weekdays: []int{1}, Start: "09:00", End: "12:00", Timezone: "", MultiplierBPS: 10000,
+			}}
+		}, contains: "peak_windows[0].timezone"},
+		{name: "model peak timezone unknown", mutate: func(c *Config) {
+			c.Models[0].PeakWindows = []PeakWindowConfig{{
+				Weekdays: []int{1}, Start: "09:00", End: "12:00", Timezone: "Mars/Olympus", MultiplierBPS: 10000,
+			}}
+		}, contains: "peak_windows[0].timezone"},
+		{name: "model peak weekday invalid", mutate: func(c *Config) {
+			c.Models[0].PeakWindows = []PeakWindowConfig{{
+				Weekdays: []int{0, 1}, Start: "09:00", End: "12:00", Timezone: "Asia/Shanghai", MultiplierBPS: 10000,
+			}}
+		}, contains: "weekdays"},
+		{name: "model peak multiplier zero", mutate: func(c *Config) {
+			c.Models[0].PeakWindows = []PeakWindowConfig{{
+				Weekdays: []int{1}, Start: "09:00", End: "12:00", Timezone: "Asia/Shanghai", MultiplierBPS: 0,
+			}}
+		}, contains: "multiplier_bps"},
 		{name: "model not offered by upstream", mutate: func(c *Config) { c.Models[0].PublicName = "placeholder-unknown" }, contains: "not offered by any upstream"},
 		{name: "upstream capabilities do not cover model", mutate: func(c *Config) {
 			c.Models[0].Capabilities = []string{CapabilityChat, CapabilityEmbeddings}
@@ -247,10 +302,33 @@ func TestValidateAcceptsVariants(t *testing.T) {
 			c.Models[0].CommissionBPS = 1000
 		}},
 		{name: "priority strategy", mutate: func(c *Config) { c.Routing.DefaultStrategy = StrategyPriority }},
+		{name: "stream settings", mutate: func(c *Config) {
+			c.Stream = StreamConfig{EnforceIncludeUsage: false, IdleTimeout: 5 * time.Second}
+		}},
 		{name: "latency aware strategy", mutate: func(c *Config) { c.Routing.DefaultStrategy = StrategyLatencyAware }},
 		{name: "latency aware model strategy", mutate: func(c *Config) { c.Models[0].Strategy = StrategyLatencyAware }},
 		{name: "circuit breaker disabled ignores parameters", mutate: func(c *Config) {
 			c.Routing.CircuitBreaker = CircuitBreakerConfig{Enabled: false}
+		}},
+		{name: "long-context tiers and peak windows", mutate: func(c *Config) {
+			c.Models[0].Tiers = []PriceTierConfig{
+				{MaxInputTokens: 272000, InputMinorPerMillion: 1000, OutputMinorPerMillion: 2000},
+				{MaxInputTokens: 0, InputMinorPerMillion: 3000, OutputMinorPerMillion: 6000},
+			}
+			c.Models[0].PeakWindows = []PeakWindowConfig{
+				{Weekdays: []int{1, 2, 3, 4, 5}, Start: "09:00", End: "12:00", Timezone: "Asia/Shanghai", MultiplierBPS: 15000},
+				{Weekdays: []int{1, 2, 3, 4, 5}, Start: "14:00", End: "18:00", Timezone: "Asia/Shanghai", MultiplierBPS: 15000},
+			}
+		}},
+		{name: "overlapping peak windows resolve by declaration order", mutate: func(c *Config) {
+			c.Models[0].PeakWindows = []PeakWindowConfig{
+				{Weekdays: []int{1}, Start: "09:00", End: "12:00", Timezone: "Asia/Shanghai", MultiplierBPS: 15000},
+				{Weekdays: []int{1}, Start: "11:00", End: "14:00", Timezone: "Asia/Shanghai", MultiplierBPS: 20000},
+			}
+		}},
+		{name: "single flat model without tiers", mutate: func(c *Config) {
+			c.Models[0].Tiers = nil
+			c.Models[0].PeakWindows = nil
 		}},
 		{name: "health check disabled with zero parameters", mutate: func(c *Config) {
 			c.Upstreams[0].HealthCheck = HealthCheckConfig{Enabled: false}

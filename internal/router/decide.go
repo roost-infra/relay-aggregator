@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"time"
 
 	"github.com/JingxuanC/relay-aggregator/internal/config"
 	"github.com/JingxuanC/relay-aggregator/internal/pricing"
@@ -110,7 +111,11 @@ func (d *decider) Decide(ctx context.Context, snap Snapshot, req Request) (Decis
 			// is treated as not closed: fail closed.
 			continue
 		}
-		compareCost, err := compareCost(req, price)
+		compareAt := snap.Now
+		if !req.RequestStartedAt.IsZero() {
+			compareAt = req.RequestStartedAt
+		}
+		compareCost, err := compareCost(req, price, compareAt)
 		if err != nil {
 			return Decision{}, err
 		}
@@ -158,13 +163,14 @@ func priceSnapshotExpired(snap Snapshot) bool {
 	return age > snap.PriceSnapshotTTL
 }
 
-func compareCost(req Request, price upstream.ModelPrice) (int64, error) {
-	p := pricing.Price{
-		Currency:   price.Currency,
-		Input:      price.Input,
-		Output:     price.Output,
-		CacheRead:  price.CacheRead,
-		CacheWrite: price.CacheWrite,
+// compareCost resolves the configured price at the request's estimated input
+// length and the snapshot instant: a long-context tier or a peak window can
+// change which upstream is cheapest. The comparison value is still an estimate,
+// never a settlement amount.
+func compareCost(req Request, price upstream.ModelPrice, at time.Time) (int64, error) {
+	p, err := price.PriceFor(req.InputEstimateTokens, at)
+	if err != nil {
+		return 0, fmt.Errorf("router: select price for model %q: %w", req.Model, err)
 	}
 	cost, err := pricing.CompareCost(req.InputEstimateTokens, req.MaxOutputTokens, p)
 	if err != nil {

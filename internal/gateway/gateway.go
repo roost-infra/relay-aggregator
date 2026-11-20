@@ -5,11 +5,16 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/JingxuanC/relay-aggregator/internal/acpstore"
 	"github.com/JingxuanC/relay-aggregator/internal/billing"
 	"github.com/JingxuanC/relay-aggregator/internal/clock"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
+	"github.com/JingxuanC/relay-aggregator/internal/context/engine"
+	"github.com/JingxuanC/relay-aggregator/internal/memory"
 	"github.com/JingxuanC/relay-aggregator/internal/observability"
 	"github.com/JingxuanC/relay-aggregator/internal/router"
+	"github.com/JingxuanC/relay-aggregator/internal/summary"
+	"github.com/JingxuanC/relay-aggregator/internal/tools"
 	"github.com/JingxuanC/relay-aggregator/internal/upstream"
 	"github.com/JingxuanC/relay-aggregator/internal/usage"
 )
@@ -26,6 +31,20 @@ type Deps struct {
 	Logger    observability.Logger
 	Metrics   observability.Metrics
 	Clock     clock.Clock
+	// ContextCompression is optional. A nil (or disabled) engine keeps the
+	// gateway's original byte-for-byte path.
+	ContextCompression *engine.Engine
+	// Tools is optional. A nil or disabled registry keeps the gateway's
+	// original byte-for-byte path and never injects a tool definition.
+	Tools *tools.Registry
+	// Memory is optional. A nil client (or memory.enabled=false) keeps the
+	// gateway's original byte-for-byte path and never contacts the memory
+	// service.
+	Memory *memory.Client
+	// ACPStore is optional. When acp.enabled=true and acp.store=memory (the
+	// default) a nil store is replaced with an in-memory store. acp.store=
+	// postgres requires the process to inject a Postgres-backed store here.
+	ACPStore acpstore.Store
 }
 
 // Handler serves the downstream OpenAI-compatible API.
@@ -35,6 +54,13 @@ type Handler struct {
 	routes        http.Handler
 	global        chan struct{}
 	subjects      *subjectLimiter
+	// summaryProvider is the optional external provider for preflight summary
+	// calls. Nil means the lane uses the main upstream (or fails open when the
+	// configuration requires an external provider that could not be built).
+	summaryProvider *summary.Provider
+	// acp is non-nil only when acp.enabled=true. It owns session state, the
+	// per-key turn lease and the transform adapter.
+	acp *acpRuntime
 }
 
 // NewHandler validates dependencies and builds the handler.
@@ -77,8 +103,55 @@ func NewHandler(deps Deps) (*Handler, error) {
 		global:        make(chan struct{}, maxInFlight),
 		subjects:      newSubjectLimiter(deps.Config.Server.MaxInFlightPerSubject),
 	}
+	h.summaryProvider = h.buildSummaryProvider()
+	if deps.Config.ACP.Enabled {
+		runtime, err := newACPRuntime(deps.Config.ACP, deps.ACPStore)
+		if err != nil {
+			return nil, err
+		}
+		h.acp = runtime
+	}
 	h.routes = h.buildRoutes()
 	return h, nil
+}
+
+// buildSummaryProvider builds the optional external summary provider from the
+// engine's resolved preflight policy. A construction failure disables the
+// external lane (logged content-free): the request path then fails open or
+// falls back to the main upstream per fallback_to_main.
+func (h *Handler) buildSummaryProvider() *summary.Provider {
+	if h.deps.ContextCompression == nil {
+		return nil
+	}
+	policy := h.deps.ContextCompression.PreflightConfig()
+	provider := policy.SummaryProvider
+	if !policy.Enabled || !provider.Enabled {
+		return nil
+	}
+	scale := h.deps.Config.Billing.MinorUnitScale
+	built, err := summary.New(summary.Config{
+		Protocol:       provider.Protocol,
+		BaseURL:        provider.BaseURL,
+		Model:          provider.Model,
+		APIKeyEnv:      provider.APIKeyEnv,
+		Timeout:        provider.Timeout,
+		MinorUnitScale: scale,
+		Price: summary.Price{
+			Currency:            provider.Price.Currency,
+			InputPerMillion:     provider.Price.InputPerMillion,
+			OutputPerMillion:    provider.Price.OutputPerMillion,
+			CacheReadPerMillion: provider.Price.CacheReadPerMillion,
+		},
+	})
+	if err != nil {
+		h.log(observability.LevelWarn, "external summary provider disabled", observability.Fields{
+			Status:            "disabled",
+			ErrorCode:         summary.ErrorCodeConfigInvalid,
+			CompressionStatus: "preflight",
+		})
+		return nil
+	}
+	return built
 }
 
 func errDeps(name string) error {
@@ -92,6 +165,11 @@ func (e *depsError) Error() string { return "gateway: missing dependency: " + e.
 func (h *Handler) buildRoutes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/chat/completions", h.handleChat)
+	mux.HandleFunc("POST /v1/messages", h.handleMessages)
+	mux.HandleFunc("POST /v1/messages/count_tokens", h.handleCountTokens)
+	mux.HandleFunc("POST /v1/responses", h.handleResponses)
+	mux.HandleFunc("GET /v1/models", h.handleModels)
+	mux.HandleFunc("GET /v1/models/{model}", h.handleModel)
 	mux.HandleFunc("GET /healthz", h.handleHealthz)
 	mux.HandleFunc("GET /readyz", h.handleReadyz)
 	mux.HandleFunc("/", h.handleNotFound)

@@ -117,6 +117,7 @@ func (t *pgTx) PutSettlement(s usage.Settlement) error {
 		s.Currency,
 		string(s.Status),
 		writeTime(createdAt),
+		encodeToolCharges(s.ToolCharges),
 	)
 	return mapError(err)
 }
@@ -150,6 +151,9 @@ func (t *pgTx) PutOutbox(item usage.OutboxItem) error {
 		writeTime(item.NextAttemptAt),
 		writeTime(item.CreatedAt),
 		writeTime(item.UpdatedAt),
+		encodeToolCharges(item.ToolCharges),
+		encodeCompression(item.Compression),
+		encodeUsageStats(item.Usage),
 	)
 	return mapError(err)
 }

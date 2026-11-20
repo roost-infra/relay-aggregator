@@ -14,6 +14,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -325,15 +326,15 @@ const selectAttemptsSQL = `SELECT ` + attemptColumns + `
 
 const insertSettlementSQL = `INSERT INTO settlements (
 	settlement_id, request_id, reservation_id, idempotency_key,
-	amount_minor, currency, status, created_at
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
+	amount_minor, currency, status, created_at, tool_charges
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
 
 const outboxColumns = `idempotency_key, request_id, op, reservation_id, settlement_id,
 	amount_minor, currency, state, attempts, last_error, next_attempt_at,
-	created_at, updated_at`
+	created_at, updated_at, tool_charges, compression, "usage"`
 
 const insertOutboxSQL = `INSERT INTO outbox (` + outboxColumns + `) VALUES (
-	$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+	$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
 )`
 
 const selectPendingOutboxSQL = `SELECT ` + outboxColumns + `
@@ -431,7 +432,12 @@ func scanAttempt(row rowScanner) (usage.Attempt, error) {
 }
 
 func scanOutbox(row rowScanner) (usage.OutboxItem, error) {
-	var item usage.OutboxItem
+	var (
+		item        usage.OutboxItem
+		toolCharges []byte
+		compression []byte
+		usageStats  []byte
+	)
 	if err := row.Scan(
 		&item.IdempotencyKey,
 		&item.RequestID,
@@ -446,10 +452,80 @@ func scanOutbox(row rowScanner) (usage.OutboxItem, error) {
 		&item.NextAttemptAt,
 		&item.CreatedAt,
 		&item.UpdatedAt,
+		&toolCharges,
+		&compression,
+		&usageStats,
 	); err != nil {
 		return usage.OutboxItem{}, err
 	}
+	if len(toolCharges) > 0 {
+		if err := json.Unmarshal(toolCharges, &item.ToolCharges); err != nil {
+			return usage.OutboxItem{}, fmt.Errorf("postgres: decode outbox tool_charges: %w", err)
+		}
+	}
+	if len(compression) > 0 {
+		var accounting usage.CompressionAccounting
+		if err := json.Unmarshal(compression, &accounting); err != nil {
+			return usage.OutboxItem{}, fmt.Errorf("postgres: decode outbox compression: %w", err)
+		}
+		item.Compression = &accounting
+	}
+	if len(usageStats) > 0 {
+		var stats usage.UsageStats
+		if err := json.Unmarshal(usageStats, &stats); err != nil {
+			return usage.OutboxItem{}, fmt.Errorf("postgres: decode outbox usage: %w", err)
+		}
+		item.Usage = &stats
+	}
 	return item, nil
+}
+
+// encodeCompression serialises the optional compression object for a nullable
+// JSONB column. Nil means "not compressed" and is written as SQL NULL, so the
+// platform adapter omits the field on a retry.
+func encodeCompression(accounting *usage.CompressionAccounting) []byte {
+	if accounting == nil {
+		return nil
+	}
+	encoded, err := json.Marshal(accounting)
+	if err != nil {
+		// CompressionAccounting is a flat scalar struct; marshal cannot fail
+		// for a valid value. Fall back to NULL rather than invalid JSONB.
+		return nil
+	}
+	return encoded
+}
+
+// encodeUsageStats serialises the optional per-settlement usage object for a
+// nullable JSONB column. Nil means "usage was not reported" and is written as
+// SQL NULL, so the platform adapter omits the field on a retry.
+func encodeUsageStats(stats *usage.UsageStats) []byte {
+	if stats == nil {
+		return nil
+	}
+	encoded, err := json.Marshal(stats)
+	if err != nil {
+		// UsageStats is a flat scalar struct; marshal cannot fail for a valid
+		// value. Fall back to NULL rather than invalid JSONB.
+		return nil
+	}
+	return encoded
+}
+
+// encodeToolCharges serialises the breakdown for a JSONB column. An empty
+// breakdown is "[]", never "null", so the platform always receives an array.
+func encodeToolCharges(charges []usage.ToolCharge) []byte {
+	if len(charges) == 0 {
+		return []byte("[]")
+	}
+	encoded, err := json.Marshal(charges)
+	if err != nil {
+		// ToolCharge is a flat scalar struct; marshal cannot fail for a valid
+		// value. Fall back to an empty breakdown instead of writing invalid
+		// JSONB.
+		return []byte("[]")
+	}
+	return encoded
 }
 
 func requestArgs(r usage.Request) []any {

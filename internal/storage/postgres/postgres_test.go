@@ -35,21 +35,31 @@ func TestEmbeddedMigrationsStatic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("migrationVersions: %v", err)
 	}
-	if len(versions) != 1 || versions[0] != "0001_init.sql" {
-		t.Fatalf("migration files = %v, want exactly [0001_init.sql]", versions)
+	// Additional migrations may ship after 0001; this test only inspects the
+	// initial schema, so require 0001 to be present rather than being the only
+	// migration.
+	var base string
+	for _, v := range versions {
+		if v == "0001_init.sql" {
+			base = v
+			break
+		}
 	}
-	body, err := migrations.FS.ReadFile(versions[0])
+	if base == "" {
+		t.Fatalf("migration files = %v, want 0001_init.sql", versions)
+	}
+	body, err := migrations.FS.ReadFile(base)
 	if err != nil {
 		t.Fatalf("read %s: %v", versions[0], err)
 	}
 	schema := string(body)
 
 	if strings.Count(schema, "(") != strings.Count(schema, ")") {
-		t.Fatalf("unbalanced parentheses in %s", versions[0])
+		t.Fatalf("unbalanced parentheses in %s", base)
 	}
 	for _, forbidden := range []string{"DROP TABLE", "TRUNCATE", "DELETE FROM"} {
 		if strings.Contains(strings.ToUpper(schema), forbidden) {
-			t.Fatalf("%s contains destructive statement %q", versions[0], forbidden)
+			t.Fatalf("%s contains destructive statement %q", base, forbidden)
 		}
 	}
 

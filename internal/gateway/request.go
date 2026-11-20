@@ -23,8 +23,9 @@ type chatMessage struct {
 	Content json.RawMessage `json:"content"`
 }
 
-// readChatBody reads the request body with a hard size limit.
-func readChatBody(w http.ResponseWriter, r *http.Request, maxBytes int64) ([]byte, *apiError) {
+// readRequestBody reads the request body with a hard size limit. It is shared
+// by every downstream protocol.
+func readRequestBody(w http.ResponseWriter, r *http.Request, maxBytes int64) ([]byte, *apiError) {
 	if maxBytes <= 0 {
 		maxBytes = 1 << 20
 	}

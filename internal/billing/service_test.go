@@ -17,7 +17,7 @@ func TestAuthorizeMapsPlatformResult(t *testing.T) {
 
 	result, err := svc.Authorize(context.Background(), "sk-test")
 	requireNoError(t, err, "Authorize")
-	if result.SubjectRef != "subject-1" || result.BalanceMinor != 1_000_000 || result.Currency != "CREDIT" {
+	if result.SubjectRef != "subject-1" || result.UserID != "user-1" || result.BalanceMinor != 1_000_000 || result.Currency != "CREDIT" {
 		t.Fatalf("unexpected auth result: %+v", result)
 	}
 	if !result.AsOf.Equal(testNow) {

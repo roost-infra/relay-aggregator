@@ -20,6 +20,8 @@
 
 成本未知时记录 `cost_status=unknown`，不写 `cost_minor=0`。
 
+因果记忆适配器新增的白名单字段都是内容无关的：`memory_retrieved_count`、`memory_injected_tokens`、`memory_injected_chars`、`memory_write_status`（`ok`/`failed`）、`memory_duration_ms`。`model_decided` 模式的记忆工具调用额外记录 `memory_tool_kind`（`decision`/`remember`/空）与 `memory_tool_status`（`ok`/`error`），并复用 `tool`/`tool_calls`/`tool_failures` 字段；不会记录 query、decision、conversation 或记忆正文。检索文本、prompt、对话正文、per-org token、MCP/console 响应体都不在日志字段中。
+
 ### 指标
 
 名称是提案，当前没有注册。

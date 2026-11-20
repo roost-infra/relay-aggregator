@@ -82,7 +82,27 @@ func cloneOutbox(o OutboxItem) OutboxItem {
 		v := *o.AmountMinor
 		o.AmountMinor = &v
 	}
+	o.ToolCharges = cloneToolCharges(o.ToolCharges)
+	if o.Compression != nil {
+		compression := *o.Compression
+		o.Compression = &compression
+	}
+	if o.Usage != nil {
+		stats := *o.Usage
+		if o.Usage.UpstreamCostMinor != nil {
+			cost := *o.Usage.UpstreamCostMinor
+			stats.UpstreamCostMinor = &cost
+		}
+		o.Usage = &stats
+	}
 	return o
+}
+
+func cloneToolCharges(charges []ToolCharge) []ToolCharge {
+	if charges == nil {
+		return nil
+	}
+	return append([]ToolCharge(nil), charges...)
 }
 
 // CreateRequest inserts the initial request row. Request ids and a non-empty
@@ -298,6 +318,7 @@ func (t *memoryTx) AppendAttempt(a Attempt) error {
 // PutSettlement implements Tx. One settlement row per request.
 func (t *memoryTx) PutSettlement(s Settlement) error {
 	t.lazy()
+	s.ToolCharges = cloneToolCharges(s.ToolCharges)
 	t.settlements = append(t.settlements, s)
 	return nil
 }

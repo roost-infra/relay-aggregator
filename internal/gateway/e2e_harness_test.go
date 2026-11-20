@@ -13,17 +13,23 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/JingxuanC/relay-aggregator/internal/acpstore"
 	"github.com/JingxuanC/relay-aggregator/internal/billing"
 	"github.com/JingxuanC/relay-aggregator/internal/clock"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
+	"github.com/JingxuanC/relay-aggregator/internal/context/engine"
+	contextstore "github.com/JingxuanC/relay-aggregator/internal/context/store"
 	"github.com/JingxuanC/relay-aggregator/internal/gateway"
+	"github.com/JingxuanC/relay-aggregator/internal/memory"
 	platformmock "github.com/JingxuanC/relay-aggregator/internal/mock/platform"
 	upstreammock "github.com/JingxuanC/relay-aggregator/internal/mock/upstream"
 	"github.com/JingxuanC/relay-aggregator/internal/observability"
 	"github.com/JingxuanC/relay-aggregator/internal/router"
+	"github.com/JingxuanC/relay-aggregator/internal/tools"
 	"github.com/JingxuanC/relay-aggregator/internal/upstream"
 	"github.com/JingxuanC/relay-aggregator/internal/usage"
 )
@@ -44,6 +50,25 @@ type harnessOptions struct {
 	// noWorker disables the local outbox worker so a test can simulate a crash
 	// and restart explicitly.
 	noWorker bool
+	// contextConfig, when non-nil, installs a context-compression engine on the
+	// handler. Nil keeps the gateway's original path.
+	contextConfig *engine.ContextCompressionConfig
+	// upstreamHandler, when non-nil, replaces every mock upstream handler. It
+	// lets a test inspect and answer the exact upstream requests the relay
+	// makes (for example the preflight summary call) while keeping the rest of
+	// the harness unchanged.
+	upstreamHandler http.Handler
+	// toolsRegistry, when non-nil, installs the Roost tool registry on the
+	// handler. Nil keeps the gateway's original path.
+	toolsRegistry *tools.Registry
+	// logger, when non-nil, replaces the no-op logger so a test can inspect the
+	// allowlisted log stream.
+	logger observability.Logger
+	// memoryClient, when non-nil, installs the optional causal-memory adapter.
+	memoryClient *memory.Client
+	// acpStore, when non-nil, installs the optional relay-side billion-context
+	// state store on the handler. acp.enabled still gates all behavior.
+	acpStore acpstore.Store
 }
 
 type harness struct {
@@ -61,11 +86,34 @@ type harness struct {
 	catalog        upstream.Catalog
 	platformClient billing.PlatformClient
 	service        billing.Service
+	recorder       *recordingBilling
+	contextEngine  *engine.Engine
 	handler        *gateway.Handler
 	server         *httptest.Server
 	client         *http.Client
 
 	workerCancel context.CancelFunc
+}
+
+// recordingBilling records SettlePlan values while delegating to the real
+// billing service. It lets tests assert the exact usage the gateway settles.
+type recordingBilling struct {
+	billing.Service
+	mu      sync.Mutex
+	settles []billing.SettlePlan
+}
+
+func (r *recordingBilling) Settle(ctx context.Context, plan billing.SettlePlan) (billing.SettleOutcome, error) {
+	r.mu.Lock()
+	r.settles = append(r.settles, plan)
+	r.mu.Unlock()
+	return r.Service.Settle(ctx, plan)
+}
+
+func (r *recordingBilling) settlePlans() []billing.SettlePlan {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]billing.SettlePlan(nil), r.settles...)
 }
 
 func newHarness(t *testing.T, opts harnessOptions) *harness {
@@ -109,7 +157,11 @@ func newHarness(t *testing.T, opts harnessOptions) *harness {
 				OutputTokens: 500,
 			},
 		})
-		server := httptest.NewTLSServer(mock.Handler())
+		handler := http.Handler(mock.Handler())
+		if opts.upstreamHandler != nil {
+			handler = opts.upstreamHandler
+		}
+		server := httptest.NewTLSServer(handler)
 		pool.AddCert(server.Certificate())
 		h.upstreams = append(h.upstreams, mock)
 		h.upstreamServers = append(h.upstreamServers, server)
@@ -146,6 +198,9 @@ func newHarness(t *testing.T, opts harnessOptions) *harness {
 		t.Fatalf("new platform client: %v", err)
 	}
 	logger := observability.NewNopLogger()
+	if opts.logger != nil {
+		logger = opts.logger
+	}
 	metrics := observability.NewNopMetrics()
 	upstreamClient, err := upstream.NewHTTPClient(cfg, h.catalog, h.tracker,
 		staticSecretResolver{}, logger, metrics,
@@ -170,17 +225,32 @@ func newHarness(t *testing.T, opts harnessOptions) *harness {
 	}
 	h.platformClient = platformClient
 	h.service = service
+	h.recorder = &recordingBilling{Service: service}
+	if opts.contextConfig != nil {
+		contextEngine, engineErr := engine.New(engine.Deps{
+			Config: *opts.contextConfig,
+			Store:  contextstore.NewMemory(),
+		})
+		if engineErr != nil {
+			t.Fatalf("new context engine: %v", engineErr)
+		}
+		h.contextEngine = contextEngine
+	}
 	handler, err := gateway.NewHandler(gateway.Deps{
-		Config:    cfg,
-		Catalog:   h.catalog,
-		Health:    h.tracker,
-		Router:    router.NewDecider(),
-		Upstreams: upstreamClient,
-		Billing:   service,
-		Store:     h.store,
-		Logger:    logger,
-		Metrics:   metrics,
-		Clock:     clock.Real{},
+		Config:             cfg,
+		Catalog:            h.catalog,
+		Health:             h.tracker,
+		Router:             router.NewDecider(),
+		Upstreams:          upstreamClient,
+		Billing:            h.recorder,
+		Store:              h.store,
+		Logger:             logger,
+		Metrics:            metrics,
+		Clock:              clock.Real{},
+		ContextCompression: h.contextEngine,
+		Tools:              opts.toolsRegistry,
+		Memory:             opts.memoryClient,
+		ACPStore:           opts.acpStore,
 	})
 	if err != nil {
 		t.Fatalf("new handler: %v", err)

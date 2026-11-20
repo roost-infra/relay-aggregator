@@ -69,6 +69,9 @@ func (s *service) processSettleItem(ctx context.Context, item usage.OutboxItem) 
 		ReservationID:  item.ReservationID,
 		Currency:       item.Currency,
 		UsageStatus:    "known",
+		ToolCharges:    item.ToolCharges,
+		Compression:    item.Compression,
+		Usage:          item.Usage,
 	}
 	if item.AmountMinor != nil {
 		request.AmountMinor = *item.AmountMinor

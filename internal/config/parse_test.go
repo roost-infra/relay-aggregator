@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/JingxuanC/relay-aggregator/internal/pricing"
 )
 
 const exampleConfigPath = "../../configs/aggregator.example.yaml"
@@ -47,7 +49,6 @@ routing:
   max_attempts: 2
   overall_deadline: 55s
   switch_after_send: false
-  reject_stream: true
   no_price_policy: reject
   price_snapshot_ttl: 5m
   backoff_initial: 20ms
@@ -64,6 +65,9 @@ routing:
     latency_bps: 7000
     price_bps: 3000
     default_latency: 500ms
+stream:
+  enforce_include_usage: true
+  idle_timeout: 60s
 storage:
   backend: memory
   postgres_dsn_secret_ref: ""
@@ -134,6 +138,10 @@ const (
   backend: memory
   postgres_dsn_secret_ref: ""
   redis_url_secret_ref: ""
+`
+	streamBlock = `stream:
+  enforce_include_usage: true
+  idle_timeout: 60s
 `
 	healthCheckBlock = `    health_check:
       enabled: false
@@ -325,10 +333,13 @@ func TestParseAppliesDefaults(t *testing.T) {
 			t.Errorf("Routing.DefaultStrategy = %q", cfg.Routing.DefaultStrategy)
 		}
 	})
-	t.Run("reject_stream", func(t *testing.T) {
-		cfg := mustParse(t, removeOnce(t, minimalValidYAML, "  reject_stream: true\n"))
-		if !cfg.Routing.RejectStream {
-			t.Error("Routing.RejectStream = false, want default true")
+	t.Run("stream", func(t *testing.T) {
+		cfg := mustParse(t, removeOnce(t, minimalValidYAML, streamBlock))
+		if !cfg.Stream.EnforceIncludeUsage {
+			t.Error("Stream.EnforceIncludeUsage = false, want default true")
+		}
+		if cfg.Stream.IdleTimeout != defaultStreamIdleTimeout {
+			t.Errorf("Stream.IdleTimeout = %s, want default %s", cfg.Stream.IdleTimeout, defaultStreamIdleTimeout)
 		}
 	})
 	t.Run("no_price_policy", func(t *testing.T) {
@@ -385,6 +396,17 @@ func TestParseRespectsExplicitValues(t *testing.T) {
 		document := replaceOnce(t, minimalValidYAML, "  fail_closed: true\n", "  fail_closed: false\n")
 		if _, err := Parse([]byte(document)); err == nil {
 			t.Fatal("Parse() error = nil, want fail_closed: false to be rejected")
+		}
+	})
+	t.Run("explicit stream options are kept", func(t *testing.T) {
+		document := replaceOnce(t, minimalValidYAML, "  enforce_include_usage: true\n", "  enforce_include_usage: false\n")
+		document = replaceOnce(t, document, "  idle_timeout: 60s\n", "  idle_timeout: 5s\n")
+		cfg := mustParse(t, document)
+		if cfg.Stream.EnforceIncludeUsage {
+			t.Error("Stream.EnforceIncludeUsage = true, want explicit false to be kept")
+		}
+		if cfg.Stream.IdleTimeout != 5*time.Second {
+			t.Errorf("Stream.IdleTimeout = %s, want 5s", cfg.Stream.IdleTimeout)
 		}
 	})
 }
@@ -482,5 +504,223 @@ func TestLookupHelpers(t *testing.T) {
 	}
 	if _, ok := cfg.UpstreamByID("missing"); ok {
 		t.Error("UpstreamByID(missing) found, want not found")
+	}
+}
+
+// TestParseLongContextTiersAndPeakWindows proves the optional pricing keys are
+// accepted by the strict decoder and decoded into ModelConfig.
+func TestParseLongContextTiersAndPeakWindows(t *testing.T) {
+	document := replaceOnce(t, minimalValidYAML, `    downstream_multiplier_bps: 12000
+    strategy: ""
+`, `    downstream_multiplier_bps: 12000
+    strategy: ""
+    tiers:
+      - max_input_tokens: 272000
+        input_minor_per_million: 1000000
+        output_minor_per_million: 2000000
+        cache_read_minor_per_million: 100000
+        cache_write_minor_per_million: 200000
+      - max_input_tokens: 0
+        input_minor_per_million: 3000000
+        output_minor_per_million: 6000000
+        cache_read_minor_per_million: 300000
+        cache_write_minor_per_million: 600000
+    peak_windows:
+      - weekdays: [1, 2, 3, 4, 5]
+        start: "09:00"
+        end: "12:00"
+        timezone: "Asia/Shanghai"
+        multiplier_bps: 15000
+      - weekdays: [6, 7]
+        start: "14:00"
+        end: "18:00"
+        timezone: "Asia/Shanghai"
+        multiplier_bps: 12500
+`)
+	cfg := mustParse(t, document)
+	if len(cfg.Models) != 1 {
+		t.Fatalf("len(Models) = %d, want 1", len(cfg.Models))
+	}
+	model := cfg.Models[0]
+	if len(model.Tiers) != 2 {
+		t.Fatalf("len(Tiers) = %d, want 2", len(model.Tiers))
+	}
+	first := model.Tiers[0]
+	if first.MaxInputTokens != 272000 || first.InputMinorPerMillion != 1000000 ||
+		first.OutputMinorPerMillion != 2000000 || first.CacheReadMinorPerMillion != 100000 ||
+		first.CacheWriteMinorPerMillion != 200000 {
+		t.Fatalf("Tiers[0] = %+v", first)
+	}
+	if last := model.Tiers[1]; last.MaxInputTokens != 0 || last.InputMinorPerMillion != 3000000 {
+		t.Fatalf("Tiers[1] = %+v", last)
+	}
+	if len(model.PeakWindows) != 2 {
+		t.Fatalf("len(PeakWindows) = %d, want 2", len(model.PeakWindows))
+	}
+	window := model.PeakWindows[0]
+	if len(window.Weekdays) != 5 || window.Start != "09:00" || window.End != "12:00" ||
+		window.Timezone != "Asia/Shanghai" || window.MultiplierBPS != 15000 {
+		t.Fatalf("PeakWindows[0] = %+v", window)
+	}
+	if weekend := model.PeakWindows[1]; weekend.MultiplierBPS != 12500 || len(weekend.Weekdays) != 2 {
+		t.Fatalf("PeakWindows[1] = %+v", weekend)
+	}
+}
+
+// TestParseRejectsUnknownTierKeys keeps the nested structs under strict
+// decoding: a misspelled tier key must not silently fall back to a flat price.
+func TestParseRejectsUnknownTierKeys(t *testing.T) {
+	document := replaceOnce(t, minimalValidYAML, `    downstream_multiplier_bps: 12000
+`, `    downstream_multiplier_bps: 12000
+    tiers:
+      - max_input_tokens: 272000
+        input_minor_per_million_typo: 1
+`)
+	if _, err := Parse([]byte(document)); err == nil {
+		t.Fatal("Parse() error = nil, want an unknown-key rejection")
+	} else if !strings.Contains(err.Error(), "input_minor_per_million_typo") {
+		t.Fatalf("Parse() error = %q, want it to mention the unknown tier key", err)
+	}
+}
+
+// roostConfigPath is the live FYT-facing configuration. The test keeps the
+// long-context tiers and peak windows from fyt-prices.json loadable and wired
+// to the catalog base price.
+const roostConfigPath = "../../configs/roost.yaml"
+
+func TestLoadFileRoostLongContextPricing(t *testing.T) {
+	cfg, err := LoadFile(roostConfigPath)
+	if err != nil {
+		t.Fatalf("LoadFile(%q) error = %v", roostConfigPath, err)
+	}
+	baseFor := func(name string) (pricing.Price, bool) {
+		for _, up := range cfg.Upstreams {
+			for _, m := range up.Models {
+				if m.PublicName == name {
+					return pricing.Price{
+						Currency:   m.Currency,
+						Input:      m.InputMinorPerMillion,
+						Output:     m.OutputMinorPerMillion,
+						CacheRead:  m.CacheReadMinorPerMillion,
+						CacheWrite: m.CacheWriteMinorPerMillion,
+					}, true
+				}
+			}
+		}
+		return pricing.Price{}, false
+	}
+	peakStart := time.Date(2026, time.January, 5, 1, 30, 0, 0, time.UTC) // Monday 09:30 Asia/Shanghai
+	offPeak := time.Date(2026, time.January, 5, 5, 0, 0, 0, time.UTC)    // Monday 13:00 Asia/Shanghai
+
+	// gpt-6-astra: two tiers at the 272k boundary.
+	astra, ok := cfg.Model("gpt-6-astra")
+	if !ok {
+		t.Fatal("gpt-6-astra is missing from configs/roost.yaml")
+	}
+	if len(astra.Tiers) != 2 || astra.Tiers[0].MaxInputTokens != 272000 || astra.Tiers[1].MaxInputTokens != 0 {
+		t.Fatalf("gpt-6-astra tiers = %+v", astra.Tiers)
+	}
+	astraBase, ok := baseFor("gpt-6-astra")
+	if !ok {
+		t.Fatal("gpt-6-astra has no upstream price")
+	}
+	astraCard, err := astra.RateCard(astraBase)
+	if err != nil {
+		t.Fatalf("gpt-6-astra rate card: %v", err)
+	}
+	short, err := astraCard.PriceFor(272000, peakStart)
+	if err != nil {
+		t.Fatalf("gpt-6-astra PriceFor short: %v", err)
+	}
+	if short.Input != 1496000 || short.Output != 7480000 || short.CacheRead != 149600 || short.CacheWrite != 1870000 {
+		t.Fatalf("gpt-6-astra short tier = %+v", short)
+	}
+	long, err := astraCard.PriceFor(272001, peakStart)
+	if err != nil {
+		t.Fatalf("gpt-6-astra PriceFor long: %v", err)
+	}
+	if long.Input != 2992000 || long.Output != 11220000 || long.CacheRead != 299200 || long.CacheWrite != 3740000 {
+		t.Fatalf("gpt-6-astra long tier = %+v", long)
+	}
+
+	// gemini-3.1-pro: the manifest switches at 200k.
+	gemini, ok := cfg.Model("gemini-3.1-pro")
+	if !ok {
+		t.Fatal("gemini-3.1-pro is missing from configs/roost.yaml")
+	}
+	geminiBase, _ := baseFor("gemini-3.1-pro")
+	geminiCard, err := gemini.RateCard(geminiBase)
+	if err != nil {
+		t.Fatalf("gemini-3.1-pro rate card: %v", err)
+	}
+	at199999, _ := geminiCard.PriceFor(199999, peakStart)
+	at200000, _ := geminiCard.PriceFor(200000, peakStart)
+	if at199999.Input != 1496000 || at200000.Input != 2992000 {
+		t.Fatalf("gemini boundary prices = %d / %d, want 1496000 / 2992000", at199999.Input, at200000.Input)
+	}
+
+	// The other FYT models with two manifest rows use the same strictly
+	// increasing boundary rule; a single-price model stays flat below.
+	for _, tc := range []struct {
+		name       string
+		boundary   int64
+		shortInput int64
+		longInput  int64
+	}{
+		{"gpt-5.6-terra", 272000, 1496000, 2992000},
+		{"claude-haiku-5-5", 99999, 22400, 112200},
+	} {
+		model, ok := cfg.Model(tc.name)
+		if !ok {
+			t.Fatalf("%s is missing from configs/roost.yaml", tc.name)
+		}
+		base, ok := baseFor(tc.name)
+		if !ok {
+			t.Fatalf("%s has no upstream price", tc.name)
+		}
+		card, err := model.RateCard(base)
+		if err != nil {
+			t.Fatalf("%s rate card: %v", tc.name, err)
+		}
+		short, _ := card.PriceFor(tc.boundary, peakStart)
+		long, _ := card.PriceFor(tc.boundary+1, peakStart)
+		if short.Input != tc.shortInput || long.Input != tc.longInput {
+			t.Fatalf("%s boundary prices = %d / %d, want %d / %d",
+				tc.name, short.Input, long.Input, tc.shortInput, tc.longInput)
+		}
+	}
+
+	// deepseek-v4-pro: two weekday peak windows in Asia/Shanghai, 2x.
+	deepseek, ok := cfg.Model("deepseek-v4-pro")
+	if !ok {
+		t.Fatal("deepseek-v4-pro is missing from configs/roost.yaml")
+	}
+	if len(deepseek.PeakWindows) != 2 {
+		t.Fatalf("deepseek-v4-pro peak windows = %+v", deepseek.PeakWindows)
+	}
+	deepseekBase, _ := baseFor("deepseek-v4-pro")
+	if deepseekBase.Input != 197500 || deepseekBase.Output != 592400 || deepseekBase.CacheRead != 6600 {
+		t.Fatalf("deepseek-v4-pro base = %+v, want the off-peak manifest price", deepseekBase)
+	}
+	deepseekCard, err := deepseek.RateCard(deepseekBase)
+	if err != nil {
+		t.Fatalf("deepseek-v4-pro rate card: %v", err)
+	}
+	atPeak, _ := deepseekCard.PriceFor(1000, peakStart)
+	atOffPeak, _ := deepseekCard.PriceFor(1000, offPeak)
+	if atPeak.Input != 395000 || atPeak.Output != 1184800 || atPeak.CacheRead != 13200 {
+		t.Fatalf("deepseek-v4-pro peak price = %+v", atPeak)
+	}
+	if atOffPeak.Input != 197500 || atOffPeak.Output != 592400 {
+		t.Fatalf("deepseek-v4-pro off-peak price = %+v", atOffPeak)
+	}
+
+	// A single-price model stays flat.
+	flat, ok := cfg.Model("claude-fable-5-1")
+	if !ok {
+		t.Fatal("claude-fable-5-1 is missing from configs/roost.yaml")
+	}
+	if len(flat.Tiers) != 0 || len(flat.PeakWindows) != 0 {
+		t.Fatalf("claude-fable-5-1 should stay flat: tiers=%+v peak=%+v", flat.Tiers, flat.PeakWindows)
 	}
 }
