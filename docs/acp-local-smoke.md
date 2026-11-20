@@ -47,24 +47,52 @@ The test applies `migrations/0008_acp_sessions.sql` and
 `migrations/0009_acp_sessions_version.sql`. `0009` is the forward fix when
 `0008` was already recorded in `schema_migrations`.
 
-## Relay process
-
-Use `configs/fixtures/long-context.yaml` or `configs/aggregator.example.yaml`.
-Both bind `127.0.0.1` and use `.example.invalid` hosts. Do not point them at
-production.
+Use three databases so the packages do not truncate each other's rows:
 
 ```bash
-export ROOST_TEST_DATABASE_URL='postgres://postgres:relay-local@127.0.0.1:54329/relay?sslmode=disable'
-export ROOST_ACP_DSN='postgres://postgres:relay-local@127.0.0.1:54329/relay?sslmode=disable'
-go run ./cmd/relay-aggregator -config configs/aggregator.example.yaml -simulate
+# same server, separate databases. Do not print these URLs in logs.
+export ROOST_TEST_DATABASE_URL='postgres://postgres:relay-local@127.0.0.1:54329/relay_acp?sslmode=disable'
+export TEST_POSTGRES_DSN='postgres://postgres:relay-local@127.0.0.1:54329/relay_storage?sslmode=disable'
+export CONTEXT_TEST_DATABASE_URL='postgres://postgres:relay-local@127.0.0.1:54329/relay_context?sslmode=disable'
+bash scripts/acp-local-smoke.sh
 ```
 
-`-simulate` keeps platform and upstream traffic on the local mock. ACP in the
-example file stays disabled until `acp.enabled` is set. For an active local
-experiment set `acp.enabled: true`, `acp.shadow: false`, `acp.store: memory`
-first. Postgres store needs `acp.postgres_dsn_secret_ref: secret://env/ROOST_ACP_DSN`
-and migration `0009` applied. The process only implements `secret://env/NAME`.
-Listen address stays `127.0.0.1`.
+`scripts/acp-local-smoke.sh` prints only `configured` or `unset` for those variables.
+
+## Active Postgres on loopback
+
+`--simulate` is not this check. It replaces the platform and upstreams with
+in-process mocks and does not prove an active ACP session against Postgres.
+
+The production client uses `NewStrictIPPolicy` and rejects `127.0.0.1`. A
+local acceptance run can allow loopback upstream dials without opening private
+or metadata ranges:
+
+```bash
+export RELAY_ALLOW_LOOPBACK_UPSTREAMS=1
+export ROOST_ACP_DSN='postgres://postgres:relay-local@127.0.0.1:54329/relay_acp?sslmode=disable'
+go run ./cmd/relay-aggregator \
+  -config configs/aggregator.example.yaml \
+  -allow-loopback-upstreams \
+  -mock-platform
+```
+
+`-allow-loopback-upstreams` does nothing unless the environment variable is
+`1` and `server.listen` is a loopback address. It uses
+`upstream.NewLoopbackDevPolicy`: `127.0.0.1` and `::1` are dialable, and
+RFC1918, link-local and metadata addresses stay rejected. The hostname
+`localhost` is still denied; write the upstream as `https://127.0.0.1:...`.
+Do not set this variable on a production host.
+
+`configs/aggregator.example.yaml` keeps ACP disabled. Copy it, set
+`acp.enabled: true`, `acp.shadow: false`, `acp.store: postgres` and
+`acp.postgres_dsn_secret_ref: secret://env/ROOST_ACP_DSN`, and point one
+upstream `base_url` at `https://127.0.0.1:<port>`. Apply migration `0009`
+before the process starts. The process only resolves `secret://env/NAME`.
+
+User-scoped memory markers are HMAC'd with `ROOST_MEMORY_SCOPE_KEY` (at least
+16 characters). The model-supplied body cannot mint that marker. Without the
+variable, user-scoped writes fail closed. The key is not a log field.
 
 Logs include request id, protocol, token counts, version, and error codes.
 They do not include API keys, Authorization headers, prompts, tool arguments,

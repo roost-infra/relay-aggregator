@@ -305,10 +305,25 @@ func (h *Handler) writeMemory(requestID, model, orgID, principal, mode string, d
 	var err error
 	switch mode {
 	case config.MemoryWriteModeRemember:
-		remember.Messages = memory.StampScope(h.memoryScope(), principal, remember.Messages)
+		stamped, stampErr := memory.StampScope(h.memoryScope(), principal, remember.Messages)
+		if stampErr != nil {
+			fields := observability.Fields{RequestID: requestID, Model: model, Status: "fail_open", ErrorCode: "memory_scope_rejected"}
+			h.log(observability.LevelWarn, "memory write skipped", fields)
+			return
+		}
+		remember.Messages = stamped
+		remember.Namespace = memory.Namespace{Scope: h.memoryScope(), Principal: principal}
 		err = h.deps.Memory.Remember(ctx, orgID, remember)
 	default:
-		decision.Decision = memory.StampScope(h.memoryScope(), principal, decision.Decision)
+		stamped, stampErr := memory.StampScope(h.memoryScope(), principal, decision.Decision)
+		if stampErr != nil {
+			h.log(observability.LevelWarn, "memory write skipped", observability.Fields{
+				RequestID: requestID, Model: model, Status: "fail_open", ErrorCode: "memory_scope_rejected",
+			})
+			return
+		}
+		decision.Decision = stamped
+		decision.Namespace = memory.Namespace{Scope: h.memoryScope(), Principal: principal}
 		err = h.deps.Memory.RecordDecision(ctx, orgID, decision)
 	}
 	duration := time.Since(start)

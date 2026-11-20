@@ -18,6 +18,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -42,14 +43,15 @@ import (
 )
 
 type options struct {
-	configPath   string
-	simulate     bool
-	mockPlatform bool
-	listen       string
-	logLevel     string
-	storage      string
-	mockCurrency string
-	mockBalance  int64
+	configPath             string
+	simulate               bool
+	mockPlatform           bool
+	allowLoopbackUpstreams bool
+	listen                 string
+	logLevel               string
+	storage                string
+	mockCurrency           string
+	mockBalance            int64
 }
 
 func main() {
@@ -65,6 +67,7 @@ func parseFlags() options {
 	flag.StringVar(&opts.configPath, "config", "configs/aggregator.example.yaml", "path to the YAML configuration")
 	flag.BoolVar(&opts.simulate, "simulate", false, "run with in-process mock platform/upstreams and an in-memory store (never use in production)")
 	flag.BoolVar(&opts.mockPlatform, "mock-platform", false, "use the in-process mock billing platform but the real configured upstreams (local integration only)")
+	flag.BoolVar(&opts.allowLoopbackUpstreams, "allow-loopback-upstreams", false, "local only: allow 127.0.0.1/::1 upstreams when RELAY_ALLOW_LOOPBACK_UPSTREAMS=1 and listen is loopback; still rejects private and metadata addresses")
 	flag.StringVar(&opts.listen, "listen", "", "override server.listen from the configuration")
 	flag.StringVar(&opts.logLevel, "log-level", "info", "log level: debug, info, warn or error")
 	flag.StringVar(&opts.storage, "storage", "", "override storage.backend: memory or postgres")
@@ -77,6 +80,14 @@ func parseFlags() options {
 func run(opts options) error {
 	if opts.simulate && opts.mockPlatform {
 		return errors.New("relay-aggregator: -simulate and -mock-platform are mutually exclusive")
+	}
+	if opts.simulate && opts.allowLoopbackUpstreams {
+		return errors.New("relay-aggregator: -simulate already uses in-process upstreams; -allow-loopback-upstreams is for a real local upstream")
+	}
+	if opts.allowLoopbackUpstreams {
+		if os.Getenv("RELAY_ALLOW_LOOPBACK_UPSTREAMS") != "1" {
+			return errors.New("relay-aggregator: -allow-loopback-upstreams requires RELAY_ALLOW_LOOPBACK_UPSTREAMS=1")
+		}
 	}
 	cfg, err := config.LoadFile(opts.configPath)
 	if err != nil {
@@ -129,6 +140,10 @@ func run(opts options) error {
 		fmt.Println("WARNING: mock billing platform mode. Downstream auth/reserve/settle use an in-process mock; upstreams are the real configured stations.")
 		fmt.Printf("mock API key: %s (subject mock-user, balance %d minor, currency %s)\n", mockDownstreamAPIKey, opts.mockBalance, opts.mockCurrency)
 		fmt.Printf("listening on %s\n", cfg.Server.Listen)
+	}
+	if opts.allowLoopbackUpstreams {
+		stackOpts.allowLoopbackUpstreams = true
+		fmt.Println("WARNING: loopback upstream dials are enabled. Private and metadata addresses stay blocked. Do not use this outside a local acceptance run.")
 	}
 
 	closers, err := buildStack(ctx, cfg, logger, metrics, stackOpts)
@@ -222,6 +237,21 @@ type stack struct {
 	closeFns       []func()
 }
 
+func listenIsLoopback(listen string) bool {
+	host, _, err := net.SplitHostPort(listen)
+	if err != nil {
+		host = listen
+	}
+	host = strings.Trim(host, "[]")
+	switch strings.ToLower(host) {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	default:
+		ip := net.ParseIP(host)
+		return ip != nil && ip.IsLoopback()
+	}
+}
+
 func (s *stack) closeAll() {
 	for i := len(s.closeFns) - 1; i >= 0; i-- {
 		s.closeFns[i]()
@@ -235,6 +265,9 @@ type stackOptions struct {
 	platformTLS *tls.Config
 	// simulateUpstreams points at in-process mock upstreams (simulate mode only).
 	simulateUpstreams bool
+	// allowLoopbackUpstreams permits 127.0.0.1/::1 upstream dials. It is set
+	// only after the process checked RELAY_ALLOW_LOOPBACK_UPSTREAMS=1.
+	allowLoopbackUpstreams bool
 }
 
 func buildStack(ctx context.Context, cfg *config.Config, logger observability.Logger, metrics observability.Metrics, opts stackOptions) (*stack, error) {
@@ -312,6 +345,14 @@ func buildStack(ctx context.Context, cfg *config.Config, logger observability.Lo
 		if sim := simulationTLSConfig(); sim != nil {
 			clientOpts = append(clientOpts, upstream.WithTLSConfig(sim))
 		}
+	} else if opts.allowLoopbackUpstreams {
+		if !listenIsLoopback(cfg.Server.Listen) {
+			return nil, errors.New("relay-aggregator: -allow-loopback-upstreams requires a loopback server.listen")
+		}
+		clientOpts = append(clientOpts, upstream.WithIPPolicy(upstream.NewLoopbackDevPolicy()))
+		logger.Log(ctx, observability.LevelWarn, "loopback upstreams enabled for local acceptance", observability.Fields{
+			Status: "local_loopback_upstreams",
+		})
 	}
 	upstreamClient, err := upstream.NewHTTPClient(cfg, catalog, s.health, secretResolver, logger, metrics, clientOpts...)
 	if err != nil {

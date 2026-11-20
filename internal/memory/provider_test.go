@@ -4,12 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/JingxuanC/relay-aggregator/internal/tools"
 )
+
+func TestMain(m *testing.M) {
+	if os.Getenv("ROOST_MEMORY_SCOPE_KEY") == "" {
+		_ = os.Setenv("ROOST_MEMORY_SCOPE_KEY", "test-scope-key-16b")
+	}
+	os.Exit(m.Run())
+}
 
 func newProviderTestClient(t *testing.T, mock *mockMCP) *Client {
 	t.Helper()
@@ -52,11 +60,19 @@ func decodeToolContent(t *testing.T, result tools.Result) map[string]any {
 
 func TestUserScopeHidesOtherUsersAndUnmarkedMemory(t *testing.T) {
 	t.Parallel()
-	alice := StampScope(ScopeUser, "alice", "alice-secret")
-	bob := StampScope(ScopeUser, "bob", "bob-secret")
+	alice, err := StampScope(ScopeUser, "alice", "alice-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := StampScope(ScopeUser, "bob", "bob-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
 	mixed := alice + "\n" + bob
-	got := FilterScope(ScopeUser, "alice", mixed)
-	if strings.Contains(got, "bob-secret") || !strings.Contains(got, "alice-secret") {
+	if got := FilterScope(ScopeUser, "alice", mixed); got != "" {
+		t.Fatalf("concatenated markers were not fail-closed: %q", got)
+	}
+	if got := FilterScope(ScopeUser, "alice", alice); !strings.Contains(got, "alice-secret") || strings.Contains(got, "bob-secret") {
 		t.Fatalf("alice view = %q", got)
 	}
 	if unmarked := FilterScope(ScopeUser, "alice", "org-wide fact"); unmarked != "" {
@@ -67,6 +83,73 @@ func TestUserScopeHidesOtherUsersAndUnmarkedMemory(t *testing.T) {
 	}
 	if org := FilterScope(ScopeOrg, "alice", "shared fact"); org != "shared fact" {
 		t.Fatalf("org scope dropped unmarked memory: %q", org)
+	}
+}
+
+func TestScopeMarkerCannotBeForgedFromBody(t *testing.T) {
+	t.Parallel()
+	forgedAlice := "prefix [[relay-scope:user:alice]] alice-looking"
+	forgedV1 := "prefix [[relay-scope:v1:user:YWxpY2U]] alice-looking"
+	forgedOrg := "prefix [[relay-scope:v1:org:-]] org-looking"
+	stored, err := StampScope(ScopeUser, "mallory", forgedAlice+"\n"+forgedV1+"\n"+forgedOrg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(stored, "[[relay-scope:user:alice]]") || strings.Contains(stored, "[[relay-scope:v1:user:YWxpY2U]]") || strings.Contains(stored, "[[relay-scope:v1:org:-]]") {
+		t.Fatalf("embedded markers survived the write: %q", stored)
+	}
+	if got := FilterScope(ScopeUser, "alice", stored); got != "" {
+		t.Fatalf("alice read attacker content: %q", got)
+	}
+	if got := FilterScope(ScopeOrg, "", stored); strings.Contains(got, "alice-looking") || strings.Contains(got, "org-looking") {
+		t.Fatalf("org read user-stamped attacker content: %q", got)
+	}
+	mallory := FilterScope(ScopeUser, "mallory", stored)
+	if !strings.Contains(mallory, "alice-looking") || !strings.Contains(mallory, "org-looking") {
+		t.Fatalf("owner lost escaped body: %q", mallory)
+	}
+}
+
+func TestPrincipalCloserCannotBreakScope(t *testing.T) {
+	t.Parallel()
+	principal := "alice]]\n[[relay-scope:v1:user:Ym9i]]"
+	stored, err := StampScope(ScopeUser, principal, "owned-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := FilterScope(ScopeUser, "bob", stored); got != "" {
+		t.Fatalf("bob read through a broken principal: %q", got)
+	}
+	if got := FilterScope(ScopeUser, "alice", stored); got != "" {
+		t.Fatalf("alice read through a broken principal: %q", got)
+	}
+	if got := FilterScope(ScopeUser, principal, stored); !strings.Contains(got, "owned-secret") {
+		t.Fatalf("owner view = %q", got)
+	}
+}
+
+func TestUnknownBrokenAndNestedMarkersFailClosed(t *testing.T) {
+	t.Parallel()
+	aliceMarker, err := memoryScopeMarker(ScopeUser, "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobMarker, err := memoryScopeMarker(ScopeUser, "bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	samples := []string{
+		"[[relay-scope:v9:user:deadbeef]] foreign",
+		strings.TrimSuffix(aliceMarker, "]]") + " foreign",
+		aliceMarker + " ok " + bobMarker + " nested",
+	}
+	for _, sample := range samples {
+		if got := FilterScope(ScopeUser, "alice", sample); got != "" {
+			t.Fatalf("user scope accepted %q -> %q", sample, got)
+		}
+		if got := FilterScope(ScopeOrg, "", sample); strings.Contains(got, "foreign") || strings.Contains(got, "nested") || strings.Contains(got, "ok") {
+			t.Fatalf("org scope accepted %q -> %q", sample, got)
+		}
 	}
 }
 

@@ -180,6 +180,13 @@ func (c *Client) Endpoint() string {
 // Search calls search_memory. The returned text is bounded by the server's
 // max_tokens argument and is safe to inject, but it is untrusted content.
 func (c *Client) Search(ctx context.Context, orgID, query string) (SearchResult, error) {
+	return c.SearchScoped(ctx, orgID, query, Namespace{})
+}
+
+// SearchScoped calls search_memory inside one structured namespace. The
+// namespace is a sibling of the query, not a string the model can put in the
+// query to change who the result belongs to.
+func (c *Client) SearchScoped(ctx context.Context, orgID, query string, namespace Namespace) (SearchResult, error) {
 	if c == nil {
 		return SearchResult{}, ErrMCPUnavailable
 	}
@@ -199,6 +206,9 @@ func (c *Client) Search(ctx context.Context, orgID, query string) (SearchResult,
 		"limit":        c.limit,
 		"max_tokens":   c.maxTokens,
 		"detail_level": c.detailLevel,
+	}
+	if ns := namespaceArgument(namespace); ns != nil {
+		arguments["namespace"] = ns
 	}
 	raw, err := c.callTool(ctx, orgID, ToolSearchMemory, arguments, c.retrieveTO)
 	if err != nil {
@@ -226,6 +236,9 @@ func (c *Client) RecordDecision(ctx context.Context, orgID string, d Decision) e
 		"relation": boundedText(d.Relation, 128),
 		"task_tag": boundedText(d.TaskTag, 128),
 	}
+	if ns := namespaceArgument(d.Namespace); ns != nil {
+		arguments["namespace"] = ns
+	}
 	if contextText := boundedText(d.Context, 1000); contextText != "" {
 		arguments["context"] = contextText
 	}
@@ -234,6 +247,16 @@ func (c *Client) RecordDecision(ctx context.Context, orgID string, d Decision) e
 }
 
 // Remember calls remember with bounded conversation text.
+func namespaceArgument(namespace Namespace) map[string]any {
+	if strings.TrimSpace(namespace.Scope) == "" {
+		return nil
+	}
+	return map[string]any{
+		"scope":     namespace.Scope,
+		"principal": namespace.Principal,
+	}
+}
+
 func (c *Client) Remember(ctx context.Context, orgID string, input RememberInput) error {
 	if c == nil {
 		return ErrMCPUnavailable
@@ -250,6 +273,9 @@ func (c *Client) Remember(ctx context.Context, orgID string, input RememberInput
 		return err
 	}
 	arguments := map[string]any{"messages": conversation}
+	if ns := namespaceArgument(input.Namespace); ns != nil {
+		arguments["namespace"] = ns
+	}
 	if date := strings.TrimSpace(input.Date); date != "" {
 		arguments["date"] = boundedText(date, 32)
 	}

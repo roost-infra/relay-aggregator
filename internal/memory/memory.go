@@ -195,12 +195,20 @@ type SearchResult struct {
 
 // Decision is the record_decision payload. Every field is prompt-derived
 // content and must never be logged by this package.
+// Namespace is the structured memory partition. It is chosen by the relay from
+// the authenticated caller, never from text inside the memory body.
+type Namespace struct {
+	Scope     string
+	Principal string
+}
+
 type Decision struct {
-	Decision string
-	Outcome  string
-	Relation string
-	TaskTag  string
-	Context  string
+	Decision  string
+	Outcome   string
+	Relation  string
+	TaskTag   string
+	Context   string
+	Namespace Namespace
 }
 
 // RememberInput is the remember payload. The tool expects raw conversation text,
@@ -208,8 +216,9 @@ type Decision struct {
 // Every field is prompt-derived content and must never be logged by this
 // package.
 type RememberInput struct {
-	Messages string
-	Date     string
+	Messages  string
+	Date      string
+	Namespace Namespace
 }
 
 // validateBaseURL accepts https, or http only for a loopback host. It rejects

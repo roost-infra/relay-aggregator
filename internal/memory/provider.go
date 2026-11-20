@@ -2,9 +2,15 @@ package memory
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"regexp"
 	"strings"
 
 	"github.com/JingxuanC/relay-aggregator/internal/context/wire"
@@ -232,7 +238,7 @@ func (p *Provider) search(ctx context.Context, call tools.Call) (tools.Result, e
 	if p.scope == ScopeUser && principal == "" {
 		return failure(ToolMemorySearch, ErrorCodeMissingOrg, "user scope requires a user"), nil
 	}
-	result, err := p.client.Search(ctx, call.OrgID, boundedText(query, maxProviderQueryChars))
+	result, err := p.client.SearchScoped(ctx, call.OrgID, boundedText(query, maxProviderQueryChars), namespaceFor(p.scope, principal))
 	if err != nil {
 		return memoryFailure(ToolMemorySearch, err), nil
 	}
@@ -281,12 +287,17 @@ func (p *Provider) write(ctx context.Context, call tools.Call) (tools.Result, er
 		if p.scope == ScopeUser && strings.TrimSpace(call.UserID) == "" {
 			return failure(ToolMemoryWrite, ErrorCodeMissingOrg, "user scope requires a user"), nil
 		}
-		decision = stampMemoryScope(p.scope, call.UserID, decision)
+		stamped, stampErr := stampMemoryScope(p.scope, call.UserID, decision)
+		if stampErr != nil {
+			return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory scope rejected"), nil
+		}
+		decision = stamped
 		err = p.client.RecordDecision(ctx, call.OrgID, Decision{
-			Decision: boundedText(decision, maxProviderDecisionChars),
-			Outcome:  boundedText(outcome, maxProviderOutcomeChars),
-			Relation: "caused",
-			TaskTag:  boundedText(taskTag, maxProviderTaskTagChars),
+			Decision:  boundedText(decision, maxProviderDecisionChars),
+			Outcome:   boundedText(outcome, maxProviderOutcomeChars),
+			Relation:  "caused",
+			TaskTag:   boundedText(taskTag, maxProviderTaskTagChars),
+			Namespace: namespaceFor(p.scope, call.UserID),
 		})
 	case MemoryWriteKindRemember:
 		conversation := boundedText(strings.TrimSpace(args.Conversation), maxProviderConversationChars)
@@ -296,8 +307,15 @@ func (p *Provider) write(ctx context.Context, call tools.Call) (tools.Result, er
 		if p.scope == ScopeUser && strings.TrimSpace(call.UserID) == "" {
 			return failure(ToolMemoryWrite, ErrorCodeMissingOrg, "user scope requires a user"), nil
 		}
-		conversation = stampMemoryScope(p.scope, call.UserID, conversation)
-		err = p.client.Remember(ctx, call.OrgID, RememberInput{Messages: conversation})
+		stamped, stampErr := stampMemoryScope(p.scope, call.UserID, conversation)
+		if stampErr != nil {
+			return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory scope rejected"), nil
+		}
+		conversation = stamped
+		err = p.client.Remember(ctx, call.OrgID, RememberInput{
+			Messages:  conversation,
+			Namespace: namespaceFor(p.scope, call.UserID),
+		})
 	default:
 		return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory_write kind must be decision or remember"), nil
 	}
@@ -370,65 +388,154 @@ func memoryFailure(tool string, err error) tools.Result {
 	return failure(tool, code, message)
 }
 
-// StampScope marks text as belonging to one principal. Organization scope
-// leaves the text unchanged so existing org memories stay readable.
-func StampScope(scope, principal, text string) string {
+// StampScope binds text to one authenticated principal. The marker is not an
+// ACL the model can choose: every embedded marker in the body is escaped
+// before the server-owned marker is prepended. User scope requires a
+// principal. A principal that cannot be encoded is rejected.
+func StampScope(scope, principal, text string) (string, error) {
 	return stampMemoryScope(scope, principal, text)
 }
 
-// FilterScope returns the portion of a memory result visible to scope.
+// FilterScope returns only the text whose server-owned marker matches scope
+// and principal. Unknown, broken and nested markers are dropped. Organization
+// scope still returns completely unmarked legacy text, and never text that
+// carries any scope marker it does not own.
 func FilterScope(scope, principal, text string) string {
 	return filterMemoryScope(scope, principal, text)
 }
 
-func memoryScopeMarker(scope, principal string) string {
-	return "[[relay-scope:" + scope + ":" + strings.TrimSpace(principal) + "]]"
+const (
+	scopeMarkerLead = "[[relay-scope:"
+	scopeMarkerLit  = "[[relay-scope-lit:"
+	scopeMarkerVer  = "v1"
+)
+
+func namespaceFor(scope, principal string) Namespace {
+	return Namespace{Scope: scope, Principal: strings.TrimSpace(principal)}
 }
 
-func stampMemoryScope(scope, principal, text string) string {
+func encodePrincipal(principal string) (string, error) {
+	principal = strings.TrimSpace(principal)
+	if principal == "" {
+		return "", fmt.Errorf("%w: empty memory principal", ErrInvalidConfig)
+	}
+	if strings.ContainsRune(principal, 0) {
+		return "", fmt.Errorf("%w: memory principal contains NUL", ErrInvalidConfig)
+	}
+	return base64.RawURLEncoding.EncodeToString([]byte(principal)), nil
+}
+
+func scopeMACKey() ([]byte, error) {
+	key := os.Getenv("ROOST_MEMORY_SCOPE_KEY")
+	if len(key) < 16 {
+		return nil, fmt.Errorf("%w: ROOST_MEMORY_SCOPE_KEY must be at least 16 characters", ErrInvalidConfig)
+	}
+	return []byte(key), nil
+}
+
+func scopeMAC(scope, principal string) (string, error) {
+	key, err := scopeMACKey()
+	if err != nil {
+		return "", err
+	}
+	mac := hmac.New(sha256.New, key)
+	_, _ = mac.Write([]byte(scope))
+	_, _ = mac.Write([]byte{0})
+	_, _ = mac.Write([]byte(principal))
+	return hex.EncodeToString(mac.Sum(nil)[:16]), nil
+}
+
+func memoryScopeMarker(scope, principal string) (string, error) {
+	switch scope {
+	case ScopeUser:
+		if _, err := encodePrincipal(principal); err != nil {
+			return "", err
+		}
+		mac, err := scopeMAC(scope, strings.TrimSpace(principal))
+		if err != nil {
+			return "", err
+		}
+		return scopeMarkerLead + scopeMarkerVer + ":user:" + mac + "]]", nil
+	case ScopeOrg:
+		mac, err := scopeMAC(scope, "-")
+		if err != nil {
+			return "", err
+		}
+		return scopeMarkerLead + scopeMarkerVer + ":org:" + mac + "]]", nil
+	default:
+		return "", fmt.Errorf("%w: memory scope %q", ErrInvalidConfig, scope)
+	}
+}
+
+func stampMemoryScope(scope, principal, text string) (string, error) {
 	if scope != ScopeUser && scope != ScopeOrg {
-		return text
+		return "", fmt.Errorf("%w: memory scope %q", ErrInvalidConfig, scope)
 	}
+	escaped := strings.ReplaceAll(text, scopeMarkerLead, scopeMarkerLit)
 	if scope == ScopeOrg {
-		return text
+		// Org writes are not user-private. Escaping is what stops a body from
+		// inventing a user or org marker. No second ACL is added.
+		return escaped, nil
 	}
-	return memoryScopeMarker(scope, principal) + "\n" + text
+	marker, err := memoryScopeMarker(scope, principal)
+	if err != nil {
+		return "", err
+	}
+	return marker + "\n" + escaped, nil
 }
 
-// filterMemoryScope keeps only the caller's private entries in user scope.
-// Organization scope drops other users' private markers and keeps unmarked text.
+var scopeMarkerPattern = regexp.MustCompile(`^v1:(user|org):([A-Za-z0-9_-]*)\]\]`)
+
+// filterMemoryScope fail-closes on any marker the caller does not own.
 func filterMemoryScope(scope, principal, text string) string {
-	if !strings.Contains(text, "[[relay-scope:") {
+	if !strings.Contains(text, scopeMarkerLead) {
 		if scope == ScopeOrg {
 			return text
 		}
 		return ""
 	}
-	want := memoryScopeMarker(ScopeUser, principal)
+	// More than one marker is ambiguous (nested or concatenated ACL). Drop it
+	// instead of handing either side the other side's text.
+	if strings.Count(text, scopeMarkerLead) != 1 {
+		return ""
+	}
+	want, err := memoryScopeMarker(scope, principal)
+	if scope == ScopeOrg && err == nil {
+		// org marker does not depend on principal
+	} else if scope == ScopeUser && err != nil {
+		return ""
+	} else if err != nil {
+		return ""
+	}
+	parts := strings.Split(text, scopeMarkerLead)
 	var kept []string
-	for _, part := range strings.Split(text, "[[relay-scope:") {
-		if strings.TrimSpace(part) == "" {
+	if scope == ScopeOrg {
+		if preamble := strings.TrimSpace(parts[0]); preamble != "" && !strings.Contains(preamble, scopeMarkerLead) {
+			kept = append(kept, unescapeScopeLiterals(preamble))
+		}
+	}
+	for _, part := range parts[1:] {
+		match := scopeMarkerPattern.FindStringSubmatchIndex(part)
+		if match == nil || match[0] != 0 {
 			continue
 		}
-		header, body, ok := strings.Cut(part, "]]")
-		if !ok {
-			if scope == ScopeOrg {
-				kept = append(kept, part)
-			}
+		header := part[:match[1]]
+		body := part[match[1]:]
+		marker := scopeMarkerLead + strings.TrimSuffix(header, "]]") + "]]"
+		if marker != want {
 			continue
 		}
-		marker := "[[relay-scope:" + header + "]]"
-		body = strings.TrimSpace(body)
-		switch scope {
-		case ScopeUser:
-			if marker == want && body != "" {
-				kept = append(kept, body)
-			}
-		default:
-			if !strings.HasPrefix(marker, "[[relay-scope:"+ScopeUser+":") && body != "" {
-				kept = append(kept, body)
-			}
+		if strings.Contains(body, scopeMarkerLead) {
+			continue
+		}
+		body = strings.TrimSpace(unescapeScopeLiterals(body))
+		if body != "" {
+			kept = append(kept, body)
 		}
 	}
 	return strings.TrimSpace(strings.Join(kept, "\n"))
+}
+
+func unescapeScopeLiterals(text string) string {
+	return strings.ReplaceAll(text, scopeMarkerLit, scopeMarkerLead)
 }

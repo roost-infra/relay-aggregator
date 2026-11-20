@@ -103,6 +103,20 @@ func TestStrictIPPolicyAllowsPublicAddresses(t *testing.T) {
 	}
 }
 
+func TestLoopbackDevPolicyAllowsOnlyLoopback(t *testing.T) {
+	policy := NewLoopbackDevPolicy()
+	for _, raw := range []string{"127.0.0.1", "::1"} {
+		if err := policy.CheckIP(net.ParseIP(raw)); err != nil {
+			t.Fatalf("CheckIP(%s) = %v", raw, err)
+		}
+	}
+	for _, raw := range []string{"10.1.2.3", "169.254.169.254", "192.168.1.1"} {
+		if err := policy.CheckIP(net.ParseIP(raw)); err == nil {
+			t.Fatalf("CheckIP(%s) = nil, want forbidden", raw)
+		}
+	}
+}
+
 func TestStrictIPPolicyRejectsNil(t *testing.T) {
 	if err := NewStrictIPPolicy().CheckIP(nil); err == nil {
 		t.Fatal("CheckIP(nil) = nil, want error")

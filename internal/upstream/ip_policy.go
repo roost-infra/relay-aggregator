@@ -21,6 +21,22 @@ type strictIPPolicy struct{}
 // mode may inject a narrower policy through WithIPPolicy.
 func NewStrictIPPolicy() IPPolicy { return strictIPPolicy{} }
 
+// loopbackDevPolicy is the production policy plus loopback addresses. It still
+// rejects private, link-local and metadata ranges. It is for a local process
+// whose listen address is loopback and whose upstream is 127.0.0.1. It is not
+// the production default.
+type loopbackDevPolicy struct{}
+
+// NewLoopbackDevPolicy allows loopback IPs and otherwise applies NewStrictIPPolicy.
+func NewLoopbackDevPolicy() IPPolicy { return loopbackDevPolicy{} }
+
+func (loopbackDevPolicy) CheckIP(ip net.IP) error {
+	if ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	return strictIPPolicy{}.CheckIP(ip)
+}
+
 // CheckIP implements IPPolicy.
 func (strictIPPolicy) CheckIP(ip net.IP) error {
 	if ip == nil {

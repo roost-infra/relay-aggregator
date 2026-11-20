@@ -557,7 +557,7 @@ ON CONFLICT (request_id) DO NOTHING`,
 		lookupChain: `SELECT c.session_id, c.depth
 	FROM ` + chains + ` c
 	JOIN unnest($3::text[]) WITH ORDINALITY AS i(hash, ord)
-	  ON c.hash = i.hash AND c.depth = (i.ord - 1)
+	  ON c.hash = i.hash AND c.depth = i.ord::integer
 	WHERE c.org_id = $1 AND c.api_key_hash = $2
 	  AND c.expires_at > $4 AND c.depth = c.chain_depth
 	ORDER BY c.depth DESC, c.updated_at DESC, c.session_id

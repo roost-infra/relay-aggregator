@@ -80,8 +80,10 @@ func TestChainStatementsAreIndexedAndSafe(t *testing.T) {
 	if !strings.Contains(sql.lookupChain, "c.hash = i.hash") {
 		t.Error("lookupChain does not join on the hash index")
 	}
-	if !strings.Contains(sql.lookupChain, "c.depth = (i.ord - 1)") {
-		t.Error("lookupChain does not pin the stored depth to the incoming position")
+	// unnest WITH ORDINALITY is 1-based, and chain depth is 1-based. Subtracting
+	// one makes the full chain miss every stored level.
+	if !strings.Contains(sql.lookupChain, "c.depth = i.ord::integer") {
+		t.Error("lookupChain does not pin the stored depth to the 1-based incoming position")
 	}
 	if !strings.Contains(sql.lookupChain, "c.depth = c.chain_depth") {
 		t.Error("lookupChain does not require the full stored chain depth")
