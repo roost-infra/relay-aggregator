@@ -880,6 +880,161 @@
 //   - summaryAbortSource is read from context.Cause (Go) rather than
 //     AbortSignal.reason; the three source strings are identical.
 //
+// # Proxy session layer
+//
+// The proxy session layer from the billion-context checkout is ported above the
+// kernel:
+//
+//	src/session.ts            session.go, session_pool.go
+//	src/compress-settings.ts  compress_settings.go
+//	src/session-gc.ts         session_gc.go
+//	src/session-id.ts         session_id.go (+ the claude-lane-token and
+//	                          wire-client registry slices it imports)
+//	src/session-resolve.ts    session_resolve.go, affinity_neutral.go
+//	src/session-self-heal.ts  session_self_heal.go
+//	src/subagent-sessions.ts  subagent_sessions.go
+//	src/affinity-persist.ts   affinity_persist.go, affinity_chain.go
+//	src/order-persist.ts      order_persist.go
+//	src/prefix-affinity.ts    the chainContinues/importSnapshot/
+//	                          exportSnapshot subset in affinity_chain.go
+//
+// Exported session-layer API (TypeScript -> Go), selected:
+//
+//	Session / SessionMeta / SessionStats / SessionTransient
+//	LazyBlockContents, lazyMetadata, lazyContentStore
+//	                           LazyBlockContents, LazyMetadata,
+//	                           LazyContentStore (explicit wrappers: Go has no
+//	                           transparent Proxy; failures panic like the
+//	                           upstream throw)
+//	createSession/getSession/... CreateSession, GetSession, PeekSession,
+//	                           PublishForkSession, InitSessions, MarkDirty,
+//	                           ReleaseInFlight, WithSessionLock, ...
+//	sessionWeight/resident*    SessionWeight, ResidentBreakdown,
+//	                           MemoryReportOf, ResidentPressureOf
+//	storeEffectiveConfig/...   StoreEffectiveConfig, EffectiveConfig
+//	staleSmallAnchorFallback/... StaleSmallAnchorFallback,
+//	                           UsageAnchorCycleStale, EvidenceInputBaseline,
+//	                           StatusInputBaseline, DisplayContextBest
+//	nudgeStampsOf/rejectNudge/... NudgeStampsOf, RestoreNudgeStamps,
+//	                           RejectNudge, ReleaseNudgeHold
+//	postRebuildAnchor family   Set/Tick/ClearPostRebuildAnchor,
+//	                           PostRebuildAnchorTokens
+//	aborted/truncated notes    NoteAbortedTurn, AbsorbAbortedTurnGrowth,
+//	                           NoteTruncatedUpstream, TruncatedUpstreamOf
+//	detectUnannouncedHistoryRewrite / foldCoverage / coveredRealHistoryIds
+//	                           DetectUnannouncedHistoryRewrite,
+//	                           FoldCoverageOf, CoveredRealHistoryIDs
+//	compactArchive family      ResetSessionCompression,
+//	                           Mark/ReconcileNativeCompactionBoundary,
+//	                           MarkCompactionBoundary, ApplyCompactionArchive,
+//	                           ReapDestroyedSubstrate, ReserveRefsThrough
+//	resolveContextLimitValue/mergeCompress/resolveCompress/
+//	applyCompressSettings/resolveRequestConfig ... same Go names
+//	gcConfigFromEnv/viewFromParsed/contentStoreTokens/isGcEligible
+//	                           GCConfigFromEnv, ViewFromParsed,
+//	                           ContentStoreTokens, IsGcEligible (+ a pure
+//	                           DecideSessionGc / DecideOrphanCompanion planner)
+//	conversationHeaderSource/... ConversationHeaderSource,
+//	                           ClientConversationHeader, CodexTurnIdentityOf,
+//	                           ResolveRelayAffinityPck, PreferPromptCacheKeyIdentity,
+//	                           ClaudeSubagentAgentID/Split, ...
+//	resolveSessionOrder/...    ResolveSessionOrder, PersonaConversationOrder,
+//	                           OrderSnapshot, ApplyOrderSnapshot
+//	evaluateSelfHealRound/...  EvaluateSelfHealRound, NudgeSuppressed,
+//	                           PluginLaneDegraded, PluginLaneRestore, ...
+//	subagentSessionsOf/...     SubagentSessionsOf, CaptureSubagentSessionIds,
+//	                           SyncSubagentSessions, AttachSubagentSessions
+//	affinity/order snapshot codecs
+//	                           Parse/Merge/Normalize/EncodeAffinitySnapshot*,
+//	                           Parse/Merge/Normalize/EncodeOrderSnapshot*
+//
+// # Session-layer Go seams
+//
+//   - SessionStore (SetSessionStore) is src/persist.ts: LoadSync/ScheduleSave/
+//     FlushSync/FlushAll/PersistForkSession/HasPending, plus the optional
+//     SessionBootStore.Boot. A nil store behaves like store.enabled === false.
+//   - ConfigFileEpoch / LiveFileOverlayConfig / DurableMessageToolPaths /
+//     WithDurableProtection are the config-file and durable-message-guard
+//     hooks effectiveConfig consults.
+//   - SessionLogger, SessionResolveLog, ScheduleOrderPersist are the log and
+//     debounce seams; functions without an explicit LogFunc parameter use them.
+//   - SelfHealNowMillis / SessionResolveNowMillis are deterministic clocks;
+//     the nudge/truncation/anchor APIs also expose ...At variants.
+//   - ExtraPackSources is the host-shipped pack registry slot (#5319 ordering).
+//   - PckKeyAbated / RecordPckAblation are the prompt_cache_key ablation table
+//     the host's A/B egress seam feeds.
+//   - GCConfigFromEnv uses os.LookupEnv; ResolveGCConfig(lookup, settings)
+//     accepts a host-provided lookup for the env>file>default tier.
+//
+// # Session-layer parity gaps (documented, not accidental)
+//
+//   - persist.ts's store implementation (atomic writes, debounce timers,
+//     unified kv_store RMW, migrations, filesystem/DB backends) is host code.
+//     The session pool, markDirty and flush all go through SessionStore.
+//   - Async twins (getSessionAsync, publishForkSession's DB existence probe,
+//     initSessions' boot await, flushAllSessions, withSessionLock_async) are
+//     synchronous because the Go store contract is synchronous: no promise
+//     single-flight map is needed. WithSessionLock uses a mutex and an
+//     error-returning callback (upstream returns a generic value).
+//   - Go has no transparent Proxy/WeakSet: lazy block contents/metadata/content
+//     store are explicit types whose accessors panic with the upstream
+//     "refusing the thinned view" message when re-materialization fails.
+//     Session.Metadata stays a plain map, so buildRecord/state persistence can
+//     walk it; isDroppedMetadata/contentStore become wrapper methods.
+//   - deepSizeOf estimates the Go representation with the upstream constants
+//     (string 32+2/UTF-16 unit, object 64+16/field, map entry 32, array item
+//     8); it is deterministic and revision-cached but is not V8 heap-byte
+//     parity. residentBreakdown's columns still sum to total.
+//   - effectiveConfig stores a typed Go Config in session.metadata. The proxy
+//     persists a camelCase JSON projection; a host reloading TS-era session
+//     files must decode that projection into Config first (the kernel Config
+//     carries no JSON tags by design).
+//   - The external-summary chain parser/expander (external-summary-settings.ts
+//     chain syntax) is out of scope: settings.externalSummary is carried as
+//     `any` and ApplyCompressSettingsKeepingExternal preserves a caller-held
+//     value. Durable-message-guard defaults (`durable/*`) are host policy in
+//     WithDurableProtection.
+//   - session-gc.ts's filesystem sweep is not ported: the parsed view, the
+//     companion token footprint, the age/size gate, the suffix lookup and the
+//     remove/keep decisions ARE ported (the golden test replays the sweep over
+//     a temp tree). Image-spill directory naming (image-restore.ts) is host
+//     policy.
+//   - prefix-affinity.ts's full resolver (adoption rungs, lineage, simhash
+//     sketches) is not ported; AffinityChainStore provides chainContinues,
+//     import/export and the LRU cap. Neutral fingerprints therefore carry no
+//     sketches.
+//   - turn-separator.ts: only IsResponsesTurnSeparatorID is ported (the
+//     coverage filter); scrub/without helpers belong to the host lane.
+//   - order-persist's byte budget measures JSON.stringify length with the
+//     port's JS-compatible stringifier; object key order is sorted where JS
+//     preserves insertion order (same byte count).
+//   - NormalizeUpstreamOriginURL implements util.ts's URL-origin normalization;
+//     the older NormalizeUpstreamOrigin in preflight_support.go only trims and
+//     is kept for its existing callers. URL parsing differences from the WHATWG
+//     URL parser are limited to default-port stripping and IDNA normalization
+//     (Go net/url keeps an explicit :443 and does not punycode non-ASCII hosts).
+//   - NeutralTurns cannot distinguish an explicit JSON null tool-result
+//     content from an absent one (the upstream `content === undefined ? "" :
+//     canon(content)` branch); Go nil maps to "".
+//   - sessionSuffixLookup reverses runes rather than UTF-16 code units; for
+//     ASCII/namespaced session paths (the only shape the store writes) the two
+//     are identical.
+//
+// # Session-layer testing
+//
+// testdata/compress_settings.json (gen/compress_settings.mts) pins
+// resolveContextLimitValue, mergeCompress, resolveCompress, hasCompressSettings,
+// applyCompressSettings field mapping, resolveRequestConfig and
+// resolveAbsorbSettings. testdata/session_layer.json (gen/session_layer.mts)
+// pins effective-config stamping/staleness, status baselines and
+// displayContextBest, nudge stamps/reject/release, post-rebuild anchors,
+// aborted-turn/truncated notes, diagnostics, the self-heal round matrix and
+// wire probes, session-id header precedence and transforms, the resolve rung
+// matrix (claim/continue/reanchor/derived-aux/derived-task/derived-persona,
+// lane tokens, msgid rescue), subagent capture/sync/attach, GC views/eligibility
+// /config/sweep, and the affinity/order snapshot surfaces. The generators pin
+// Date.now and point BILI_CONFIG_FILE at a nonexistent path.
+//
 // # Preflight testing
 //
 // testdata/preflight.json is generated by testdata/gen/preflight.mts against

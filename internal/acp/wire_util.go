@@ -23,7 +23,10 @@ const (
 	IdentitySourceMetadataSession    ConversationIdentitySource = "metadata-session"
 	IdentitySourcePreviousResponse   ConversationIdentitySource = "previous-response"
 	IdentitySourceContentFingerprint ConversationIdentitySource = "content-fingerprint"
-	IdentitySourceGenerated          ConversationIdentitySource = "generated"
+	// IdentitySourcePromptCacheKey is the #2218/#2645 promotion of a Responses
+	// body's prompt_cache_key over a content-fingerprint id.
+	IdentitySourcePromptCacheKey ConversationIdentitySource = "prompt-cache-key"
+	IdentitySourceGenerated      ConversationIdentitySource = "generated"
 )
 
 // ConversationIdentity mirrors ConversationIdentity in util.ts: a conversation

@@ -1,0 +1,2897 @@
+{
+  "configResolution": {
+    "epochMatches": true,
+    "stored": {
+      "modelContextLimit": 200000,
+      "preserveRecentMessages": 7,
+      "preserveRecentTokens": 5000,
+      "minCompressRange": 5000,
+      "maxSummaryLength": 20000,
+      "minSummaryLength": 50,
+      "nudgeGrowthFloor": 21000,
+      "nudgeGrowthCap": 31000,
+      "maxContextLimitPct": 0.75,
+      "emergencyThresholdPct": 0.95,
+      "truncateThreshold": 0.95,
+      "protectedTools": []
+    },
+    "resolved": {
+      "modelContextLimit": 200000,
+      "preserveRecentMessages": 7,
+      "preserveRecentTokens": 5000,
+      "minCompressRange": 5000,
+      "maxSummaryLength": 20000,
+      "minSummaryLength": 50,
+      "nudgeGrowthFloor": 21000,
+      "nudgeGrowthCap": 31000,
+      "maxContextLimitPct": 0.75,
+      "emergencyThresholdPct": 0.95,
+      "truncateThreshold": 0.95,
+      "protectedTools": []
+    },
+    "staleResolved": {
+      "modelContextLimit": 100000,
+      "preserveRecentMessages": 9,
+      "preserveRecentTokens": 5000,
+      "minCompressRange": 5000,
+      "maxSummaryLength": 20000,
+      "minSummaryLength": 50,
+      "nudgeGrowthFloor": 50000,
+      "nudgeGrowthCap": 50000,
+      "maxContextLimitPct": 0.75,
+      "emergencyThresholdPct": 0.95,
+      "truncateThreshold": 0.95,
+      "protectedTools": []
+    },
+    "unstamped": {
+      "modelContextLimit": 100000,
+      "preserveRecentMessages": 9,
+      "preserveRecentTokens": 5000,
+      "minCompressRange": 5000,
+      "maxSummaryLength": 20000,
+      "minSummaryLength": 50,
+      "nudgeGrowthFloor": 50000,
+      "nudgeGrowthCap": 50000,
+      "maxContextLimitPct": 0.75,
+      "emergencyThresholdPct": 0.95,
+      "truncateThreshold": 0.95,
+      "protectedTools": []
+    },
+    "metadataKeys": [
+      "biliVersion",
+      "effectiveConfig",
+      "effectiveConfigEpoch"
+    ]
+  },
+  "baselineCases": [
+    {
+      "name": "usage fresh",
+      "stats": {
+        "lastInputTokens": 50000,
+        "lastInputTokensSource": "usage",
+        "contextTokens": 50000,
+        "contextTokensSource": "usage",
+        "lastUsageGradeTokens": 49000
+      },
+      "expected": {
+        "evidence": 50000,
+        "cycleStale": false,
+        "status": 50000,
+        "staleSmall": null,
+        "best": {
+          "tokens": 50000,
+          "kind": "usage",
+          "at": 1700000000000
+        }
+      }
+    },
+    {
+      "name": "usage cycle stale",
+      "stats": {
+        "lastInputTokens": 50000,
+        "lastInputTokensSource": "usage",
+        "contextTokens": 50000,
+        "contextTokensSource": "estimate",
+        "localInputEstimate": 51234
+      },
+      "expected": {
+        "evidence": 50000,
+        "cycleStale": true,
+        "status": 51234,
+        "staleSmall": null,
+        "best": {
+          "tokens": 50000,
+          "kind": "upper"
+        }
+      }
+    },
+    {
+      "name": "usage cycle stale no estimate",
+      "stats": {
+        "lastInputTokens": 50000,
+        "lastInputTokensSource": "usage",
+        "contextTokens": 50000,
+        "contextTokensSource": "estimate"
+      },
+      "expected": {
+        "evidence": 50000,
+        "cycleStale": false,
+        "status": 50000,
+        "staleSmall": null,
+        "best": {
+          "tokens": 50000,
+          "kind": "upper"
+        }
+      }
+    },
+    {
+      "name": "estimate keeps usage anchor",
+      "stats": {
+        "lastInputTokens": 174000,
+        "lastInputTokensSource": "estimate",
+        "contextTokens": 174000,
+        "contextTokensSource": "estimate",
+        "lastUsageGradeTokens": 60000,
+        "contextEstimateTokens": 61000
+      },
+      "expected": {
+        "evidence": 60000,
+        "cycleStale": false,
+        "status": 60000,
+        "staleSmall": null,
+        "best": {
+          "tokens": 61000,
+          "kind": "estimate"
+        }
+      }
+    },
+    {
+      "name": "estimate no anchor",
+      "stats": {
+        "lastInputTokens": 174000,
+        "lastInputTokensSource": "estimate",
+        "contextTokens": 174000,
+        "contextTokensSource": "estimate"
+      },
+      "expected": {
+        "evidence": 0,
+        "cycleStale": false,
+        "status": 0,
+        "staleSmall": null,
+        "best": {
+          "tokens": 174000,
+          "kind": "upper"
+        }
+      }
+    },
+    {
+      "name": "overflow arm",
+      "stats": {
+        "lastInputTokens": 128000,
+        "lastInputTokensSource": "overflow-arm",
+        "contextTokens": 128000,
+        "contextTokensSource": "usage"
+      },
+      "expected": {
+        "evidence": 128000,
+        "cycleStale": false,
+        "status": 128000,
+        "staleSmall": null,
+        "best": {
+          "tokens": 128000,
+          "kind": "usage",
+          "at": 1700000000000
+        }
+      }
+    },
+    {
+      "name": "legacy no source",
+      "stats": {
+        "lastInputTokens": 70000,
+        "contextTokens": 70000,
+        "lastUsageGradeTokens": 65000
+      },
+      "expected": {
+        "evidence": 65000,
+        "cycleStale": false,
+        "status": 65000,
+        "staleSmall": null,
+        "best": {
+          "tokens": 70000,
+          "kind": "upper"
+        }
+      }
+    },
+    {
+      "name": "zero after credits",
+      "stats": {
+        "lastInputTokens": 0,
+        "lastInputTokensSource": "usage",
+        "contextTokens": 0,
+        "contextTokensSource": "usage",
+        "lastUsageGradeTokens": 80000
+      },
+      "expected": {
+        "evidence": 0,
+        "cycleStale": false,
+        "status": 0,
+        "staleSmall": null,
+        "best": null
+      }
+    },
+    {
+      "name": "stale small demoted",
+      "stats": {
+        "lastInputTokens": 9000,
+        "lastInputTokensSource": "usage",
+        "contextTokens": 9000,
+        "contextTokensSource": "estimate",
+        "contextEstimateTokens": 100000
+      },
+      "expected": {
+        "evidence": 9000,
+        "cycleStale": false,
+        "status": 100000,
+        "staleSmall": 100000,
+        "best": {
+          "tokens": 100000,
+          "kind": "estimate"
+        }
+      }
+    },
+    {
+      "name": "stale small boundary",
+      "stats": {
+        "lastInputTokens": 25000,
+        "lastInputTokensSource": "usage",
+        "contextTokens": 25000,
+        "contextTokensSource": "estimate",
+        "contextEstimateTokens": 100000
+      },
+      "expected": {
+        "evidence": 25000,
+        "cycleStale": false,
+        "status": 25000,
+        "staleSmall": null,
+        "best": {
+          "tokens": 100000,
+          "kind": "estimate"
+        }
+      }
+    },
+    {
+      "name": "stale small no estimate",
+      "stats": {
+        "lastInputTokens": 9000,
+        "lastInputTokensSource": "usage",
+        "contextTokens": 9000,
+        "contextTokensSource": "estimate"
+      },
+      "expected": {
+        "evidence": 9000,
+        "cycleStale": false,
+        "status": 9000,
+        "staleSmall": null,
+        "best": {
+          "tokens": 9000,
+          "kind": "upper"
+        }
+      }
+    }
+  ],
+  "bestCases": [
+    {
+      "name": "usage",
+      "stats": {
+        "contextTokens": 1234,
+        "contextTokensSource": "usage"
+      },
+      "metadata": {
+        "contextTokensAt": 1700000000000
+      },
+      "expected": {
+        "tokens": 1234,
+        "kind": "usage",
+        "at": 1700000000000
+      }
+    },
+    {
+      "name": "usage no timestamp",
+      "stats": {
+        "contextTokens": 1234,
+        "contextTokensSource": "usage"
+      },
+      "metadata": {},
+      "expected": {
+        "tokens": 1234,
+        "kind": "usage"
+      }
+    },
+    {
+      "name": "estimate anchored",
+      "stats": {
+        "contextTokens": 0,
+        "contextTokensSource": "estimate",
+        "lastUsageGradeTokens": 10,
+        "contextEstimateTokens": 5000,
+        "contextEstimateCalibrated": true
+      },
+      "metadata": {},
+      "expected": {
+        "tokens": 5000,
+        "kind": "estimate",
+        "calibrated": true
+      }
+    },
+    {
+      "name": "estimate unanchored",
+      "stats": {
+        "contextTokens": 0,
+        "contextTokensSource": "estimate",
+        "contextEstimateTokens": 5000
+      },
+      "metadata": {},
+      "expected": null
+    },
+    {
+      "name": "upper fallback",
+      "stats": {
+        "contextTokens": 7000,
+        "contextTokensSource": "estimate"
+      },
+      "metadata": {},
+      "expected": {
+        "tokens": 7000,
+        "kind": "upper"
+      }
+    },
+    {
+      "name": "unknown",
+      "stats": {},
+      "metadata": {},
+      "expected": null
+    }
+  ],
+  "nudgeStamps": {
+    "stamps": {
+      "shown": 1234,
+      "byTier": {
+        "1": 100,
+        "2": 200
+      }
+    },
+    "restored": {
+      "shown": 1234,
+      "byTier": {
+        "1": 100,
+        "2": 200
+      }
+    },
+    "rejected": {
+      "shown": 1234,
+      "byTier": {
+        "1": 100,
+        "2": 200
+      },
+      "held": true
+    },
+    "afterRelease": {
+      "held": false
+    }
+  },
+  "postRebuildAnchor": {
+    "steps": [
+      {
+        "step": "set",
+        "tokens": 4321,
+        "stamp": {
+          "tokens": 4321,
+          "remainingPrepares": 3
+        }
+      },
+      {
+        "step": "tick1",
+        "tokens": 4321,
+        "stamp": {
+          "tokens": 4321,
+          "remainingPrepares": 2
+        }
+      },
+      {
+        "step": "tick3",
+        "tokens": 0,
+        "hasStamp": false
+      },
+      {
+        "step": "cleared",
+        "tokens": 0,
+        "hasStamp": false
+      }
+    ],
+    "corruptTokens": 0,
+    "mapTokens": 5,
+    "negative": {
+      "tokens": 0,
+      "hasStamp": false
+    }
+  },
+  "transientNotes": {
+    "truncated": {
+      "fresh": {
+        "at": 1700000000000,
+        "protocol": "anthropic",
+        "cause": "eof"
+      },
+      "nonConsuming": {
+        "at": 1700000000000,
+        "protocol": "anthropic",
+        "cause": "eof"
+      },
+      "expired": null,
+      "expiredStampDropped": true,
+      "empty": null
+    },
+    "aborted": {
+      "pending": {
+        "anchor": 50000,
+        "at": 1700000000000
+      },
+      "unchanged": {
+        "fired": true,
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        }
+      },
+      "absorbed": {
+        "pending": {
+          "anchor": 50000,
+          "at": 1700000000000
+        },
+        "nudge": {
+          "lastPerMessageNudgeTokens": 51000,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {},
+          "absorbCount": 1,
+          "absorbedDebt": 50000
+        },
+        "flag": false
+      },
+      "expired": {
+        "flag": false,
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        }
+      },
+      "zeroMeterStamped": false
+    }
+  },
+  "diagnostics": {
+    "warned": true
+  },
+  "selfHealCases": [
+    {
+      "name": "zombie degrades",
+      "inputs": {
+        "pluginAgent": "dsh",
+        "pluginHeaderPresent": false,
+        "biliToolsDeclared": false,
+        "nudgeActive": true,
+        "biliToolUses": 0,
+        "degradeAvailable": true
+      },
+      "rounds": [
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": {
+            "detected": "plugin-lane-gone",
+            "action": "degrade-to-proxy",
+            "since": 1700000000000
+          },
+          "suppressed": false,
+          "degraded": true
+        },
+        {
+          "selfHeal": {
+            "detected": "plugin-lane-gone",
+            "action": "degrade-to-proxy",
+            "since": 1700000000000
+          },
+          "suppressed": false,
+          "degraded": true
+        }
+      ],
+      "reductionKey": "1:0"
+    },
+    {
+      "name": "zombie no injection",
+      "inputs": {
+        "pluginAgent": "dsh",
+        "pluginHeaderPresent": false,
+        "biliToolsDeclared": false,
+        "nudgeActive": true,
+        "biliToolUses": 0,
+        "degradeAvailable": false
+      },
+      "rounds": [
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": {
+            "detected": "plugin-lane-gone",
+            "action": "suppress-nudge",
+            "since": 1700000000000
+          },
+          "suppressed": true,
+          "degraded": false
+        },
+        {
+          "selfHeal": {
+            "detected": "plugin-lane-gone",
+            "action": "suppress-nudge",
+            "since": 1700000000000
+          },
+          "suppressed": true,
+          "degraded": false
+        }
+      ],
+      "reductionKey": "1:0"
+    },
+    {
+      "name": "idle suppresses",
+      "inputs": {
+        "pluginAgent": null,
+        "pluginHeaderPresent": false,
+        "biliToolsDeclared": false,
+        "nudgeActive": true,
+        "biliToolUses": 0,
+        "degradeAvailable": true
+      },
+      "rounds": [
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": {
+            "detected": "nudge-idle",
+            "action": "suppress-nudge",
+            "since": 1700000000000
+          },
+          "suppressed": true,
+          "degraded": false
+        },
+        {
+          "selfHeal": {
+            "detected": "nudge-idle",
+            "action": "suppress-nudge",
+            "since": 1700000000000
+          },
+          "suppressed": true,
+          "degraded": false
+        }
+      ],
+      "reductionKey": "1:0"
+    },
+    {
+      "name": "reduction resets",
+      "inputs": {
+        "pluginAgent": null,
+        "pluginHeaderPresent": false,
+        "biliToolsDeclared": false,
+        "nudgeActive": true,
+        "biliToolUses": 0,
+        "degradeAvailable": true
+      },
+      "rounds": [
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        }
+      ],
+      "reductionKey": "2:0"
+    },
+    {
+      "name": "tool use resets",
+      "inputs": {
+        "pluginAgent": null,
+        "pluginHeaderPresent": false,
+        "biliToolsDeclared": false,
+        "nudgeActive": true,
+        "biliToolUses": 1,
+        "degradeAvailable": true
+      },
+      "rounds": [
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        },
+        {
+          "selfHeal": null,
+          "suppressed": false,
+          "degraded": false
+        }
+      ],
+      "reductionKey": "1:0"
+    }
+  ],
+  "selfHealRecovery": {
+    "restored": true,
+    "noHeader": false,
+    "capExpired": {
+      "selfHeal": null
+    },
+    "evidenceResume": {
+      "selfHeal": null
+    }
+  },
+  "selfHealProbes": {
+    "declares": [
+      {
+        "name": "top level flat",
+        "body": {
+          "tools": [
+            {
+              "name": "mcp__bili__compress"
+            }
+          ]
+        },
+        "declared": true,
+        "biliTools": true,
+        "namedCompress": false
+      },
+      {
+        "name": "top level function",
+        "body": {
+          "tools": [
+            {
+              "function": {
+                "name": "mcp__bili__compress"
+              }
+            }
+          ]
+        },
+        "declared": true,
+        "biliTools": true,
+        "namedCompress": false
+      },
+      {
+        "name": "google declarations",
+        "body": {
+          "tools": [
+            {
+              "functionDeclarations": [
+                {
+                  "name": "mcp__bili__compress"
+                }
+              ]
+            }
+          ]
+        },
+        "declared": true,
+        "biliTools": true,
+        "namedCompress": false
+      },
+      {
+        "name": "namespace",
+        "body": {
+          "tools": [
+            {
+              "name": "mcp__bili"
+            }
+          ]
+        },
+        "declared": true,
+        "biliTools": false,
+        "namedCompress": false
+      },
+      {
+        "name": "responses additional tools",
+        "body": {
+          "input": [
+            {
+              "type": "additional_tools",
+              "tools": [
+                {
+                  "name": "mcp__bili__compress"
+                }
+              ]
+            }
+          ]
+        },
+        "declared": false,
+        "biliTools": true,
+        "namedCompress": false
+      },
+      {
+        "name": "bare acp",
+        "body": {
+          "tools": [
+            {
+              "name": "compress"
+            }
+          ]
+        },
+        "declared": false,
+        "biliTools": true,
+        "namedCompress": true
+      }
+    ],
+    "toolUses": 2
+  },
+  "headerCases": [
+    {
+      "name": "plugin conversation wins",
+      "headers": {
+        "x-bili-plugin": "dsh",
+        "x-bili-plugin-conversation": "conv-1",
+        "x-session-id": "other"
+      },
+      "source": {
+        "name": "x-bili-plugin-conversation",
+        "value": "conv-1"
+      },
+      "value": "conv-1",
+      "fingerprint": false,
+      "fingerprintOff": false,
+      "personaOrder": false,
+      "dshPersona": true
+    },
+    {
+      "name": "plugin conversation without marker ignored",
+      "headers": {
+        "x-bili-plugin-conversation": "conv-1",
+        "x-session-id": "other"
+      },
+      "source": {
+        "name": "x-session-id",
+        "value": "other"
+      },
+      "value": "other",
+      "fingerprint": false,
+      "fingerprintOff": false,
+      "personaOrder": false,
+      "dshPersona": false
+    },
+    {
+      "name": "claude header",
+      "headers": {
+        "x-claude-code-session-id": " claude-1 "
+      },
+      "source": {
+        "name": "x-claude-code-session-id",
+        "value": "claude-1"
+      },
+      "value": "claude-1",
+      "fingerprint": true,
+      "fingerprintOff": false,
+      "personaOrder": true,
+      "dshPersona": false
+    },
+    {
+      "name": "grok header",
+      "headers": {
+        "x-grok-session-id": "grok-1"
+      },
+      "source": {
+        "name": "x-grok-session-id",
+        "value": "grok-1"
+      },
+      "value": "grok-1",
+      "fingerprint": false,
+      "fingerprintOff": false,
+      "personaOrder": false,
+      "dshPersona": false
+    },
+    {
+      "name": "affinity before generic",
+      "headers": {
+        "x-session-affinity": "aff",
+        "x-session-id": "sid"
+      },
+      "source": {
+        "name": "x-session-affinity",
+        "value": "aff"
+      },
+      "value": "aff",
+      "fingerprint": false,
+      "fingerprintOff": false,
+      "personaOrder": false,
+      "dshPersona": false
+    },
+    {
+      "name": "case sensitive names",
+      "headers": {
+        "X-Session-Id": "upper"
+      },
+      "source": null,
+      "value": null,
+      "fingerprint": false,
+      "fingerprintOff": false,
+      "personaOrder": false,
+      "dshPersona": false
+    },
+    {
+      "name": "empty values skipped",
+      "headers": {
+        "x-session-id": "   ",
+        "session-id": "fallback"
+      },
+      "source": {
+        "name": "session-id",
+        "value": "fallback"
+      },
+      "value": "fallback",
+      "fingerprint": false,
+      "fingerprintOff": false,
+      "personaOrder": false,
+      "dshPersona": false
+    },
+    {
+      "name": "array-like absent",
+      "headers": {},
+      "source": null,
+      "value": null,
+      "fingerprint": false,
+      "fingerprintOff": false,
+      "personaOrder": false,
+      "dshPersona": false
+    }
+  ],
+  "zcodeCases": [
+    {
+      "name": "match",
+      "parent": "p1",
+      "headers": {
+        "x-zcode-query-source": "project_memory_extract",
+        "x-zcode-session-type": "other",
+        "x-session-id": "p1",
+        "x-query-id": "q_1-a"
+      },
+      "expected": "p1|aux:zcode-memory:q_1-a"
+    },
+    {
+      "name": "wrong source",
+      "parent": "p1",
+      "headers": {
+        "x-zcode-query-source": "x",
+        "x-zcode-session-type": "other",
+        "x-session-id": "p1",
+        "x-query-id": "q1"
+      },
+      "expected": null
+    },
+    {
+      "name": "wrong parent",
+      "parent": "p1",
+      "headers": {
+        "x-zcode-query-source": "project_memory_extract",
+        "x-zcode-session-type": "other",
+        "x-session-id": "p2",
+        "x-query-id": "q1"
+      },
+      "expected": null
+    },
+    {
+      "name": "bad query",
+      "parent": "p1",
+      "headers": {
+        "x-zcode-query-source": "project_memory_extract",
+        "x-zcode-session-type": "other",
+        "x-session-id": "p1",
+        "x-query-id": "bad/query"
+      },
+      "expected": null
+    },
+    {
+      "name": "query too long",
+      "parent": "p1",
+      "headers": {
+        "x-zcode-query-source": "project_memory_extract",
+        "x-zcode-session-type": "other",
+        "x-session-id": "p1",
+        "x-query-id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": null
+    }
+  ],
+  "claudeSubagentCases": [
+    {
+      "name": "agent header subagent system",
+      "headers": {
+        "x-claude-code-agent-id": "agent-1"
+      },
+      "system": [
+        "You are a file search specialist."
+      ],
+      "agentId": "agent-1",
+      "split": "main|sub:agent-1"
+    },
+    {
+      "name": "main system wins",
+      "headers": {
+        "x-claude-code-agent-id": "agent-1"
+      },
+      "system": [
+        "  You are Claude Code, Anthropic's official CLI."
+      ],
+      "agentId": null,
+      "split": "main"
+    },
+    {
+      "name": "parent fallback",
+      "headers": {
+        "x-claude-code-parent-agent-id": "parent-1"
+      },
+      "system": [
+        "You are a background job."
+      ],
+      "agentId": "parent-1",
+      "split": "main|sub:parent-1"
+    },
+    {
+      "name": "agent beats parent",
+      "headers": {
+        "x-claude-code-agent-id": "agent-1",
+        "x-claude-code-parent-agent-id": "parent-1"
+      },
+      "system": [
+        "You are a background job."
+      ],
+      "agentId": "agent-1",
+      "split": "main|sub:agent-1"
+    },
+    {
+      "name": "no headers",
+      "headers": {},
+      "system": [
+        "You are Claude Code"
+      ],
+      "agentId": null,
+      "split": "main"
+    },
+    {
+      "name": "interactive prefix",
+      "headers": {
+        "x-claude-code-agent-id": "agent-1"
+      },
+      "system": [
+        "\tYou are an interactive agent for code"
+      ],
+      "agentId": null,
+      "split": "main"
+    }
+  ],
+  "codexTurnCases": [
+    {
+      "name": "user thread",
+      "headers": {
+        "x-codex-turn-metadata": "{\"thread_source\":\"user\",\"thread_id\":\"t1\"}",
+        "thread-id": "t1"
+      },
+      "expected": null
+    },
+    {
+      "name": "subagent thread",
+      "headers": {
+        "x-codex-turn-metadata": "{\"thread_source\":\"subagent\",\"thread_id\":\"t1\"}",
+        "thread-id": "t1"
+      },
+      "expected": {
+        "value": "t1",
+        "threadSource": "subagent"
+      }
+    },
+    {
+      "name": "mismatch",
+      "headers": {
+        "x-codex-turn-metadata": "{\"thread_source\":\"subagent\",\"thread_id\":\"t1\"}",
+        "thread-id": "t2"
+      },
+      "expected": null
+    },
+    {
+      "name": "missing thread id",
+      "headers": {
+        "x-codex-turn-metadata": "{\"thread_source\":\"subagent\"}",
+        "thread-id": "t1"
+      },
+      "expected": null
+    },
+    {
+      "name": "bad json",
+      "headers": {
+        "x-codex-turn-metadata": "{not json",
+        "thread-id": "t1"
+      },
+      "expected": null
+    },
+    {
+      "name": "array json",
+      "headers": {
+        "x-codex-turn-metadata": "[]",
+        "thread-id": "t1"
+      },
+      "expected": null
+    }
+  ],
+  "bodyIdentityCases": [
+    {
+      "name": "openai system text",
+      "body": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "S1"
+          },
+          {
+            "role": "user",
+            "content": "U"
+          },
+          {
+            "role": "system",
+            "content": [
+              {
+                "text": "S2"
+              },
+              {
+                "content": "ignored"
+              }
+            ]
+          }
+        ]
+      },
+      "systemText": "S1\n\nS2"
+    },
+    {
+      "name": "openai empty system",
+      "body": {
+        "messages": [
+          {
+            "role": "system",
+            "content": ""
+          },
+          {
+            "role": "user",
+            "content": "U"
+          }
+        ]
+      },
+      "systemText": ""
+    }
+  ],
+  "firstUserFragCases": [
+    {
+      "name": "string",
+      "messages": [
+        {
+          "role": "user",
+          "content": " hello "
+        }
+      ],
+      "frag": " hello "
+    },
+    {
+      "name": "text blocks",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "skip"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "A"
+            },
+            {
+              "type": "tool_result",
+              "content": "x"
+            },
+            {
+              "type": "text",
+              "text": "B"
+            }
+          ]
+        }
+      ],
+      "frag": "A\n\nB"
+    },
+    {
+      "name": "empty first user falls through",
+      "messages": [
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "second"
+        }
+      ],
+      "frag": "second"
+    },
+    {
+      "name": "long capped",
+      "messages": [
+        {
+          "role": "user",
+          "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "frag": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "name": "non array",
+      "messages": null,
+      "frag": ""
+    }
+  ],
+  "laneTokenCases": [
+    {
+      "name": "valid token in text",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello bili-lane-token:abcdef123456 world"
+        }
+      ],
+      "token": "abcdef123456"
+    },
+    {
+      "name": "token in text block",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "ctx bili-lane-token:0123456789ab"
+            }
+          ]
+        }
+      ],
+      "token": "0123456789ab"
+    },
+    {
+      "name": "token in later message ignored",
+      "messages": [
+        {
+          "role": "user",
+          "content": "first"
+        },
+        {
+          "role": "user",
+          "content": "bili-lane-token:abcdef123456"
+        }
+      ],
+      "token": null
+    },
+    {
+      "name": "boundary guard",
+      "messages": [
+        {
+          "role": "user",
+          "content": "xbili-lane-token:abcdef123456"
+        }
+      ],
+      "token": "abcdef123456"
+    },
+    {
+      "name": "suffix guard",
+      "messages": [
+        {
+          "role": "user",
+          "content": "bili-lane-token:abcdef123456a"
+        }
+      ],
+      "token": null
+    },
+    {
+      "name": "not user",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "bili-lane-token:abcdef123456"
+        }
+      ],
+      "token": null
+    }
+  ],
+  "identityTransforms": {
+    "preferFromFingerprint": {
+      "value": "pck-1",
+      "source": "prompt-cache-key",
+      "clientProvided": true
+    },
+    "preferFromFingerprintEmpty": {
+      "value": "fp-1",
+      "source": "content-fingerprint",
+      "clientProvided": false
+    },
+    "preferFromHeader": {
+      "value": "h-1",
+      "source": "header",
+      "clientProvided": true
+    },
+    "affinityClient": "h-1",
+    "affinityGenerated": null
+  },
+  "pckCases": [
+    {
+      "name": "client key kept",
+      "headers": "x-session-id",
+      "clientPck": "my-key",
+      "routing": "disabled",
+      "sessionId": null,
+      "expected": "keep-client"
+    },
+    {
+      "name": "plugin lane stamps",
+      "headers": "x-bili-plugin-conversation",
+      "clientPck": null,
+      "routing": "auto",
+      "sessionId": "s1",
+      "expected": "stamp"
+    },
+    {
+      "name": "plugin lane disabled drops",
+      "headers": "x-bili-plugin-conversation",
+      "clientPck": null,
+      "routing": "disabled",
+      "sessionId": "s1",
+      "expected": "drop"
+    },
+    {
+      "name": "bili owned key dropped",
+      "headers": "x-bili-plugin-conversation",
+      "clientPck": "s1",
+      "routing": "auto",
+      "sessionId": "s1",
+      "expected": "stamp"
+    },
+    {
+      "name": "plugin lane client key kept",
+      "headers": "x-bili-plugin-conversation",
+      "clientPck": "client",
+      "routing": "auto",
+      "sessionId": "s1",
+      "expected": "keep-client"
+    },
+    {
+      "name": "non plugin lane drops",
+      "headers": "x-session-id",
+      "clientPck": null,
+      "routing": "auto",
+      "sessionId": "s1",
+      "expected": "drop"
+    }
+  ],
+  "resolveScenarios": [
+    {
+      "name": "claim then continue",
+      "steps": [
+        {
+          "key": "conv-a",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-a",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            }
+          ],
+          "rawId": "conv-a",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysA",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-a",
+          "action": "continue",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-a",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            }
+          ],
+          "rawId": "conv-a",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysA",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "tag change on continuing history reanchors",
+      "steps": [
+        {
+          "key": "conv-b",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-b",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            }
+          ],
+          "rawId": "conv-b",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysA",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-b",
+          "action": "reanchor",
+          "reason": "persona text changed on continuing history — anchor migrated (#2241/#2250)",
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-b",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "c1b0151c1b117596b4c9fd2acc6a27a6854c8b70f228020f66039d62353bfb1f"
+            }
+          ],
+          "rawId": "conv-b",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysB",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "tag change stranger forks",
+      "steps": [
+        {
+          "key": "conv-c",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-c",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            }
+          ],
+          "rawId": "conv-c",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysA",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-c|sub:c1b0151c1b117596",
+          "action": "derived-persona",
+          "reason": "persona text changed without continuing history — persona lane",
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-c",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            },
+            {
+              "id": "conv-c|sub:c1b0151c1b117596",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "7d999be768f9ae8802a5d910e480b69b7eabe7bb22adaf04c3348ce6f79b64bf",
+                "4a287a67c1999390d844f8f1ed48c28fd98ba25f6992c3f6056583fdfba781f9",
+                "832d5d4dd4ac6d3cdee7c685ae210df9d86d7d5c30b926cdb861f32fa31f3787"
+              ],
+              "tagHash": "c1b0151c1b117596b4c9fd2acc6a27a6854c8b70f228020f66039d62353bfb1f"
+            }
+          ],
+          "rawId": "conv-c",
+          "history": [
+            {
+              "role": "user",
+              "content": "x9"
+            },
+            {
+              "role": "assistant",
+              "content": "y9"
+            },
+            {
+              "role": "user",
+              "content": "z9"
+            }
+          ],
+          "tag": "sysB",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "truncated head reanchors",
+      "steps": [
+        {
+          "key": "conv-d",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user",
+            "assistant"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-d",
+              "kinds": [
+                "user",
+                "assistant",
+                "user",
+                "assistant"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1",
+                "ba5f6671a0f30c0fa11941cfbbe313cbb37dbebe8a2425f62a88985635ea919a"
+              ],
+              "tagHash": ""
+            }
+          ],
+          "rawId": "conv-d",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            },
+            {
+              "role": "assistant",
+              "content": "a2"
+            }
+          ],
+          "tag": "",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-d",
+          "action": "continue",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-d",
+              "kinds": [
+                "user",
+                "assistant"
+              ],
+              "frags": [
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1",
+                "ba5f6671a0f30c0fa11941cfbbe313cbb37dbebe8a2425f62a88985635ea919a"
+              ],
+              "tagHash": ""
+            }
+          ],
+          "rawId": "conv-d",
+          "history": [
+            {
+              "role": "user",
+              "content": "u2"
+            },
+            {
+              "role": "assistant",
+              "content": "a2"
+            }
+          ],
+          "tag": "",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "diverged order derives task",
+      "steps": [
+        {
+          "key": "conv-e",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user",
+            "assistant"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-e",
+              "kinds": [
+                "user",
+                "assistant",
+                "user",
+                "assistant"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1",
+                "ba5f6671a0f30c0fa11941cfbbe313cbb37dbebe8a2425f62a88985635ea919a"
+              ],
+              "tagHash": ""
+            }
+          ],
+          "rawId": "conv-e",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            },
+            {
+              "role": "assistant",
+              "content": "a2"
+            }
+          ],
+          "tag": "",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-e",
+          "action": "continue",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user",
+            "assistant"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-e",
+              "kinds": [
+                "user",
+                "assistant",
+                "user",
+                "assistant"
+              ],
+              "frags": [
+                "e951dd04543a9043bf0d2ddb7e6a9964a144814ea9fcec842847a16b073b0107",
+                "238ff7099e0399dd38a6b774c2efb20974d25a4376a8caa414733825117764e4",
+                "0d3777f98866f8dc76eb3d3af0642a0971641937c7db307f064cc89943212923",
+                "9fb6d07d98fa258a30c635b625d06a9fe697f6294547bdb1a6e13bd8d1097a36"
+              ],
+              "tagHash": ""
+            }
+          ],
+          "rawId": "conv-e",
+          "history": [
+            {
+              "role": "user",
+              "content": "p1"
+            },
+            {
+              "role": "assistant",
+              "content": "q1"
+            },
+            {
+              "role": "user",
+              "content": "p2"
+            },
+            {
+              "role": "assistant",
+              "content": "q2"
+            }
+          ],
+          "tag": "",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "shallow blob derives aux",
+      "steps": [
+        {
+          "key": "conv-f|sub:aux",
+          "action": "derived-aux",
+          "reason": "shallow history with no assistant turns",
+          "skeleton": null,
+          "snapshot": [],
+          "rawId": "conv-f",
+          "history": [
+            {
+              "role": "user",
+              "content": "blob"
+            }
+          ],
+          "tag": "",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "tagged shallow claims",
+      "steps": [
+        {
+          "key": "conv-g",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-g",
+              "kinds": [
+                "user"
+              ],
+              "frags": [
+                "177b31014cdc9a124f44426cd530642c15f495aea9b886455fee83cf8f61e46a"
+              ],
+              "tagHash": "4bc12daa9204b686a1274a1c9f116a3214bd5a9da554d5fa70c1c94a9e144681"
+            }
+          ],
+          "rawId": "conv-g",
+          "history": [
+            {
+              "role": "user",
+              "content": "blob"
+            }
+          ],
+          "tag": "sysG",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-g",
+          "action": "continue",
+          "reason": null,
+          "skeleton": [
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-g",
+              "kinds": [
+                "user"
+              ],
+              "frags": [
+                "177b31014cdc9a124f44426cd530642c15f495aea9b886455fee83cf8f61e46a"
+              ],
+              "tagHash": "4bc12daa9204b686a1274a1c9f116a3214bd5a9da554d5fa70c1c94a9e144681"
+            }
+          ],
+          "rawId": "conv-g",
+          "history": [
+            {
+              "role": "user",
+              "content": "blob"
+            }
+          ],
+          "tag": "sysG",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "lane token derives persona",
+      "steps": [
+        {
+          "key": "conv-h|sub:bee78b5f45abda26:t:abcdef123456",
+          "action": "derived-persona",
+          "reason": "dispatch lane token — per-dispatch persona lane (#5095)",
+          "skeleton": null,
+          "snapshot": [
+            {
+              "id": "conv-h|sub:bee78b5f45abda26:t:abcdef123456",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "bee78b5f45abda262593650e45700ff32fb2cc152f6363aa2b9fa3e3319b71ab"
+            }
+          ],
+          "rawId": "conv-h",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysH",
+          "model": null,
+          "token": "abcdef123456",
+          "discriminator": "task prompt",
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "msgid rescue reanchors",
+      "steps": [
+        {
+          "key": "conv-i",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-i",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            }
+          ],
+          "rawId": "conv-i",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysA",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-i",
+          "action": "reanchor",
+          "reason": "byte-level continuation failed but 1 host message id(s) match rows recorded for this key in the unified store (msg-2) — same conversation by sessionid+msgid identity (#5719)",
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-i",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "ea7edd3d858004ef7b2bddbf000d879cea2ec9725606bac58d9045eac7e950ce",
+                "83890482fe73f5f0bd7bcda1ea9eebae1f36b510b94cd19ec60e4fdde68c490a",
+                "71ed31e456a07f89206ed874884c1aa06a85c62828f9031eec5ed9c4f214c798"
+              ],
+              "tagHash": "c1b0151c1b117596b4c9fd2acc6a27a6854c8b70f228020f66039d62353bfb1f"
+            }
+          ],
+          "rawId": "conv-i",
+          "history": [
+            {
+              "role": "user",
+              "content": "other"
+            },
+            {
+              "role": "assistant",
+              "content": "other"
+            },
+            {
+              "role": "user",
+              "content": "other2"
+            }
+          ],
+          "tag": "sysB",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": [
+            "msg-1",
+            "msg-2"
+          ],
+          "storedMsgIds": [
+            "msg-2"
+          ],
+          "hasStoredMsgIds": true
+        }
+      ]
+    },
+    {
+      "name": "msgid rescue miss keeps fork",
+      "steps": [
+        {
+          "key": "conv-j",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-j",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            }
+          ],
+          "rawId": "conv-j",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysA",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-j|sub:c1b0151c1b117596",
+          "action": "derived-persona",
+          "reason": "persona text changed without continuing history — persona lane",
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-j",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f"
+            },
+            {
+              "id": "conv-j|sub:c1b0151c1b117596",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "ea7edd3d858004ef7b2bddbf000d879cea2ec9725606bac58d9045eac7e950ce",
+                "83890482fe73f5f0bd7bcda1ea9eebae1f36b510b94cd19ec60e4fdde68c490a",
+                "71ed31e456a07f89206ed874884c1aa06a85c62828f9031eec5ed9c4f214c798"
+              ],
+              "tagHash": "c1b0151c1b117596b4c9fd2acc6a27a6854c8b70f228020f66039d62353bfb1f"
+            }
+          ],
+          "rawId": "conv-j",
+          "history": [
+            {
+              "role": "user",
+              "content": "other"
+            },
+            {
+              "role": "assistant",
+              "content": "other"
+            },
+            {
+              "role": "user",
+              "content": "other2"
+            }
+          ],
+          "tag": "sysB",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": [
+            "msg-1"
+          ],
+          "storedMsgIds": null,
+          "hasStoredMsgIds": true
+        }
+      ]
+    },
+    {
+      "name": "model switch reanchors",
+      "steps": [
+        {
+          "key": "conv-k",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-k",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "356fd0eb85cbef776cf188437954b20196ca0b547ee409f1e9c694c7c3bb6e3f",
+              "model": "model-1"
+            }
+          ],
+          "rawId": "conv-k",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysA",
+          "model": "model-1",
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-k",
+          "action": "reanchor",
+          "reason": "persona text changed on continuing history — anchor migrated (#2241/#2250)",
+          "skeleton": [
+            "user",
+            "assistant",
+            "user"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-k",
+              "kinds": [
+                "user",
+                "assistant",
+                "user"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1"
+              ],
+              "tagHash": "c1b0151c1b117596b4c9fd2acc6a27a6854c8b70f228020f66039d62353bfb1f",
+              "model": "model-2"
+            }
+          ],
+          "rawId": "conv-k",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tag": "sysB",
+          "model": "model-2",
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    },
+    {
+      "name": "shorter divergent derives task",
+      "steps": [
+        {
+          "key": "conv-l",
+          "action": "claim",
+          "reason": null,
+          "skeleton": [
+            "user",
+            "assistant",
+            "user",
+            "assistant"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-l",
+              "kinds": [
+                "user",
+                "assistant",
+                "user",
+                "assistant"
+              ],
+              "frags": [
+                "c445d67298e98cc852b30f52c6ca055b468baa99bdd165df10f82e881740fefd",
+                "ab5d4ca1bf5f61387f86407a6838784b4d7495dcf933a22226792e8f6699a507",
+                "85412459a94f8f0e1a3b40c21c8325f863ab22ce4a8d16a724a77c374a2dcaf1",
+                "ba5f6671a0f30c0fa11941cfbbe313cbb37dbebe8a2425f62a88985635ea919a"
+              ],
+              "tagHash": ""
+            }
+          ],
+          "rawId": "conv-l",
+          "history": [
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "a1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            },
+            {
+              "role": "assistant",
+              "content": "a2"
+            }
+          ],
+          "tag": "",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        },
+        {
+          "key": "conv-l",
+          "action": "continue",
+          "reason": null,
+          "skeleton": [
+            "assistant"
+          ],
+          "snapshot": [
+            {
+              "id": "conv-l",
+              "kinds": [
+                "assistant"
+              ],
+              "frags": [
+                "ba5f6671a0f30c0fa11941cfbbe313cbb37dbebe8a2425f62a88985635ea919a"
+              ],
+              "tagHash": ""
+            }
+          ],
+          "rawId": "conv-l",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "a2"
+            }
+          ],
+          "tag": "",
+          "model": null,
+          "token": null,
+          "discriminator": null,
+          "msgIds": null,
+          "storedMsgIds": null,
+          "hasStoredMsgIds": false
+        }
+      ]
+    }
+  ],
+  "orderSkeleton": {
+    "skeleton": [
+      "user",
+      "assistant",
+      "tool"
+    ],
+    "personaTag": "conv-m"
+  },
+  "subagentCases": {
+    "all": [
+      "ses_abc123",
+      "ses_def456",
+      "ses_ghi789"
+    ],
+    "partial": [
+      "ses_abc123"
+    ],
+    "note": "[acp-subagent-sessions b3: ses_a, ses_b]"
+  },
+  "subagentSync": {
+    "after": {
+      "b1": [
+        "ses_child"
+      ],
+      "b2": [
+        "ses_new",
+        "ses_child"
+      ]
+    },
+    "attached": [
+      {
+        "id": "acp_summary_b2",
+        "text": "summary\n\n[acp-subagent-sessions: ses_new]"
+      },
+      {
+        "id": "acp_summary_gone",
+        "text": "old"
+      },
+      {
+        "id": "plain",
+        "text": "plain"
+      }
+    ],
+    "untouched": [
+      {
+        "id": "plain",
+        "text": "plain"
+      }
+    ]
+  },
+  "gcViews": [
+    {
+      "name": "v3 envelope",
+      "view": {
+        "id": "s1",
+        "savedAt": 1000,
+        "contextTokens": 100,
+        "everCompressed": false,
+        "rawInputTokens": 200
+      }
+    },
+    {
+      "name": "legacy flat",
+      "view": {
+        "id": "s2",
+        "savedAt": 2000,
+        "contextTokens": 300,
+        "everCompressed": false,
+        "rawInputTokens": null
+      }
+    },
+    {
+      "name": "compressed blocks",
+      "view": {
+        "id": null,
+        "savedAt": 3000,
+        "contextTokens": 0,
+        "everCompressed": true,
+        "rawInputTokens": null
+      }
+    },
+    {
+      "name": "block contents only",
+      "view": {
+        "id": null,
+        "savedAt": 3000,
+        "contextTokens": 0,
+        "everCompressed": true,
+        "rawInputTokens": null
+      }
+    },
+    {
+      "name": "missing savedAt",
+      "view": null
+    },
+    {
+      "name": "bad savedAt",
+      "view": null
+    },
+    {
+      "name": "state not object",
+      "view": null
+    },
+    {
+      "name": "blocks not array",
+      "view": null
+    },
+    {
+      "name": "stats not object",
+      "view": null
+    },
+    {
+      "name": "negative context",
+      "view": null
+    },
+    {
+      "name": "non number raw",
+      "view": null
+    },
+    {
+      "name": "numeric strings in payload",
+      "view": null
+    }
+  ],
+  "storeDocs": [
+    {
+      "name": "valid",
+      "tokens": 4
+    },
+    {
+      "name": "wrong version",
+      "tokens": null
+    },
+    {
+      "name": "missing byRef",
+      "tokens": null
+    },
+    {
+      "name": "non string value",
+      "tokens": null
+    },
+    {
+      "name": "empty",
+      "tokens": 0
+    },
+    {
+      "name": "not object",
+      "tokens": null
+    }
+  ],
+  "gcEligibility": [
+    {
+      "name": "old small raw",
+      "eligible": true
+    },
+    {
+      "name": "young",
+      "eligible": false
+    },
+    {
+      "name": "compressed",
+      "eligible": false
+    },
+    {
+      "name": "raw over cap",
+      "eligible": false
+    },
+    {
+      "name": "legacy context fallback",
+      "eligible": true
+    },
+    {
+      "name": "companion pushes over",
+      "eligible": false
+    }
+  ],
+  "gcConfigs": [
+    {
+      "name": "defaults disabled",
+      "config": {
+        "enabled": false,
+        "maxAgeMs": 604800000,
+        "maxTokens": 1000000,
+        "intervalMs": 3600000
+      }
+    },
+    {
+      "name": "enabled via 1",
+      "config": {
+        "enabled": true,
+        "maxAgeMs": 604800000,
+        "maxTokens": 1000000,
+        "intervalMs": 3600000
+      }
+    },
+    {
+      "name": "enabled via TRUE",
+      "config": {
+        "enabled": true,
+        "maxAgeMs": 604800000,
+        "maxTokens": 1000000,
+        "intervalMs": 3600000
+      }
+    },
+    {
+      "name": "not enabled via yes",
+      "config": {
+        "enabled": false,
+        "maxAgeMs": 604800000,
+        "maxTokens": 1000000,
+        "intervalMs": 3600000
+      }
+    },
+    {
+      "name": "custom windows",
+      "config": {
+        "enabled": true,
+        "maxAgeMs": 259200000,
+        "maxTokens": 500000,
+        "intervalMs": 60000
+      }
+    },
+    {
+      "name": "invalid windows fall back",
+      "config": {
+        "enabled": true,
+        "maxAgeMs": 604800000,
+        "maxTokens": 1000000,
+        "intervalMs": 3600000
+      }
+    }
+  ],
+  "gcSweep": {
+    "result": {
+      "removed": 2,
+      "kept": 4,
+      "unreadable": 1,
+      "bytesFreed": 317,
+      "companionsRemoved": 2,
+      "imgDirsRemoved": 2
+    },
+    "remainingFiles": [
+      ".hidden.json",
+      "anthropic/old-compressed.json",
+      "anthropic/referenced.content-store.json",
+      "anthropic/referenced.json",
+      "anthropic/unreadable.json",
+      "anthropic/young.json"
+    ],
+    "imageDirs": []
+  },
+  "affinityPersistence": {
+    "entries": [
+      {
+        "sessionId": "pfa-a",
+        "hv": 2,
+        "depth": 3,
+        "tailHash": "tail-a",
+        "itemHashes": [
+          "i1",
+          "i2",
+          "i3"
+        ],
+        "lastSeen": 10,
+        "identified": false,
+        "normTailHash": "norm-a",
+        "tailFrags": [
+          "f1"
+        ]
+      },
+      {
+        "sessionId": "pfa-b",
+        "depth": 1,
+        "tailHash": "tail-b",
+        "itemHashes": [
+          "i1"
+        ],
+        "lastSeen": 20,
+        "identified": true
+      }
+    ],
+    "imported": 2,
+    "exported": [
+      {
+        "sessionId": "pfa-a",
+        "hv": 2,
+        "depth": 3,
+        "tailHash": "tail-a",
+        "itemHashes": [
+          "i1",
+          "i2",
+          "i3"
+        ],
+        "lastSeen": 10,
+        "identified": false
+      },
+      {
+        "sessionId": "pfa-b",
+        "depth": 1,
+        "tailHash": "tail-b",
+        "itemHashes": [
+          "i1"
+        ],
+        "lastSeen": 20,
+        "identified": true
+      }
+    ],
+    "malformedEntries": [
+      {
+        "sessionId": 5,
+        "depth": 1,
+        "tailHash": "t",
+        "itemHashes": []
+      },
+      {
+        "sessionId": "ok",
+        "depth": 1,
+        "tailHash": "t",
+        "itemHashes": []
+      },
+      {
+        "sessionId": "bad-items",
+        "depth": 1,
+        "tailHash": "t",
+        "itemHashes": [
+          5
+        ]
+      },
+      {
+        "sessionId": "no-depth",
+        "tailHash": "t",
+        "itemHashes": []
+      }
+    ],
+    "malformed": 0,
+    "capped": {
+      "count": 1024,
+      "containsOldest": false,
+      "firstKept": [
+        "pfa-0002",
+        "pfa-0003"
+      ],
+      "lastKept": [
+        "pfa-1024",
+        "pfa-1025"
+      ]
+    }
+  },
+  "orderPersistence": {
+    "entries": [
+      {
+        "id": "conv-1",
+        "kinds": [
+          "user",
+          "assistant"
+        ],
+        "frags": [
+          "f1",
+          "f2"
+        ],
+        "tagHash": "t1",
+        "lastSeen": 10
+      },
+      {
+        "id": "conv-2",
+        "kinds": [
+          "user"
+        ],
+        "frags": [
+          "f1"
+        ],
+        "tagHash": "",
+        "model": "m1",
+        "lastSeen": 20
+      }
+    ],
+    "applied": 2,
+    "snapshot": [
+      {
+        "id": "conv-1",
+        "kinds": [
+          "user",
+          "assistant"
+        ],
+        "frags": [
+          "f1",
+          "f2"
+        ],
+        "tagHash": "t1",
+        "lastSeen": 10
+      },
+      {
+        "id": "conv-2",
+        "kinds": [
+          "user"
+        ],
+        "frags": [
+          "f1"
+        ],
+        "tagHash": "",
+        "model": "m1",
+        "lastSeen": 20
+      }
+    ],
+    "reappliedOlder": 0,
+    "afterOlder": [
+      "user",
+      "assistant"
+    ],
+    "newer": 1,
+    "afterNewer": [
+      "tool"
+    ]
+  }
+}

@@ -41,6 +41,8 @@ The pinned upstream version is `acp-kernel` v0.0.200 (`kernel/package.json`).
 | `surface_config.mts` | `surface_config.json` | `surface_config_golden_test.go` |
 | `wire.mts` | `wire.json` | `wire_golden_test.go`, `wire_codecs_golden_test.go` |
 | `preflight.mts` | `preflight.json` | `preflight_golden_test.go` |
+| `compress_settings.mts` | `compress_settings.json` | `compress_settings_golden_test.go` |
+| `session_layer.mts` | `session_layer.json` | `session_layer_golden_test.go`, `session_identity_golden_test.go` |
 
 Determinism notes:
 
@@ -95,6 +97,17 @@ node --import tsx --test tests/{wire-formats,wire-proxy-message-id,wire-demoted-
 node --import tsx --test tests/{crush,absorb,cache-report,handoff,packs,rules,refold,surface-config,status-surface-meta,hide-merge-rebuild,decompress-report,report-accounting,report-tool-accounting,report-truncation}.test.ts
 ```
 
+Session-layer regeneration (run from the billion-context `kernel` checkout):
+
+```bash
+KERNEL_SRC=$PWD/src node --import tsx \
+  /path/to/relay-aggregator/internal/acp/testdata/gen/{compress_settings,session_layer}.mts \
+  > /path/to/relay-aggregator/internal/acp/testdata/<name>.json
+```
+
+`compress_settings.mts` writes to `<name>.json` per invocation, so run the two
+generators separately when scripting.
+
 Regeneration commands for the non-default-cwd generators (run from the
 billion-context `kernel` checkout so `tsx` resolves):
 
@@ -111,6 +124,13 @@ FIXTURE_CWD=/path/to/relay-aggregator/internal/acp KERNEL_SRC=$PWD/src \
   node --import tsx /path/to/relay-aggregator/internal/acp/testdata/gen/packs.mts \
   > /path/to/relay-aggregator/internal/acp/testdata/packs.json
 ```
+
+The two session-layer generators import `../src/*.ts` (the proxy sources), so
+they run from the checkout's `kernel/` directory like `preflight.mts` and need
+the same local stubs for `undici`, `jsonc-parser`, `node-forge`, `fzstd`, `ws`,
+`semver` and `tar`, plus `node_modules/acp-kernel -> ../kernel`. They pin
+`Date.now` and set `BILI_CONFIG_FILE` / `BILI_STATE_DIR` to nonexistent paths so
+the host config file can never leak into the fixture.
 
 `preflight.mts` covers the PROXY preflight slice (`src/preflight.ts` plus the
 `src/external-summary*.ts` modules). It imports the proxy source directly, so it
