@@ -130,7 +130,8 @@ func TestMemoryModelDecidedSessionModelCallsSearchAndWrite(t *testing.T) {
 	if calls[0].Name != memory.ToolSearchMemory || calls[1].Name != memory.ToolRecordDecision {
 		t.Fatalf("memory MCP calls = %+v", calls)
 	}
-	if decision, _ := calls[1].Arguments["decision"].(string); decision != "use blue-green" {
+	decision, _ := calls[1].Arguments["decision"].(string)
+	if memory.FilterScope(memory.ScopeOrg, "", decision) != "use blue-green" {
 		t.Fatalf("decision = %q", decision)
 	}
 	if _, ok := calls[1].Arguments["messages"]; ok {

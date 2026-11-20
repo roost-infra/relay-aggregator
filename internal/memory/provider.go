@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
-	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -238,7 +238,7 @@ func (p *Provider) search(ctx context.Context, call tools.Call) (tools.Result, e
 	if p.scope == ScopeUser && principal == "" {
 		return failure(ToolMemorySearch, ErrorCodeMissingOrg, "user scope requires a user"), nil
 	}
-	result, err := p.client.SearchScoped(ctx, call.OrgID, boundedText(query, maxProviderQueryChars), namespaceFor(p.scope, principal))
+	result, err := p.client.SearchScoped(ctx, call.OrgID, boundedText(query, maxProviderQueryChars), NamespaceFor(p.scope, principal))
 	if err != nil {
 		return memoryFailure(ToolMemorySearch, err), nil
 	}
@@ -287,17 +287,17 @@ func (p *Provider) write(ctx context.Context, call tools.Call) (tools.Result, er
 		if p.scope == ScopeUser && strings.TrimSpace(call.UserID) == "" {
 			return failure(ToolMemoryWrite, ErrorCodeMissingOrg, "user scope requires a user"), nil
 		}
+		decision = boundedText(decision, maxProviderDecisionChars)
 		stamped, stampErr := stampMemoryScope(p.scope, call.UserID, decision)
 		if stampErr != nil {
 			return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory scope rejected"), nil
 		}
-		decision = stamped
 		err = p.client.RecordDecision(ctx, call.OrgID, Decision{
-			Decision:  boundedText(decision, maxProviderDecisionChars),
+			Decision:  stamped,
 			Outcome:   boundedText(outcome, maxProviderOutcomeChars),
 			Relation:  "caused",
 			TaskTag:   boundedText(taskTag, maxProviderTaskTagChars),
-			Namespace: namespaceFor(p.scope, call.UserID),
+			Namespace: NamespaceFor(p.scope, call.UserID),
 		})
 	case MemoryWriteKindRemember:
 		conversation := boundedText(strings.TrimSpace(args.Conversation), maxProviderConversationChars)
@@ -311,10 +311,9 @@ func (p *Provider) write(ctx context.Context, call tools.Call) (tools.Result, er
 		if stampErr != nil {
 			return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory scope rejected"), nil
 		}
-		conversation = stamped
 		err = p.client.Remember(ctx, call.OrgID, RememberInput{
-			Messages:  conversation,
-			Namespace: namespaceFor(p.scope, call.UserID),
+			Messages:  stamped,
+			Namespace: NamespaceFor(p.scope, call.UserID),
 		})
 	default:
 		return failure(ToolMemoryWrite, tools.ErrorCodeInvalidArguments, "memory_write kind must be decision or remember"), nil
@@ -389,17 +388,19 @@ func memoryFailure(tool string, err error) tools.Result {
 }
 
 // StampScope binds text to one authenticated principal. The marker is not an
-// ACL the model can choose: every embedded marker in the body is escaped
-// before the server-owned marker is prepended. User scope requires a
-// principal. A principal that cannot be encoded is rejected.
+// ACL the model can choose. Embedded marker text is escaped, then the whole
+// escaped body is covered by an HMAC with the scope, the canonical principal
+// and the marker version. v1 markers, which signed only scope and principal,
+// are not produced and are not accepted.
 func StampScope(scope, principal, text string) (string, error) {
 	return stampMemoryScope(scope, principal, text)
 }
 
-// FilterScope returns only the text whose server-owned marker matches scope
-// and principal. Unknown, broken and nested markers are dropped. Organization
-// scope still returns completely unmarked legacy text, and never text that
-// carries any scope marker it does not own.
+// FilterScope returns the original body only when text is one intact v2
+// record for scope and principal. A rewritten body, a second record, a
+// prefix, or a broken marker drops the entire value. Organization scope still
+// returns text that contains no marker at all. That unmarked text is legacy
+// and is not authenticated.
 func FilterScope(scope, principal, text string) string {
 	return filterMemoryScope(scope, principal, text)
 }
@@ -407,22 +408,45 @@ func FilterScope(scope, principal, text string) string {
 const (
 	scopeMarkerLead = "[[relay-scope:"
 	scopeMarkerLit  = "[[relay-scope-lit:"
-	scopeMarkerVer  = "v1"
+	// scopeMarkerVersion is the body-bound format. v1 signed only the scope
+	// and principal, so a holder of that tag could replace the body. v1 is
+	// rejected rather than accepted alongside v2.
+	scopeMarkerVersion = "v2"
+	// scopeEnvelopeOverhead is room for the v2 marker so a later byte cap
+	// cannot cut a signed record and make it fail closed.
+	scopeEnvelopeOverhead = 128
+	// scopeOrgPrincipal is the only principal an organization record signs.
+	// It is not taken from the writer, so every reader in org scope can check
+	// the same tag.
+	scopeOrgPrincipal = "-"
 )
 
-func namespaceFor(scope, principal string) Namespace {
+// NamespaceFor is the structured partition sent beside memory text. It is
+// built from the authenticated caller. Organization scope always uses the
+// fixed principal "-", never a user id found in the body.
+func NamespaceFor(scope, principal string) Namespace {
+	if scope == ScopeOrg {
+		return Namespace{Scope: ScopeOrg, Principal: scopeOrgPrincipal}
+	}
 	return Namespace{Scope: scope, Principal: strings.TrimSpace(principal)}
 }
 
-func encodePrincipal(principal string) (string, error) {
-	principal = strings.TrimSpace(principal)
-	if principal == "" {
-		return "", fmt.Errorf("%w: empty memory principal", ErrInvalidConfig)
+func canonicalPrincipal(scope, principal string) (string, error) {
+	switch scope {
+	case ScopeUser:
+		principal = strings.TrimSpace(principal)
+		if principal == "" {
+			return "", fmt.Errorf("%w: empty memory principal", ErrInvalidConfig)
+		}
+		if strings.ContainsRune(principal, 0) {
+			return "", fmt.Errorf("%w: memory principal contains NUL", ErrInvalidConfig)
+		}
+		return principal, nil
+	case ScopeOrg:
+		return scopeOrgPrincipal, nil
+	default:
+		return "", fmt.Errorf("%w: memory scope %q", ErrInvalidConfig, scope)
 	}
-	if strings.ContainsRune(principal, 0) {
-		return "", fmt.Errorf("%w: memory principal contains NUL", ErrInvalidConfig)
-	}
-	return base64.RawURLEncoding.EncodeToString([]byte(principal)), nil
 }
 
 func scopeMACKey() ([]byte, error) {
@@ -433,60 +457,45 @@ func scopeMACKey() ([]byte, error) {
 	return []byte(key), nil
 }
 
-func scopeMAC(scope, principal string) (string, error) {
+// scopeBodyMAC covers version, scope, principal and the exact escaped body.
+// The fields are length-delimited so one field cannot absorb another.
+func scopeBodyMAC(scope, principal, body string) ([]byte, error) {
 	key, err := scopeMACKey()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	mac := hmac.New(sha256.New, key)
-	_, _ = mac.Write([]byte(scope))
-	_, _ = mac.Write([]byte{0})
-	_, _ = mac.Write([]byte(principal))
-	return hex.EncodeToString(mac.Sum(nil)[:16]), nil
-}
-
-func memoryScopeMarker(scope, principal string) (string, error) {
-	switch scope {
-	case ScopeUser:
-		if _, err := encodePrincipal(principal); err != nil {
-			return "", err
-		}
-		mac, err := scopeMAC(scope, strings.TrimSpace(principal))
-		if err != nil {
-			return "", err
-		}
-		return scopeMarkerLead + scopeMarkerVer + ":user:" + mac + "]]", nil
-	case ScopeOrg:
-		mac, err := scopeMAC(scope, "-")
-		if err != nil {
-			return "", err
-		}
-		return scopeMarkerLead + scopeMarkerVer + ":org:" + mac + "]]", nil
-	default:
-		return "", fmt.Errorf("%w: memory scope %q", ErrInvalidConfig, scope)
+	writeField := func(field string) {
+		var length [8]byte
+		binary.BigEndian.PutUint64(length[:], uint64(len(field)))
+		_, _ = mac.Write(length[:])
+		_, _ = mac.Write([]byte(field))
 	}
+	writeField(scopeMarkerVersion)
+	writeField(scope)
+	writeField(principal)
+	writeField(body)
+	return mac.Sum(nil), nil
 }
 
 func stampMemoryScope(scope, principal, text string) (string, error) {
-	if scope != ScopeUser && scope != ScopeOrg {
-		return "", fmt.Errorf("%w: memory scope %q", ErrInvalidConfig, scope)
-	}
-	escaped := strings.ReplaceAll(text, scopeMarkerLead, scopeMarkerLit)
-	if scope == ScopeOrg {
-		// Org writes are not user-private. Escaping is what stops a body from
-		// inventing a user or org marker. No second ACL is added.
-		return escaped, nil
-	}
-	marker, err := memoryScopeMarker(scope, principal)
+	canonical, err := canonicalPrincipal(scope, principal)
 	if err != nil {
 		return "", err
 	}
-	return marker + "\n" + escaped, nil
+	escaped := strings.ReplaceAll(text, scopeMarkerLead, scopeMarkerLit)
+	sum, err := scopeBodyMAC(scope, canonical, escaped)
+	if err != nil {
+		return "", err
+	}
+	return scopeMarkerLead + scopeMarkerVersion + ":" + scope + ":" + hex.EncodeToString(sum) + "]]\n" + escaped, nil
 }
 
-var scopeMarkerPattern = regexp.MustCompile(`^v1:(user|org):([A-Za-z0-9_-]*)\]\]`)
+var signedScopeRecord = regexp.MustCompile(`\A\[\[relay-scope:v2:(user|org):([0-9a-f]{64})\]\]\n`)
 
-// filterMemoryScope fail-closes on any marker the caller does not own.
+// filterMemoryScope drops the whole value when a raw marker is present but
+// the value is not exactly one valid v2 record. It does not keep a prefix or
+// a sibling segment.
 func filterMemoryScope(scope, principal, text string) string {
 	if !strings.Contains(text, scopeMarkerLead) {
 		if scope == ScopeOrg {
@@ -494,46 +503,28 @@ func filterMemoryScope(scope, principal, text string) string {
 		}
 		return ""
 	}
-	// More than one marker is ambiguous (nested or concatenated ACL). Drop it
-	// instead of handing either side the other side's text.
-	if strings.Count(text, scopeMarkerLead) != 1 {
+	if strings.Count(text, scopeMarkerLead) != 1 || !strings.HasPrefix(text, scopeMarkerLead) {
 		return ""
 	}
-	want, err := memoryScopeMarker(scope, principal)
-	if scope == ScopeOrg && err == nil {
-		// org marker does not depend on principal
-	} else if scope == ScopeUser && err != nil {
-		return ""
-	} else if err != nil {
+	loc := signedScopeRecord.FindStringSubmatchIndex(text)
+	if loc == nil {
 		return ""
 	}
-	parts := strings.Split(text, scopeMarkerLead)
-	var kept []string
-	if scope == ScopeOrg {
-		if preamble := strings.TrimSpace(parts[0]); preamble != "" && !strings.Contains(preamble, scopeMarkerLead) {
-			kept = append(kept, unescapeScopeLiterals(preamble))
-		}
+	gotScope := text[loc[2]:loc[3]]
+	gotMAC, err := hex.DecodeString(text[loc[4]:loc[5]])
+	if err != nil || gotScope != scope {
+		return ""
 	}
-	for _, part := range parts[1:] {
-		match := scopeMarkerPattern.FindStringSubmatchIndex(part)
-		if match == nil || match[0] != 0 {
-			continue
-		}
-		header := part[:match[1]]
-		body := part[match[1]:]
-		marker := scopeMarkerLead + strings.TrimSuffix(header, "]]") + "]]"
-		if marker != want {
-			continue
-		}
-		if strings.Contains(body, scopeMarkerLead) {
-			continue
-		}
-		body = strings.TrimSpace(unescapeScopeLiterals(body))
-		if body != "" {
-			kept = append(kept, body)
-		}
+	canonical, err := canonicalPrincipal(scope, principal)
+	if err != nil {
+		return ""
 	}
-	return strings.TrimSpace(strings.Join(kept, "\n"))
+	body := text[loc[1]:]
+	want, err := scopeBodyMAC(scope, canonical, body)
+	if err != nil || !hmac.Equal(gotMAC, want) {
+		return ""
+	}
+	return unescapeScopeLiterals(body)
 }
 
 func unescapeScopeLiterals(text string) string {

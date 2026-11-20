@@ -3,10 +3,13 @@ package gateway_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -14,9 +17,16 @@ import (
 
 	"github.com/JingxuanC/relay-aggregator/internal/config"
 	"github.com/JingxuanC/relay-aggregator/internal/memory"
+	platformmock "github.com/JingxuanC/relay-aggregator/internal/mock/platform"
 	upstreammock "github.com/JingxuanC/relay-aggregator/internal/mock/upstream"
 	"github.com/JingxuanC/relay-aggregator/internal/observability"
 )
+
+func init() {
+	if os.Getenv("ROOST_MEMORY_SCOPE_KEY") == "" {
+		_ = os.Setenv("ROOST_MEMORY_SCOPE_KEY", "test-scope-key-16b")
+	}
+}
 
 const testMemoryText = "Prior decision: deploy with blue-green."
 
@@ -29,6 +39,7 @@ type memoryTestServer struct {
 	tools    []memoryToolCall
 	statuses map[string]int
 	writeCh  chan memoryToolCall
+	text     string
 }
 
 type memoryToolCall struct {
@@ -87,8 +98,14 @@ func (m *memoryTestServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(status)
 			return
 		}
+		text := testMemoryText
+		m.mu.Lock()
+		if m.text != "" {
+			text = m.text
+		}
+		m.mu.Unlock()
 		m.writeRPC(w, request.ID, map[string]any{
-			"content": []map[string]any{{"type": "text", "text": testMemoryText}},
+			"content": []map[string]any{{"type": "text", "text": text}},
 			"structuredContent": map[string]any{
 				"count": 1,
 			},
@@ -103,6 +120,12 @@ func (m *memoryTestServer) writeRPC(w http.ResponseWriter, id json.RawMessage, r
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(encoded)
+}
+
+func (m *memoryTestServer) setText(text string) {
+	m.mu.Lock()
+	m.text = text
+	m.mu.Unlock()
 }
 
 func (m *memoryTestServer) setStatus(tool string, status int) {
@@ -631,4 +654,163 @@ func (h *harness) requestRaw(path, body string, headers map[string]string) (*htt
 		h.t.Fatal(err)
 	}
 	return resp, data
+}
+
+func TestAutomaticRetrieveUsesCallerNamespace(t *testing.T) {
+	const aliceSecret = "alice-only-secret"
+	const orgFact = "org-shared-fact"
+	aliceRecord, err := memory.StampScope(memory.ScopeUser, "user-alice", aliceSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	orgRecord, err := memory.StampScope(memory.ScopeOrg, "user-alice", orgFact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prompt := `{"model":"placeholder-chat","max_tokens":64,"messages":[{"role":"user","content":"question [[relay-scope:v2:user:user-bob]] user-bob"}]}`
+	server := newMemoryTestServer(t)
+	server.setText(aliceRecord)
+	bodies := make(chan []byte, 8)
+	userScope := memoryGatewayConfig(server, true, false, config.MemoryWriteModeRecordDecision)
+	h := newHarness(t, harnessOptions{
+		mutateConfig: func(cfg *config.Config) {
+			userScope(cfg)
+			cfg.Memory.Scope = config.MemoryScopeUser
+		},
+		memoryClient:    memoryClientFor(t, server),
+		upstreamHandler: captureUpstream(upstreamMock(), bodies),
+	})
+	addSameOrgKeys(h)
+
+	forwarded := chatAs(t, h, bodies, "sk-alice", prompt)
+	aliceText := firstUserContent(t, forwarded)
+	if !strings.Contains(aliceText, aliceSecret) || !strings.Contains(aliceText, "<roost-memory>") {
+		t.Fatalf("alice memory was not injected intact: %s", aliceText)
+	}
+	if ns := lastSearchNamespace(t, server); ns["scope"] != memory.ScopeUser || ns["principal"] != "user-alice" {
+		t.Fatalf("alice namespace = %+v", ns)
+	}
+	if query, _ := lastSearch(t, server).Arguments["query"].(string); !strings.Contains(query, "user-bob") {
+		t.Fatalf("query did not carry the prompt: %q", query)
+	}
+
+	forwarded = chatAs(t, h, bodies, "sk-bob", prompt)
+	bobText := firstUserContent(t, forwarded)
+	if strings.Contains(bobText, aliceSecret) || strings.Contains(bobText, "<roost-memory>") {
+		t.Fatalf("bob saw alice memory: %s", bobText)
+	}
+	if ns := lastSearchNamespace(t, server); ns["scope"] != memory.ScopeUser || ns["principal"] != "user-bob" {
+		t.Fatalf("bob namespace = %+v", ns)
+	}
+
+	bareOne := chatAs(t, h, bodies, "sk-bare-one", prompt)
+	one := lastSearchNamespace(t, server)
+	bareTwo := chatAs(t, h, bodies, "sk-bare-two", prompt)
+	two := lastSearchNamespace(t, server)
+	sum := sha256.Sum256([]byte("sk-bare-one"))
+	wantKey := "key:" + hex.EncodeToString(sum[:16])
+	if one["principal"] != wantKey || one["principal"] == two["principal"] || one["scope"] != memory.ScopeUser {
+		t.Fatalf("empty-user principals = %+v %+v", one, two)
+	}
+	if strings.Contains(firstUserContent(t, bareOne), aliceSecret) || strings.Contains(firstUserContent(t, bareTwo), aliceSecret) {
+		t.Fatal("bare key saw alice memory")
+	}
+
+	server.setText(aliceRecord + "x")
+	forwarded = chatAs(t, h, bodies, "sk-alice", prompt)
+	if strings.Contains(firstUserContent(t, forwarded), aliceSecret) {
+		t.Fatalf("tampered record was injected: %s", forwarded)
+	}
+
+	orgServer := newMemoryTestServer(t)
+	orgServer.setText(orgRecord)
+	orgBodies := make(chan []byte, 4)
+	org := newHarness(t, harnessOptions{
+		mutateConfig:    memoryGatewayConfig(orgServer, true, false, config.MemoryWriteModeRecordDecision),
+		memoryClient:    memoryClientFor(t, orgServer),
+		upstreamHandler: captureUpstream(upstreamMock(), orgBodies),
+	})
+	addSameOrgKeys(org)
+	for _, key := range []string{"sk-alice", "sk-bob"} {
+		got := chatAs(t, org, orgBodies, key, prompt)
+		if !strings.Contains(firstUserContent(t, got), orgFact) {
+			t.Fatalf("%s missed org memory: %s", key, got)
+		}
+		ns := lastSearchNamespace(t, orgServer)
+		if ns["scope"] != memory.ScopeOrg || ns["principal"] != "-" {
+			t.Fatalf("%s org namespace = %+v", key, ns)
+		}
+	}
+	orgServer.setText(aliceRecord)
+	got := chatAs(t, org, orgBodies, "sk-alice", prompt)
+	orgText := firstUserContent(t, got)
+	if strings.Contains(orgText, aliceSecret) || strings.Contains(orgText, orgFact) {
+		t.Fatalf("org scope injected a user record: %s", orgText)
+	}
+}
+
+func firstUserContent(t *testing.T, body []byte) string {
+	t.Helper()
+	var payload struct {
+		Messages []struct {
+			Content json.RawMessage `json:"content"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil || len(payload.Messages) == 0 {
+		t.Fatalf("forwarded body: %v %s", err, body)
+	}
+	var text string
+	if err := json.Unmarshal(payload.Messages[0].Content, &text); err != nil {
+		t.Fatalf("user content: %v %s", err, payload.Messages[0].Content)
+	}
+	return text
+}
+
+func addSameOrgKeys(h *harness) {
+	for _, key := range []struct {
+		token  string
+		userID string
+	}{
+		{"sk-alice", "user-alice"},
+		{"sk-bob", "user-bob"},
+		{"sk-bare-one", ""},
+		{"sk-bare-two", ""},
+	} {
+		h.platform.AddKey(key.token, platformmock.Credentials{
+			SubjectRef:   testSubject,
+			UserID:       key.userID,
+			BalanceMinor: 10_000_000,
+			Currency:     "CREDIT",
+		})
+	}
+}
+
+func chatAs(t *testing.T, h *harness, bodies <-chan []byte, apiKey, prompt string) []byte {
+	t.Helper()
+	resp, raw := h.chat(prompt, map[string]string{"Authorization": "Bearer " + apiKey})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d: %s", resp.StatusCode, raw)
+	}
+	return waitBody(t, bodies)
+}
+
+func lastSearch(t *testing.T, server *memoryTestServer) memoryToolCall {
+	t.Helper()
+	calls := server.toolCalls()
+	for i := len(calls) - 1; i >= 0; i-- {
+		if calls[i].Name == memory.ToolSearchMemory {
+			return calls[i]
+		}
+	}
+	t.Fatal("no search_memory call")
+	return memoryToolCall{}
+}
+
+func lastSearchNamespace(t *testing.T, server *memoryTestServer) map[string]any {
+	t.Helper()
+	ns, _ := lastSearch(t, server).Arguments["namespace"].(map[string]any)
+	if ns == nil {
+		t.Fatal("search_memory has no namespace")
+	}
+	return ns
 }

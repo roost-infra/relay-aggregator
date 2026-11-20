@@ -165,7 +165,7 @@ func (h *Handler) retrieveMemory(ctx context.Context, requestID string, protocol
 	}
 
 	start := time.Now()
-	result, err := h.deps.Memory.Search(ctx, orgID, query)
+	result, err := h.deps.Memory.SearchScoped(ctx, orgID, query, memory.NamespaceFor(h.memoryScope(), principal))
 	stats.Duration = time.Since(start)
 	if err != nil {
 		h.log(observability.LevelWarn, "memory retrieve failed", observability.Fields{
@@ -178,7 +178,7 @@ func (h *Handler) retrieveMemory(ctx context.Context, requestID string, protocol
 		return body, stats
 	}
 	stats.RetrievedCount = result.Count
-	retrievedText := memory.FilterScope(h.memoryScope(), principal, strings.TrimSpace(result.Text))
+	retrievedText := memory.FilterScope(h.memoryScope(), principal, result.Text)
 	if maxChars := h.deps.Config.Memory.Retrieve.MaxTokens * 4; maxChars > 0 {
 		// The server is asked for max_tokens, but the relay also enforces a
 		// character bound so a misbehaving server cannot inject a huge note.
@@ -312,7 +312,7 @@ func (h *Handler) writeMemory(requestID, model, orgID, principal, mode string, d
 			return
 		}
 		remember.Messages = stamped
-		remember.Namespace = memory.Namespace{Scope: h.memoryScope(), Principal: principal}
+		remember.Namespace = memory.NamespaceFor(h.memoryScope(), principal)
 		err = h.deps.Memory.Remember(ctx, orgID, remember)
 	default:
 		stamped, stampErr := memory.StampScope(h.memoryScope(), principal, decision.Decision)
@@ -323,7 +323,7 @@ func (h *Handler) writeMemory(requestID, model, orgID, principal, mode string, d
 			return
 		}
 		decision.Decision = stamped
-		decision.Namespace = memory.Namespace{Scope: h.memoryScope(), Principal: principal}
+		decision.Namespace = memory.NamespaceFor(h.memoryScope(), principal)
 		err = h.deps.Memory.RecordDecision(ctx, orgID, decision)
 	}
 	duration := time.Since(start)

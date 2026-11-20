@@ -90,9 +90,18 @@ Do not set this variable on a production host.
 upstream `base_url` at `https://127.0.0.1:<port>`. Apply migration `0009`
 before the process starts. The process only resolves `secret://env/NAME`.
 
-User-scoped memory markers are HMAC'd with `ROOST_MEMORY_SCOPE_KEY` (at least
-16 characters). The model-supplied body cannot mint that marker. Without the
-variable, user-scoped writes fail closed. The key is not a log field.
+Memory records use marker version `v2`. The HMAC is
+`ROOST_MEMORY_SCOPE_KEY` over the version, scope, canonical principal and the
+exact escaped body. v1 signed only the scope and principal, so a store that
+kept a v1 tag could replace the body. v1 is rejected, not read as a
+compatible record. A returned value with a prefix, a broken marker, a second
+marker, or a body that does not match the tag is dropped entirely.
+Organization scope still returns text that has no marker; that text is legacy
+and is not authenticated. New organization writes are signed with principal
+`-`. Automatic retrieval sends the same namespace as the signature. It does
+not read a principal out of the prompt. Without the key, signed memory fails
+closed. The key is not a log field. Production SSRF stays
+`NewStrictIPPolicy`.
 
 Logs include request id, protocol, token counts, version, and error codes.
 They do not include API keys, Authorization headers, prompts, tool arguments,

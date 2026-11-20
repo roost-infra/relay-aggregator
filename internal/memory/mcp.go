@@ -231,7 +231,7 @@ func (c *Client) RecordDecision(ctx context.Context, orgID string, d Decision) e
 		return err
 	}
 	arguments := map[string]any{
-		"decision": boundedText(d.Decision, 1000),
+		"decision": boundedText(d.Decision, 1000+scopeEnvelopeOverhead),
 		"outcome":  boundedText(d.Outcome, 1000),
 		"relation": boundedText(d.Relation, 128),
 		"task_tag": boundedText(d.TaskTag, 128),
@@ -265,7 +265,11 @@ func (c *Client) Remember(ctx context.Context, orgID string, input RememberInput
 	if orgID == "" {
 		return ErrMissingOrganization
 	}
-	conversation := strings.TrimSpace(boundedText(input.Messages, 16000))
+	conversation := input.Messages
+	if !strings.Contains(conversation, scopeMarkerLead) {
+		conversation = strings.TrimSpace(conversation)
+	}
+	conversation = boundedText(conversation, 16000+scopeEnvelopeOverhead)
 	if conversation == "" {
 		return fmt.Errorf("%w: remember messages are empty", ErrInvalidConfig)
 	}
@@ -539,7 +543,7 @@ func decodeSearchResult(raw json.RawMessage) (SearchResult, error) {
 		// A plain string result is still useful text.
 		var text string
 		if stringErr := json.Unmarshal(raw, &text); stringErr == nil {
-			text = boundedText(text, 16000)
+			text = boundSearchText(text)
 			return SearchResult{Text: text, Count: boolCount(text != ""), Chars: int64(len(text))}, nil
 		}
 		return SearchResult{}, newError("search", ErrorCodeMCPResponse, 0, nil)
@@ -554,7 +558,7 @@ func decodeSearchResult(raw json.RawMessage) (SearchResult, error) {
 	if strings.TrimSpace(text) == "" && len(result.StructuredContent) > 0 {
 		text = string(result.StructuredContent)
 	}
-	text = boundedText(strings.TrimSpace(text), 16000)
+	text = boundSearchText(text)
 	count := searchResultCount(result.StructuredContent, len(result.Content), text != "")
 	return SearchResult{Text: text, Count: count, Chars: int64(len(text))}, nil
 }
@@ -592,6 +596,13 @@ func boolCount(value bool) int64 {
 		return 1
 	}
 	return 0
+}
+
+func boundSearchText(text string) string {
+	if strings.Contains(text, scopeMarkerLead) {
+		return boundedText(text, 16000+scopeEnvelopeOverhead)
+	}
+	return boundedText(strings.TrimSpace(text), 16000)
 }
 
 // boundedText truncates text to at most max bytes on a UTF-8 boundary.

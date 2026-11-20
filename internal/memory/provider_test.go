@@ -2,6 +2,9 @@ package memory
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http/httptest"
 	"os"
@@ -128,28 +131,80 @@ func TestPrincipalCloserCannotBreakScope(t *testing.T) {
 	}
 }
 
-func TestUnknownBrokenAndNestedMarkersFailClosed(t *testing.T) {
+func TestScopeMACBindsBodyAndRejectsV1(t *testing.T) {
 	t.Parallel()
-	aliceMarker, err := memoryScopeMarker(ScopeUser, "alice")
+	original := "alpha\nbeta [[relay-scope:v1:user:dead]] omega"
+	stored, err := StampScope(ScopeUser, "alice", original)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bobMarker, err := memoryScopeMarker(ScopeUser, "bob")
+	if got := FilterScope(ScopeUser, "alice", stored); got != original {
+		t.Fatalf("round trip = %q", got)
+	}
+	if got := FilterScope(ScopeUser, "bob", stored); got != "" {
+		t.Fatalf("cross-principal view = %q", got)
+	}
+	newline := strings.IndexByte(stored, '\n')
+	if newline < 0 || newline+1 >= len(stored) {
+		t.Fatalf("stored record = %q", stored)
+	}
+	tampered := stored[:newline+1] + "X" + stored[newline+2:]
+	if got := FilterScope(ScopeUser, "alice", tampered); got != "" {
+		t.Fatalf("tampered body accepted: %q", got)
+	}
+	// v1 signed only scope and principal. A correct v1 tag is still rejected,
+	// including when the body is unchanged. Accepting it would allow a store
+	// that kept the old tag to swap the body.
+	mac := hmac.New(sha256.New, []byte("test-scope-key-16b"))
+	_, _ = mac.Write([]byte("user"))
+	_, _ = mac.Write([]byte{0})
+	_, _ = mac.Write([]byte("alice"))
+	v1 := "[[relay-scope:v1:user:" + hex.EncodeToString(mac.Sum(nil)[:16]) + "]]\n" + original
+	if got := FilterScope(ScopeUser, "alice", v1); got != "" {
+		t.Fatalf("v1 tag accepted: %q", got)
+	}
+	if got := FilterScope(ScopeOrg, "", v1); got != "" {
+		t.Fatalf("org accepted v1 tag: %q", got)
+	}
+}
+
+func TestBrokenMarkerDropsWholeEntry(t *testing.T) {
+	t.Parallel()
+	alice, err := StampScope(ScopeUser, "alice", "alice-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := StampScope(ScopeUser, "bob", "bob-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	org, err := StampScope(ScopeOrg, "alice", "org-fact")
 	if err != nil {
 		t.Fatal(err)
 	}
 	samples := []string{
-		"[[relay-scope:v9:user:deadbeef]] foreign",
-		strings.TrimSuffix(aliceMarker, "]]") + " foreign",
-		aliceMarker + " ok " + bobMarker + " nested",
+		"visible-prefix [[relay-scope:v2:user:abcd",
+		"visible-prefix [[relay-scope:",
+		alice + " trailing [[relay-scope:",
+		"leading [[relay-scope:v9:org:nope]] " + org,
+		alice + "\n" + bob + "\n" + org,
 	}
 	for _, sample := range samples {
 		if got := FilterScope(ScopeUser, "alice", sample); got != "" {
-			t.Fatalf("user scope accepted %q -> %q", sample, got)
+			t.Fatalf("user scope kept %q from %q", got, sample)
 		}
-		if got := FilterScope(ScopeOrg, "", sample); strings.Contains(got, "foreign") || strings.Contains(got, "nested") || strings.Contains(got, "ok") {
-			t.Fatalf("org scope accepted %q -> %q", sample, got)
+		if got := FilterScope(ScopeOrg, "alice", sample); got != "" {
+			t.Fatalf("org scope kept %q from %q", got, sample)
 		}
+	}
+	if got := FilterScope(ScopeOrg, "someone", org); got != "org-fact" {
+		t.Fatalf("org record = %q", got)
+	}
+	if got := FilterScope(ScopeUser, "alice", org); got != "" {
+		t.Fatalf("user scope read org record: %q", got)
+	}
+	if got := FilterScope(ScopeOrg, "", "shared fact"); got != "shared fact" {
+		t.Fatalf("unmarked org text = %q", got)
 	}
 }
 
@@ -219,6 +274,10 @@ func TestProviderSearchCallsMCPAndReturnsBoundedJSON(t *testing.T) {
 	if query := requests[0].Arguments["query"]; query != "how do we deploy?" {
 		t.Fatalf("query = %v", query)
 	}
+	ns, _ := requests[0].Arguments["namespace"].(map[string]any)
+	if ns["scope"] != ScopeOrg || ns["principal"] != "-" {
+		t.Fatalf("namespace = %+v", ns)
+	}
 }
 
 func TestProviderSearchOutputIsBound(t *testing.T) {
@@ -266,10 +325,15 @@ func TestProviderWriteDecision(t *testing.T) {
 	if len(requests) != 1 || requests[0].ToolName != ToolRecordDecision {
 		t.Fatalf("MCP calls = %+v", requests)
 	}
-	if requests[0].Arguments["decision"] != "ship the provider" ||
+	decision, _ := requests[0].Arguments["decision"].(string)
+	if FilterScope(ScopeOrg, "org-1", decision) != "ship the provider" ||
 		requests[0].Arguments["outcome"] != "tests pass" ||
 		requests[0].Arguments["task_tag"] != "relay" {
 		t.Fatalf("record_decision args = %+v", requests[0].Arguments)
+	}
+	ns, _ := requests[0].Arguments["namespace"].(map[string]any)
+	if ns["scope"] != ScopeOrg || ns["principal"] != "-" {
+		t.Fatalf("namespace = %+v", ns)
 	}
 }
 
@@ -292,7 +356,8 @@ func TestProviderWriteRemember(t *testing.T) {
 	if len(requests) != 1 || requests[0].ToolName != ToolRemember {
 		t.Fatalf("MCP calls = %+v", requests)
 	}
-	if messages, _ := requests[0].Arguments["messages"].(string); messages != "user: hello\nassistant: hi" {
+	messages, _ := requests[0].Arguments["messages"].(string)
+	if FilterScope(ScopeOrg, "", messages) != "user: hello\nassistant: hi" {
 		t.Fatalf("remember messages = %q", messages)
 	}
 }

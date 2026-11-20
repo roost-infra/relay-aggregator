@@ -145,6 +145,17 @@ func (p *Platform) Handler() http.Handler {
 	return mux
 }
 
+// AddKey registers another API key on a live mock. An existing subject keeps
+// its balance.
+func (p *Platform) AddKey(apiKey string, credentials Credentials) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.keys[apiKey] = credentials
+	if _, ok := p.accounts[credentials.SubjectRef]; !ok {
+		p.accounts[credentials.SubjectRef] = &account{balance: credentials.BalanceMinor}
+	}
+}
+
 // SetBalance overwrites the balance of a subject.
 func (p *Platform) SetBalance(subjectRef string, balanceMinor int64) {
 	p.mu.Lock()
