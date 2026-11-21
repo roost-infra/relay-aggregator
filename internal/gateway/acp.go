@@ -364,9 +364,9 @@ func injectACPNudge(protocol acp.RelayProtocol, body []byte, note string) ([]byt
 	)
 	switch protocol {
 	case acp.RelayProtocolResponses:
-		injected, ok, err = injectResponsesNoteNoEscape(body, note)
+		injected, ok, err = appendTrailingResponsesNote(body, note)
 	case acp.RelayProtocolAnthropic, acp.RelayProtocolOpenAI:
-		injected, ok, err = injectMessagesNoteNoEscape(body, note, "text")
+		injected, ok, err = appendTrailingUserNote(body, note, "text")
 	case acp.RelayProtocolGoogle:
 		// Google's conversation container is "contents", not "messages"; the
 		// gateway never routes a google body today, but the adapter supports

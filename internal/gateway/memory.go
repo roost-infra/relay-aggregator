@@ -911,3 +911,114 @@ func boundedText(text string, max int) string {
 	}
 	return strings.TrimSpace(text[:cut])
 }
+
+// appendTrailingUserNote appends an ephemeral user message carrying note at the
+// END of the body's message array. This is the upstream nudge placement
+// (billion-context prepare-*: insertBeforeTrailingSystemRun(rebuiltMessages,
+// {role:"user", content})). Splitting the array at the byte level is deliberate:
+// unmarshalling and re-marshalling would reorder object keys and rewrite every
+// earlier message, invalidating the provider's cached prefix. Only the new
+// message bytes are added; every other byte of the body is preserved.
+func appendTrailingUserNote(body []byte, note, partType string) ([]byte, bool, error) {
+	encodedNote, err := jsonEncodeNoEscape(note)
+	if err != nil {
+		return nil, false, err
+	}
+	item := []byte(`{"role":"user","content":`)
+	item = append(item, encodedNote...)
+	item = append(item, '}')
+	return appendArrayItem(body, "messages", item)
+}
+
+// appendTrailingResponsesNote is the Responses-wire twin of
+// appendTrailingUserNote.
+func appendTrailingResponsesNote(body []byte, note string) ([]byte, bool, error) {
+	encodedNote, err := jsonEncodeNoEscape(note)
+	if err != nil {
+		return nil, false, err
+	}
+	item := []byte(`{"type":"message","role":"user","content":[{"type":"input_text","text":`)
+	item = append(item, encodedNote...)
+	item = append(item, []byte(`}]}`)...)
+	return appendArrayItem(body, "input", item)
+}
+
+// appendArrayItem inserts item as the last element of the named top-level JSON
+// array without re-encoding the rest of the document.
+func appendArrayItem(body []byte, field string, item []byte) ([]byte, bool, error) {
+	if len(body) == 0 {
+		return nil, false, nil
+	}
+	closePos, ok := findTopLevelArrayEnd(body, field)
+	if !ok {
+		return nil, false, nil
+	}
+	// Empty array: no comma needed.
+	previous := closePos - 1
+	for previous >= 0 && (body[previous] == ' ' || body[previous] == '\n' || body[previous] == '\r' || body[previous] == '\t') {
+		previous--
+	}
+	hadElements := previous >= 0 && body[previous] != '['
+	out := make([]byte, 0, len(body)+len(item)+2)
+	out = append(out, body[:closePos]...)
+	if hadElements {
+		out = append(out, ',')
+	}
+	out = append(out, item...)
+	out = append(out, body[closePos:]...)
+	return out, true, nil
+}
+
+// findTopLevelArrayEnd returns the index of the closing bracket of the named
+// array. Strings and escapes are skipped so a bracket inside a string never
+// terminates the scan early.
+func findTopLevelArrayEnd(body []byte, field string) (int, bool) {
+	key := []byte(`"` + field + `"`)
+	index := bytes.Index(body, key)
+	if index < 0 {
+		return 0, false
+	}
+	i := index + len(key)
+	for i < len(body) && (body[i] == ' ' || body[i] == '\n' || body[i] == '\r' || body[i] == '\t') {
+		i++
+	}
+	if i >= len(body) || body[i] != ':' {
+		return 0, false
+	}
+	i++
+	for i < len(body) && (body[i] == ' ' || body[i] == '\n' || body[i] == '\r' || body[i] == '\t') {
+		i++
+	}
+	if i >= len(body) || body[i] != '[' {
+		return 0, false
+	}
+	depth := 0
+	inString := false
+	escaped := false
+	for j := i; j < len(body); j++ {
+		char := body[j]
+		if inString {
+			switch {
+			case escaped:
+				escaped = false
+			case char == '\\':
+				escaped = true
+			case char == '"':
+				inString = false
+			}
+			continue
+		}
+		switch char {
+		case '"':
+			inString = true
+		case '[':
+			depth++
+		case ']':
+			depth--
+			if depth == 0 {
+				return j, true
+			}
+		}
+	}
+	return 0, false
+}

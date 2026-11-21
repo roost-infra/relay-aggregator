@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -247,7 +248,7 @@ func TestACPSessionKeyUsesAuthenticatedUser(t *testing.T) {
 	}
 }
 
-func TestInjectACPNudgeLatestUserOnly(t *testing.T) {
+func TestInjectACPNudgeAppendsTrailingUser(t *testing.T) {
 	t.Parallel()
 
 	const (
@@ -256,7 +257,10 @@ func TestInjectACPNudgeLatestUserOnly(t *testing.T) {
 	)
 	openAIBody := []byte(`{"model":"m","messages":[{"role":"user","content":"old <acp tokens=\"3\" type=\"text\">m00001</acp>\nraw"},{"role":"user","content":"latest"}]}`)
 	responsesBody := []byte(`{"model":"m","input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"old"}]}]}`)
-	assistantLastBody := []byte(`{"model":"m","messages":[{"role":"user","content":"old"},{"role":"assistant","content":"done"}]}`)
+	// A tool-result-last turn is the normal agent shape: the nudge must still
+	// be deliverable (it is a trailing ephemeral user message, not a rewrite of
+	// the latest user message).
+	toolLastBody := []byte(`{"model":"m","messages":[{"role":"user","content":"read the log"},{"role":"assistant","content":"","tool_calls":[{"id":"call_1","type":"function","function":{"name":"read","arguments":"{}"}}]},{"role":"tool","tool_call_id":"call_1","content":"log"}]}`)
 	googleBody := []byte(`{"model":"m","contents":[{"role":"user","parts":[{"text":"old"}]}]}`)
 
 	cases := []struct {
@@ -268,8 +272,8 @@ func TestInjectACPNudgeLatestUserOnly(t *testing.T) {
 		{name: "openai", protocol: acp.RelayProtocolOpenAI, body: openAIBody, wantOK: true},
 		{name: "anthropic", protocol: acp.RelayProtocolAnthropic, body: openAIBody, wantOK: true},
 		{name: "responses", protocol: acp.RelayProtocolResponses, body: responsesBody, wantOK: true},
+		{name: "tool last", protocol: acp.RelayProtocolOpenAI, body: toolLastBody, wantOK: true},
 		{name: "google unsupported container", protocol: acp.RelayProtocolGoogle, body: googleBody, wantOK: false},
-		{name: "no latest user message", protocol: acp.RelayProtocolOpenAI, body: assistantLastBody, wantOK: false},
 	}
 	for _, tc := range cases {
 		tc := tc
@@ -298,12 +302,49 @@ func TestInjectACPNudgeLatestUserOnly(t *testing.T) {
 			if strings.Contains(got, `\u003c`) {
 				t.Fatalf("injected body HTML-escaped the rendered tags: %s", got)
 			}
-			escapedTag := strings.ReplaceAll(tag, `"`, `\"`)
-			if tc.protocol != acp.RelayProtocolResponses && !strings.Contains(got, escapedTag) {
-				t.Fatalf("injected body lost the earlier <acp> tag: %s", got)
+			// The nudge is a separate trailing user message: no existing
+			// message bytes change (cache prefix preserved).
+			field := "messages"
+			if tc.protocol == acp.RelayProtocolResponses {
+				field = "input"
 			}
-			if tc.protocol != acp.RelayProtocolResponses && !strings.Contains(got, `"content":"`+note) {
-				t.Fatalf("nudge was not prepended to the latest user content: %s", got)
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(injected, &fields); err != nil {
+				t.Fatalf("decode injected body: %v", err)
+			}
+			var items []map[string]json.RawMessage
+			if err := json.Unmarshal(fields[field], &items); err != nil {
+				t.Fatalf("decode %s: %v", field, err)
+			}
+			last := items[len(items)-1]
+			if role := strings.ToLower(strings.Trim(string(last["role"]), `"`)); role != "user" {
+				t.Fatalf("trailing item role = %q, want user", role)
+			}
+			content := string(last["content"])
+			if !strings.Contains(content, note) {
+				t.Fatalf("trailing user message is missing the nudge: %s", content)
+			}
+			var original map[string]json.RawMessage
+			if err := json.Unmarshal(tc.body, &original); err != nil {
+				t.Fatalf("decode original: %v", err)
+			}
+			var originalItems []map[string]json.RawMessage
+			if err := json.Unmarshal(original[field], &originalItems); err != nil {
+				t.Fatalf("decode original %s: %v", field, err)
+			}
+			if len(items) != len(originalItems)+1 {
+				t.Fatalf("%s = %d, want %d (one appended nudge message)", field, len(items), len(originalItems)+1)
+			}
+			for i := range originalItems {
+				before, _ := json.Marshal(originalItems[i])
+				after, _ := json.Marshal(items[i])
+				if string(before) != string(after) {
+					t.Fatalf("existing message %d was rewritten:\nbefore=%s\nafter=%s", i, before, after)
+				}
+			}
+			escapedTag := strings.ReplaceAll(tag, `"`, `\"`)
+			if strings.Contains(string(tc.body), escapedTag) && !strings.Contains(got, escapedTag) {
+				t.Fatalf("injected body lost the earlier <acp> tag: %s", got)
 			}
 		})
 	}
