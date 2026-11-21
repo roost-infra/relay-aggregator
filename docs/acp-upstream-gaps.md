@@ -59,6 +59,22 @@
 仍缺：`acp_cache` 报告输出（`FormatCacheReport` 已移植未暴露）和逐 fold
 的 `ComputeFoldEconomics` 接入。
 
+### 验证：两个 corpus 的 cache 归因
+
+| corpus | prompt | 命中 | compress repay | 耗时 |
+|---|---|---|---|---|
+| 12 轮纯文本, 22k | 230,544 → 132,900 | 76.7% | 13.9% | 36.3s |
+| 12 轮 tool output, 22k | 542,124 → 176,384 | 49.5% | 27.2% | 27.9s |
+| 20 轮 tool output, 100k | 1,459,060 → 655,975 | 79.2% | **4.9%** | 35.3s |
+
+上游“压缩成本 ≤2%”是长会话稳态：fold 越稀疏，单次 repay（≈fold 后的存活视图）
+被摊得越薄。22k 窗口每 3 轮折一次时 repay 必然高；100k 窗口每 9 轮折一次时
+repay 降到 4.9%，单次 fold 约 8k tokens。归因现在可以直接从 `acp usage` 日志读出。
+
+tool-last body 的 nudge 注入修复见 `fix(acp): inject the nudge as a trailing
+ephemeral user message`：旧实现只认 latest user，agent 回合最后一条是 tool
+result 时 nudge 被静默丢弃（12 轮里 9 次），模型根本没机会 fold。
+
 ## 4. 另一处已修复的语义偏差：token 计数来源
 
 `fix(acp): use upstream-measured input tokens`：旧实现把**客户端原始 body 的
