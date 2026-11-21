@@ -283,6 +283,9 @@ func (h *Handler) runAttemptsWithTools(
 			}
 			finalRoundSent = true
 		}
+		if acpTurn != nil {
+			acpTurn.dropTools(remove)
+		}
 		baseBody := currentBody
 		if acpTurn != nil && len(acpTurn.compacted) > 0 {
 			baseBody = acpTurn.compacted
@@ -356,7 +359,7 @@ func classifyToolCalls(toolCtx *relayToolContext, turn *acpTurn, calls []wire.To
 }
 
 func toolCallOwned(toolCtx *relayToolContext, turn *acpTurn, name string) bool {
-	if turn != nil && turn.toolsOn && !turn.shadow && acpOwnsTool(name) {
+	if turn != nil && turn.toolsOn && !turn.shadow && acpOwnsTool(name) && turn.ownsTool(name) {
 		// Once the fold budget is spent the tool is no longer advertised; a
 		// late call is treated as a client-owned call and forwarded untouched.
 		if name == acp.CompressToolName && !turn.canFold() {

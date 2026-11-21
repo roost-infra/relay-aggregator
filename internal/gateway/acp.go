@@ -79,6 +79,10 @@ type acpTurn struct {
 	// content-addressed ids and strand the refs the model was told to use.
 	toolBody []byte
 	body     []byte
+	// injectedTools is the set of ACP tool names the relay actually added to
+	// the wire. A name the client already declared is skipped (client tool
+	// wins the collision) and must never be treated as gateway-owned.
+	injectedTools map[string]bool
 	// inbound is this turn's decoded client messages, captured for the
 	// transcript append after the upstream accepts the turn.
 	inbound []acp.CoreMessage
@@ -130,6 +134,38 @@ func (turn *acpTurn) canFold() bool {
 		limit = 1
 	}
 	return turn.folds < limit
+}
+
+// ownsTool reports whether the relay injected this tool name into the wire.
+func (turn *acpTurn) ownsTool(name string) bool {
+	if turn == nil || !turn.injectedTools[name] {
+		return false
+	}
+	return true
+}
+
+// rememberTools records the names the relay actually injected.
+func (turn *acpTurn) rememberTools(names []string) {
+	if turn == nil || len(names) == 0 {
+		return
+	}
+	if turn.injectedTools == nil {
+		turn.injectedTools = map[string]bool{}
+	}
+	for _, name := range names {
+		turn.injectedTools[name] = true
+	}
+}
+
+// dropTools removes names from the owned surface (the follow-up withdrawn
+// compression tools). A later call for a dropped name is client-owned.
+func (turn *acpTurn) dropTools(names map[string]bool) {
+	if turn == nil {
+		return
+	}
+	for name := range names {
+		delete(turn.injectedTools, name)
+	}
 }
 
 func (turn *acpTurn) release() {
@@ -200,15 +236,16 @@ func (h *Handler) prepareACPTurn(
 		return nil, true
 	}
 	turn := &acpTurn{
-		key:         key,
-		protocol:    relayProtocol,
-		requestID:   requestID,
-		model:       req.model,
-		shadow:      runtime.cfg.Shadow,
-		original:    body,
-		lock:        release,
-		maxFolds:    runtime.cfg.MaxFolds,
-		failedFolds: map[string][]byte{},
+		key:           key,
+		protocol:      relayProtocol,
+		requestID:     requestID,
+		model:         req.model,
+		shadow:        runtime.cfg.Shadow,
+		original:      body,
+		lock:          release,
+		maxFolds:      runtime.cfg.MaxFolds,
+		failedFolds:   map[string][]byte{},
+		injectedTools: map[string]bool{},
 	}
 
 	records, ok := runtime.store.(recordStore)
@@ -342,6 +379,7 @@ func (h *Handler) prepareACPTurn(
 		} else if len(names) > 0 {
 			turn.body = injected
 			turn.toolsOn = true
+			turn.rememberTools(names)
 		}
 	}
 	h.logACPTurn(turn)
@@ -658,6 +696,7 @@ func (h *Handler) refreshACPFolded(ctx context.Context, turn *acpTurn) ([]byte, 
 		refreshDefs := append(wire.CompressionToolDefs(), acpCacheToolDef())
 		if injected, names, injectErr := tools.InjectTools([]byte(body), engineProtocol, refreshDefs); injectErr == nil && len(names) > 0 {
 			body = string(injected)
+			turn.rememberTools(names)
 		}
 	}
 	turn.refreshBefore = res.Metadata.TokensBefore

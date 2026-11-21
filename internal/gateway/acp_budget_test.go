@@ -92,7 +92,9 @@ func TestACPCompressRejectedCallIsMemoized(t *testing.T) {
 
 func TestACPFoldBudgetStopsAdvertisingCompress(t *testing.T) {
 	t.Parallel()
-	turn := &acpTurn{toolsOn: true, maxFolds: 1, folds: 0}
+	turn := &acpTurn{toolsOn: true, maxFolds: 1, folds: 0, injectedTools: map[string]bool{
+		acp.CompressToolName: true, acp.DecompressToolName: true, acp.SearchContextToolName: true,
+	}}
 	if !toolCallOwned(nil, turn, acp.CompressToolName) {
 		t.Fatal("compress must be owned while the fold budget remains")
 	}
@@ -157,4 +159,26 @@ func TestACPRefreshFoldBuildsServerView(t *testing.T) {
 
 func wireCall(args []byte) wire.ToolCall {
 	return wire.ToolCall{ID: "call_budget", Name: acp.CompressToolName, Arguments: string(args)}
+}
+
+// TestACPToolOwnershipRespectsClientCollision proves a client-declared tool
+// keeps ownership even when its name matches a gateway tool: the relay must
+// forward the model's call instead of executing it (client tool wins).
+func TestACPToolOwnershipRespectsClientCollision(t *testing.T) {
+	t.Parallel()
+	turn := &acpTurn{toolsOn: true, maxFolds: 2, injectedTools: map[string]bool{"decompress": true}}
+	if toolCallOwned(nil, turn, acp.CompressToolName) {
+		t.Fatal("compress must not be gateway-owned when the client declared it")
+	}
+	if !toolCallOwned(nil, turn, acp.DecompressToolName) {
+		t.Fatal("an injected ACP tool must stay gateway-owned")
+	}
+	turn.injectedTools[acp.CompressToolName] = true
+	if !toolCallOwned(nil, turn, acp.CompressToolName) {
+		t.Fatal("compress must be owned after it was injected")
+	}
+	turn.dropTools(map[string]bool{acp.CompressToolName: true})
+	if toolCallOwned(nil, turn, acp.CompressToolName) {
+		t.Fatal("a withdrawn tool must not stay gateway-owned")
+	}
 }
