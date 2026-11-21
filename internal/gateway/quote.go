@@ -110,7 +110,7 @@ func usageOf(t upstream.TokenUsage) pricing.Usage {
 // depending on billing_mode); before that it is the attempt's reported usage.
 // The upstream cost is copied only when known: nil means the cost is unknown and
 // the field is omitted rather than reported as zero.
-func usageStatsForSettle(model string, used pricing.Usage, upstreamCost *int64) *usage.UsageStats {
+func usageStatsForSettle(model, sessionID string, used pricing.Usage, upstreamCost *int64) *usage.UsageStats {
 	model = strings.TrimSpace(model)
 	if model == "" && used.Input == 0 && used.Output == 0 &&
 		used.CacheRead == 0 && used.CacheWrite == 0 && upstreamCost == nil {
@@ -119,6 +119,7 @@ func usageStatsForSettle(model string, used pricing.Usage, upstreamCost *int64) 
 	}
 	stats := &usage.UsageStats{
 		Model:            model,
+		SessionID:        sessionID,
 		Requests:         1,
 		InputTokens:      used.Input,
 		OutputTokens:     used.Output,

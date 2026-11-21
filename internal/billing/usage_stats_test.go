@@ -359,3 +359,17 @@ func TestSettleKeepsCompressionAndToolChargesWithUsageStats(t *testing.T) {
 		t.Fatalf("sent usage = %+v", sent.Usage)
 	}
 }
+
+func TestNormalizeUsageStatsSessionID(t *testing.T) {
+	t.Parallel()
+	base := func(session string) *UsageStats {
+		model := "deepseek-v4-pro"
+		return &UsageStats{Model: model, SessionID: session, Requests: 1, InputTokens: 1}
+	}
+	if got, err := normalizeUsageStats(base("  sess-1  ")); err != nil || got.SessionID != "sess-1" {
+		t.Fatalf("session trim: got=%+v err=%v", got, err)
+	}
+	if _, err := normalizeUsageStats(base(strings.Repeat("s", usage.MaxUsageSessionLength+1))); err == nil {
+		t.Fatal("over-long session id was accepted")
+	}
+}

@@ -169,6 +169,10 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// Model-decided memory tools are filtered out when the request carries no
 	// explicit session header (memory.require_session=true, the default).
 	sessionPresent := memorySessionPresent(r, h.memorySessionHeader())
+	sessionID := strings.TrimSpace(r.Header.Get(h.memorySessionHeader()))
+	if len(sessionID) > 200 {
+		sessionID = sessionID[:200]
+	}
 	var toolCtx *relayToolContext
 	if h.deps.Tools != nil && h.deps.Tools.Enabled() {
 		preparedTools, prepErr := h.prepareToolContext(protocol, req.model, requestID, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), sessionPresent, upstreamBody)
@@ -377,6 +381,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// text the user actually wrote.
 	memoryRequestBody := clientRequestBody
 	loop := h.runAttemptsWithTools(ctx, requestID, req, upstreamBody, originalUpstreamBody, forwardHeaders, auth.Currency, strategy, snap, decision, mode, inputEstimate, outputCap, start, sse, contextPrepared, toolCtx, acpTurn)
+	loop.SessionID = sessionID
 	if loop.Success != nil && acpTurn != nil && !acpTurn.shadow && acpTurn.applied {
 		loop.Success.Body = newACPTagEchoFilter(protocol).body(loop.Success.Body)
 	}
@@ -457,7 +462,7 @@ func (h *Handler) finalize(
 			CompressionChargeMinor: loop.CompressionChargeMinor,
 		}
 		applyCompressionSettlement(&plan, loop.Compression)
-		plan.UsageStats = usageStatsForSettle(req.model, plan.Usage, plan.UpstreamCostMinor)
+		plan.UsageStats = usageStatsForSettle(req.model, loop.SessionID, plan.Usage, plan.UpstreamCostMinor)
 		_, err := h.deps.Billing.Settle(bg, plan)
 		if err != nil {
 			h.log(observability.LevelError, "settle enqueue failed", observability.Fields{
@@ -558,7 +563,7 @@ func (h *Handler) finalizeStream(
 		if sse != nil && sse.capture != nil {
 			assistantText = sse.capture.text()
 		}
-		h.settleStream(requestID, start, req, auth, reservation, *loop.Stream, inputEstimate, loop.Compression, loop.ToolCharges, loop.CompressionChargeMinor, requestBody, assistantText)
+		h.settleStream(requestID, start, req, auth, reservation, *loop.Stream, inputEstimate, loop.Compression, loop.ToolCharges, loop.CompressionChargeMinor, requestBody, assistantText, loop.SessionID)
 	default:
 		// No SSE byte was written: reuse the non-stream error path. A stream
 		// that failed before its first data line is reconciled, not released,
@@ -583,6 +588,7 @@ func (h *Handler) settleStream(
 	compressionChargeMinor int64,
 	requestBody []byte,
 	assistantText string,
+	sessionID string,
 ) {
 	bg, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -622,7 +628,7 @@ func (h *Handler) settleStream(
 		CompressionChargeMinor: compressionChargeMinor,
 	}
 	applyCompressionSettlement(&plan, compression)
-	plan.UsageStats = usageStatsForSettle(req.model, plan.Usage, plan.UpstreamCostMinor)
+	plan.UsageStats = usageStatsForSettle(req.model, sessionID, plan.Usage, plan.UpstreamCostMinor)
 	_, err := h.deps.Billing.Settle(bg, plan)
 	if err != nil {
 		h.log(observability.LevelError, "stream settle enqueue failed", observability.Fields{

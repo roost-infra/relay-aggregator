@@ -205,6 +205,9 @@ type CompressionAccounting struct {
 // model name is trimmed before the length is checked.
 const MaxUsageModelLength = 200
 
+// MaxUsageSessionLength is the console contract limit on UsageStats.SessionID.
+const MaxUsageSessionLength = 200
+
 // UsageStats is the optional per-settlement usage object of the console settle
 // contract. It gives the console a content-free daily usage dashboard: one
 // object per successful settlement, with the exact token usage the money was
@@ -214,7 +217,11 @@ const MaxUsageModelLength = 200
 // so callers that do not report usage keep the pre-usage-stats wire shape. It
 // is persisted with the outbox row so a retry replays exactly the same facts.
 type UsageStats struct {
-	Model            string `json:"model"`
+	Model string `json:"model"`
+	// SessionID is the client's explicit session header (X-Roost-Session by
+	// default). Empty means the request was not session-scoped; the console
+	// stores null and excludes it from per-session reporting.
+	SessionID        string `json:"session_id,omitempty"`
 	Requests         int64  `json:"requests"`
 	InputTokens      int64  `json:"input_tokens"`
 	OutputTokens     int64  `json:"output_tokens"`

@@ -622,6 +622,7 @@ func normalizeUsageStats(stats *UsageStats) (*UsageStats, error) {
 	}
 	normalized := *stats
 	normalized.Model = strings.TrimSpace(stats.Model)
+	normalized.SessionID = strings.TrimSpace(stats.SessionID)
 	if usageStatsIsZero(&normalized) {
 		return nil, nil
 	}
@@ -630,6 +631,9 @@ func normalizeUsageStats(stats *UsageStats) (*UsageStats, error) {
 	}
 	if utf8.RuneCountInString(normalized.Model) > usage.MaxUsageModelLength {
 		return nil, fmt.Errorf("%w: usage.model must be at most %d characters, got %d", ErrInvalidPlan, usage.MaxUsageModelLength, utf8.RuneCountInString(normalized.Model))
+	}
+	if utf8.RuneCountInString(normalized.SessionID) > usage.MaxUsageSessionLength {
+		return nil, fmt.Errorf("%w: usage.session_id must be at most %d characters, got %d", ErrInvalidPlan, usage.MaxUsageSessionLength, utf8.RuneCountInString(normalized.SessionID))
 	}
 	if normalized.Requests < 1 {
 		return nil, fmt.Errorf("%w: usage.requests must be at least 1, got %d", ErrInvalidPlan, normalized.Requests)

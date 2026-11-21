@@ -55,6 +55,9 @@ type streamOutcome struct {
 
 // loopResult is the aggregate outcome of the attempt loop.
 type loopResult struct {
+	// SessionID is the client's explicit session header, copied onto usage
+	// stats so the console can report cache hit rate per session.
+	SessionID      string
 	Success        *attemptSuccess
 	Stream         *streamOutcome
 	RouteErr       error
