@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "raw": "{\"b\":1,\"a\":2}",
+      "parsedOk": true,
+      "expected": "{\"b\":1,\"a\":2}"
+    },
+    {
+      "raw": "{ \"a\" : [1, 2.5, true, null, \"x\"] }",
+      "parsedOk": true,
+      "expected": "{\"a\":[1,2.5,true,null,\"x\"]}"
+    },
+    {
+      "raw": "{\"n\":1.0}",
+      "parsedOk": true,
+      "expected": "{\"n\":1}"
+    },
+    {
+      "raw": "{\"n\":1e21}",
+      "parsedOk": true,
+      "expected": "{\"n\":1e+21}"
+    },
+    {
+      "raw": "{\"n\":1e20}",
+      "parsedOk": true,
+      "expected": "{\"n\":100000000000000000000}"
+    },
+    {
+      "raw": "{\"n\":1e-7}",
+      "parsedOk": true,
+      "expected": "{\"n\":1e-7}"
+    },
+    {
+      "raw": "{\"n\":0.000001}",
+      "parsedOk": true,
+      "expected": "{\"n\":0.000001}"
+    },
+    {
+      "raw": "{\"n\":-0}",
+      "parsedOk": true,
+      "expected": "{\"n\":0}"
+    },
+    {
+      "raw": "{\"n\":1e400}",
+      "parsedOk": true,
+      "expected": "{\"n\":null}"
+    },
+    {
+      "raw": "{\"n\":-1.5}",
+      "parsedOk": true,
+      "expected": "{\"n\":-1.5}"
+    },
+    {
+      "raw": "{\"frac\":0.1}",
+      "parsedOk": true,
+      "expected": "{\"frac\":0.1}"
+    },
+    {
+      "raw": "{\"big\":12345678901234567890}",
+      "parsedOk": true,
+      "expected": "{\"big\":12345678901234567000}"
+    },
+    {
+      "raw": "{\"tiny\":5e-324}",
+      "parsedOk": true,
+      "expected": "{\"tiny\":5e-324}"
+    },
+    {
+      "raw": "{\"s\":\"a\\\"b\\\\c\\n\\t\\u0001\"}",
+      "parsedOk": true,
+      "expected": "{\"s\":\"a\\\"b\\\\c\\n\\t\\u0001\"}"
+    },
+    {
+      "raw": "{\"s\":\"héllo — 中文\"}",
+      "parsedOk": true,
+      "expected": "{\"s\":\"héllo — 中文\"}"
+    },
+    {
+      "raw": "{\"s\":\"\\u2028\\u2029\"}",
+      "parsedOk": true,
+      "expected": "{\"s\":\"  \"}"
+    },
+    {
+      "raw": "{\"content\":\"[{\\\"startId\\\":\\\"m1\\\"}]\"}",
+      "parsedOk": true,
+      "expected": "{\"content\":\"[{\\\"startId\\\":\\\"m1\\\"}]\"}"
+    },
+    {
+      "raw": "{\"a\":1,\"a\":2}",
+      "parsedOk": true,
+      "expected": "{\"a\":2}"
+    },
+    {
+      "raw": "{\"nested\":{\"z\":1,\"y\":[{\"k\":\"v\"}]}}",
+      "parsedOk": true,
+      "expected": "{\"nested\":{\"z\":1,\"y\":[{\"k\":\"v\"}]}}"
+    },
+    {
+      "raw": "[1,2]",
+      "parsedOk": true,
+      "expected": "[1,2]"
+    },
+    {
+      "raw": "\"txt\"",
+      "parsedOk": true,
+      "expected": "\"txt\""
+    },
+    {
+      "raw": "123",
+      "parsedOk": true,
+      "expected": "123"
+    },
+    {
+      "raw": "true",
+      "parsedOk": true,
+      "expected": "true"
+    },
+    {
+      "raw": "null",
+      "parsedOk": true,
+      "expected": "null"
+    },
+    {
+      "raw": "{\"trailing\":1} extra",
+      "parsedOk": false,
+      "expected": null
+    },
+    {
+      "raw": "",
+      "parsedOk": false,
+      "expected": null
+    },
+    {
+      "raw": "{",
+      "parsedOk": false,
+      "expected": null
+    },
+    {
+      "raw": "{\"unterminated\":\"x}",
+      "parsedOk": false,
+      "expected": null
+    }
+  ]
+}

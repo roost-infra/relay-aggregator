@@ -1,0 +1,458 @@
+{
+  "clone": [
+    {
+      "name": "empty overrides returns input",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        }
+      },
+      "overrides": {},
+      "expected": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "top-level property description",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "original content"
+          },
+          "topic": {
+            "type": "string"
+          }
+        }
+      },
+      "overrides": {
+        "content": "replaced content"
+      },
+      "expected": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "replaced content"
+          },
+          "topic": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "nested array items",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ranges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string",
+                  "description": "old"
+                },
+                "content": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "overrides": {
+        "summary": "new summary",
+        "content": "new content"
+      },
+      "expected": {
+        "type": "object",
+        "properties": {
+          "ranges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string",
+                  "description": "new summary"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "new content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "primitives and arrays untouched",
+      "schema": {
+        "a": 1,
+        "b": "text",
+        "c": true,
+        "d": null,
+        "e": [
+          1,
+          {
+            "f": "g"
+          }
+        ]
+      },
+      "overrides": {
+        "a": "ignored",
+        "f": "not an object"
+      },
+      "expected": {
+        "a": 1,
+        "b": "text",
+        "c": true,
+        "d": null,
+        "e": [
+          1,
+          {
+            "f": "g"
+          }
+        ]
+      }
+    },
+    {
+      "name": "property itself an object gets a description",
+      "schema": {
+        "properties": {
+          "wrapper": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      },
+      "overrides": {
+        "wrapper": "wrapper description"
+      },
+      "expected": {
+        "properties": {
+          "wrapper": {
+            "type": "object",
+            "properties": {},
+            "description": "wrapper description"
+          }
+        }
+      }
+    },
+    {
+      "name": "array node never receives a description",
+      "schema": {
+        "wrapper": [
+          1,
+          2,
+          3
+        ]
+      },
+      "overrides": {
+        "wrapper": "ignored"
+      },
+      "expected": {
+        "wrapper": [
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "anthropic shape",
+      "tools": [
+        {
+          "name": "compress",
+          "description": "compress tool",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string",
+                "description": "old"
+              }
+            }
+          }
+        },
+        {
+          "name": "decompress",
+          "description": "untouched",
+          "input_schema": {
+            "type": "object"
+          }
+        },
+        {
+          "name": "acp_status",
+          "input_schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "overrides": {
+        "compress": {
+          "description": "new description",
+          "paramDescriptions": {
+            "content": "new content"
+          }
+        },
+        "acp_status": {
+          "description": "status surface"
+        }
+      },
+      "expected": [
+        {
+          "name": "compress",
+          "description": "new description",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string",
+                "description": "new content"
+              }
+            }
+          }
+        },
+        {
+          "name": "decompress",
+          "description": "untouched",
+          "input_schema": {
+            "type": "object"
+          }
+        },
+        {
+          "name": "acp_status",
+          "input_schema": {
+            "type": "object"
+          },
+          "description": "status surface"
+        }
+      ]
+    },
+    {
+      "name": "openai chat shape",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "compress",
+            "description": "compress tool",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "old"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "decompress",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      ],
+      "overrides": {
+        "compress": {
+          "paramDescriptions": {
+            "content": "openai content"
+          }
+        }
+      },
+      "expected": [
+        {
+          "type": "function",
+          "function": {
+            "name": "compress",
+            "description": "compress tool",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "openai content"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "decompress",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "responses flat shape",
+      "tools": [
+        {
+          "type": "function",
+          "name": "compress",
+          "description": "compress tool",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string",
+                "description": "old"
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "name": "search_context",
+          "parameters": {
+            "type": "object"
+          }
+        }
+      ],
+      "overrides": {
+        "compress": {
+          "description": "flat compress",
+          "paramDescriptions": {
+            "content": "flat content"
+          }
+        },
+        "missing": {
+          "description": "no tool"
+        }
+      },
+      "expected": [
+        {
+          "type": "function",
+          "name": "compress",
+          "description": "flat compress",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string",
+                "description": "flat content"
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "name": "search_context",
+          "parameters": {
+            "type": "object"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nil overrides returns copy",
+      "tools": [
+        {
+          "name": "compress",
+          "description": "x"
+        }
+      ],
+      "overrides": null,
+      "expected": [
+        {
+          "name": "compress",
+          "description": "x"
+        }
+      ]
+    },
+    {
+      "name": "function object falls back to tool name",
+      "tools": [
+        {
+          "function": {
+            "parameters": {}
+          },
+          "name": "compress",
+          "description": "fallback"
+        }
+      ],
+      "overrides": {
+        "compress": {
+          "description": "by fallback"
+        }
+      },
+      "expected": [
+        {
+          "function": {
+            "parameters": {},
+            "description": "by fallback"
+          },
+          "name": "compress",
+          "description": "fallback"
+        }
+      ]
+    },
+    {
+      "name": "tool without a name passes through",
+      "tools": [
+        {
+          "description": "nameless"
+        },
+        {
+          "function": {},
+          "description": "fn nameless"
+        }
+      ],
+      "overrides": {
+        "": {
+          "description": "empty key"
+        }
+      },
+      "expected": [
+        {
+          "description": "nameless"
+        },
+        {
+          "function": {},
+          "description": "fn nameless"
+        }
+      ]
+    },
+    {
+      "name": "empty overrides map",
+      "tools": [
+        {
+          "name": "compress",
+          "description": "x"
+        }
+      ],
+      "overrides": {},
+      "expected": [
+        {
+          "name": "compress",
+          "description": "x"
+        }
+      ]
+    }
+  ]
+}

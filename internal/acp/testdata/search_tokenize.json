@@ -1,0 +1,876 @@
+{
+  "tokenCases": [
+    {
+      "text": "Implement JWT refresh endpoints",
+      "stem": false,
+      "tokens": [
+        "implement",
+        "jwt",
+        "refresh",
+        "endpoints"
+      ]
+    },
+    {
+      "text": "Implement JWT refresh endpoints",
+      "stem": true,
+      "tokens": [
+        "imple",
+        "jwt",
+        "refresh",
+        "endpoint"
+      ]
+    },
+    {
+      "text": "ab_1 foo__bar _x 1a a1",
+      "stem": false,
+      "tokens": [
+        "ab_1",
+        "foo__bar",
+        "a1"
+      ]
+    },
+    {
+      "text": "ab_1 foo__bar _x 1a a1",
+      "stem": true,
+      "tokens": [
+        "ab_1",
+        "foo__bar",
+        "a1"
+      ]
+    },
+    {
+      "text": "café über naïve",
+      "stem": false,
+      "tokens": [
+        "caf",
+        "ber",
+        "na",
+        "ve"
+      ]
+    },
+    {
+      "text": "café über naïve",
+      "stem": true,
+      "tokens": [
+        "caf",
+        "ber",
+        "na",
+        "ve"
+      ]
+    },
+    {
+      "text": "a b c dd",
+      "stem": false,
+      "tokens": [
+        "dd"
+      ]
+    },
+    {
+      "text": "a b c dd",
+      "stem": true,
+      "tokens": [
+        "dd"
+      ]
+    },
+    {
+      "text": "",
+      "stem": false,
+      "tokens": []
+    },
+    {
+      "text": "",
+      "stem": true,
+      "tokens": []
+    },
+    {
+      "text": "...",
+      "stem": false,
+      "tokens": []
+    },
+    {
+      "text": "...",
+      "stem": true,
+      "tokens": []
+    },
+    {
+      "text": "one2three_four5",
+      "stem": false,
+      "tokens": [
+        "one2three_four5"
+      ]
+    },
+    {
+      "text": "one2three_four5",
+      "stem": true,
+      "tokens": [
+        "one2three_four5"
+      ]
+    },
+    {
+      "text": "UPPER lower MiXeD",
+      "stem": false,
+      "tokens": [
+        "upper",
+        "lower",
+        "mixed"
+      ]
+    },
+    {
+      "text": "UPPER lower MiXeD",
+      "stem": true,
+      "tokens": [
+        "upper",
+        "lower",
+        "mix"
+      ]
+    },
+    {
+      "text": "验",
+      "stem": false,
+      "tokens": [
+        "验"
+      ]
+    },
+    {
+      "text": "验",
+      "stem": true,
+      "tokens": [
+        "验"
+      ]
+    }
+  ],
+  "stemCases": [
+    {
+      "word": "token",
+      "stemmed": "token"
+    },
+    {
+      "word": "tokens",
+      "stemmed": "token"
+    },
+    {
+      "word": "running",
+      "stemmed": "runn"
+    },
+    {
+      "word": "compressed",
+      "stemmed": "compress"
+    },
+    {
+      "word": "compression",
+      "stemmed": "compress"
+    },
+    {
+      "word": "authentication",
+      "stemmed": "authenticat"
+    },
+    {
+      "word": "handling",
+      "stemmed": "handl"
+    },
+    {
+      "word": "subagents",
+      "stemmed": "subagent"
+    },
+    {
+      "word": "boxes",
+      "stemmed": "box"
+    },
+    {
+      "word": "churches",
+      "stemmed": "church"
+    },
+    {
+      "word": "wishes",
+      "stemmed": "wish"
+    },
+    {
+      "word": "flies",
+      "stemmed": "fly"
+    },
+    {
+      "word": "cases",
+      "stemmed": "cas"
+    },
+    {
+      "word": "changes",
+      "stemmed": "change"
+    },
+    {
+      "word": "studied",
+      "stemmed": "studi"
+    },
+    {
+      "word": "comfortably",
+      "stemmed": "comfortab"
+    },
+    {
+      "word": "management",
+      "stemmed": "manage"
+    },
+    {
+      "word": "happiness",
+      "stemmed": "happi"
+    },
+    {
+      "word": "class",
+      "stemmed": "class"
+    },
+    {
+      "word": "is",
+      "stemmed": "is"
+    },
+    {
+      "word": "the",
+      "stemmed": "the"
+    },
+    {
+      "word": "cat",
+      "stemmed": "cat"
+    },
+    {
+      "word": "action",
+      "stemmed": "act"
+    },
+    {
+      "word": "session",
+      "stemmed": "sess"
+    },
+    {
+      "word": "station",
+      "stemmed": "stat"
+    },
+    {
+      "word": "nation",
+      "stemmed": "nat"
+    },
+    {
+      "word": "creation",
+      "stemmed": "creat"
+    },
+    {
+      "word": "relation",
+      "stemmed": "relat"
+    },
+    {
+      "word": "Running",
+      "stemmed": "Runn"
+    },
+    {
+      "word": "ends",
+      "stemmed": "end"
+    }
+  ],
+  "bigramCases": [
+    {
+      "text": "auth token refresh",
+      "grams": [
+        "au",
+        "ut",
+        "th",
+        "to",
+        "ok",
+        "ke",
+        "en",
+        "re",
+        "ef",
+        "fr",
+        "re",
+        "es",
+        "sh"
+      ]
+    },
+    {
+      "text": "a b",
+      "grams": []
+    },
+    {
+      "text": "身份验证",
+      "grams": [
+        "身份",
+        "份验",
+        "验证"
+      ]
+    },
+    {
+      "text": "a-b_c",
+      "grams": [
+        "a-",
+        "-b",
+        "b_",
+        "_c"
+      ]
+    },
+    {
+      "text": "",
+      "grams": []
+    },
+    {
+      "text": "multiple   spaces",
+      "grams": [
+        "mu",
+        "ul",
+        "lt",
+        "ti",
+        "ip",
+        "pl",
+        "le",
+        "sp",
+        "pa",
+        "ac",
+        "ce",
+        "es"
+      ]
+    }
+  ],
+  "cacheCases": [
+    {
+      "name": "insert, hit and LRU re-insert",
+      "steps": [
+        {
+          "op": "cap",
+          "value": 1000
+        },
+        {
+          "op": "features",
+          "text": "alpha"
+        },
+        {
+          "op": "features",
+          "text": "beta"
+        },
+        {
+          "op": "features",
+          "text": "alpha"
+        }
+      ],
+      "expected": [
+        {
+          "op": "cap",
+          "value": 1000,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        },
+        {
+          "op": "features",
+          "text": "alpha",
+          "info": {
+            "entries": 1,
+            "chars": 5
+          },
+          "features": {
+            "tf": [
+              [
+                "alpha",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "alpha",
+            "grams": [
+              "al",
+              "ha",
+              "lp",
+              "ph"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "beta",
+          "info": {
+            "entries": 2,
+            "chars": 9
+          },
+          "features": {
+            "tf": [
+              [
+                "beta",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "beta",
+            "grams": [
+              "be",
+              "et",
+              "ta"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "alpha",
+          "info": {
+            "entries": 2,
+            "chars": 9
+          },
+          "features": {
+            "tf": [
+              [
+                "alpha",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "alpha",
+            "grams": [
+              "al",
+              "ha",
+              "lp",
+              "ph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "LRU eviction takes from the head",
+      "steps": [
+        {
+          "op": "cap",
+          "value": 4
+        },
+        {
+          "op": "features",
+          "text": "aa"
+        },
+        {
+          "op": "features",
+          "text": "bb"
+        },
+        {
+          "op": "features",
+          "text": "cc"
+        },
+        {
+          "op": "features",
+          "text": "aa"
+        },
+        {
+          "op": "features",
+          "text": "dd"
+        }
+      ],
+      "expected": [
+        {
+          "op": "cap",
+          "value": 4,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        },
+        {
+          "op": "features",
+          "text": "aa",
+          "info": {
+            "entries": 1,
+            "chars": 2
+          },
+          "features": {
+            "tf": [
+              [
+                "aa",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "aa",
+            "grams": [
+              "aa"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "bb",
+          "info": {
+            "entries": 2,
+            "chars": 4
+          },
+          "features": {
+            "tf": [
+              [
+                "bb",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "bb",
+            "grams": [
+              "bb"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "cc",
+          "info": {
+            "entries": 2,
+            "chars": 4
+          },
+          "features": {
+            "tf": [
+              [
+                "cc",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "cc",
+            "grams": [
+              "cc"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "aa",
+          "info": {
+            "entries": 2,
+            "chars": 4
+          },
+          "features": {
+            "tf": [
+              [
+                "aa",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "aa",
+            "grams": [
+              "aa"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "dd",
+          "info": {
+            "entries": 2,
+            "chars": 4
+          },
+          "features": {
+            "tf": [
+              [
+                "dd",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "dd",
+            "grams": [
+              "dd"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a doc larger than the cap is never cached",
+      "steps": [
+        {
+          "op": "cap",
+          "value": 2
+        },
+        {
+          "op": "features",
+          "text": "abc"
+        },
+        {
+          "op": "features",
+          "text": "abc"
+        }
+      ],
+      "expected": [
+        {
+          "op": "cap",
+          "value": 2,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        },
+        {
+          "op": "features",
+          "text": "abc",
+          "info": {
+            "entries": 0,
+            "chars": 0
+          },
+          "features": {
+            "tf": [
+              [
+                "abc",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "abc",
+            "grams": [
+              "ab",
+              "bc"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "abc",
+          "info": {
+            "entries": 0,
+            "chars": 0
+          },
+          "features": {
+            "tf": [
+              [
+                "abc",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "abc",
+            "grams": [
+              "ab",
+              "bc"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lowering the cap evicts the oldest entries",
+      "steps": [
+        {
+          "op": "cap",
+          "value": 100
+        },
+        {
+          "op": "features",
+          "text": "aaa"
+        },
+        {
+          "op": "features",
+          "text": "bbb"
+        },
+        {
+          "op": "cap",
+          "value": 3
+        },
+        {
+          "op": "cap",
+          "value": 1
+        }
+      ],
+      "expected": [
+        {
+          "op": "cap",
+          "value": 100,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        },
+        {
+          "op": "features",
+          "text": "aaa",
+          "info": {
+            "entries": 1,
+            "chars": 3
+          },
+          "features": {
+            "tf": [
+              [
+                "aaa",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "aaa",
+            "grams": [
+              "aa"
+            ]
+          }
+        },
+        {
+          "op": "features",
+          "text": "bbb",
+          "info": {
+            "entries": 2,
+            "chars": 6
+          },
+          "features": {
+            "tf": [
+              [
+                "bbb",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "bbb",
+            "grams": [
+              "bb"
+            ]
+          }
+        },
+        {
+          "op": "cap",
+          "value": 3,
+          "info": {
+            "entries": 1,
+            "chars": 3
+          }
+        },
+        {
+          "op": "cap",
+          "value": 1,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "empty docs are not cached",
+      "steps": [
+        {
+          "op": "cap",
+          "value": 100
+        },
+        {
+          "op": "features",
+          "text": ""
+        }
+      ],
+      "expected": [
+        {
+          "op": "cap",
+          "value": 100,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        },
+        {
+          "op": "features",
+          "text": "",
+          "info": {
+            "entries": 0,
+            "chars": 0
+          },
+          "features": {
+            "tf": [],
+            "len": 0,
+            "lower": "",
+            "grams": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "clear drops everything",
+      "steps": [
+        {
+          "op": "cap",
+          "value": 100
+        },
+        {
+          "op": "features",
+          "text": "keep"
+        },
+        {
+          "op": "clear"
+        }
+      ],
+      "expected": [
+        {
+          "op": "cap",
+          "value": 100,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        },
+        {
+          "op": "features",
+          "text": "keep",
+          "info": {
+            "entries": 1,
+            "chars": 4
+          },
+          "features": {
+            "tf": [
+              [
+                "keep",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "keep",
+            "grams": [
+              "ee",
+              "ep",
+              "ke"
+            ]
+          }
+        },
+        {
+          "op": "clear",
+          "value": null,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "cap is clamped to at least one char",
+      "steps": [
+        {
+          "op": "cap",
+          "value": 0
+        },
+        {
+          "op": "features",
+          "text": "xx"
+        }
+      ],
+      "expected": [
+        {
+          "op": "cap",
+          "value": 0,
+          "info": {
+            "entries": 0,
+            "chars": 0
+          }
+        },
+        {
+          "op": "features",
+          "text": "xx",
+          "info": {
+            "entries": 0,
+            "chars": 0
+          },
+          "features": {
+            "tf": [
+              [
+                "xx",
+                1
+              ]
+            ],
+            "len": 1,
+            "lower": "xx",
+            "grams": [
+              "xx"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

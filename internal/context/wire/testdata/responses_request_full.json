@@ -1,0 +1,55 @@
+{
+  "model": "gpt-6-luna",
+  "stream": true,
+  "max_output_tokens": 512,
+  "instructions": "Be brief.",
+  "temperature": 0.1,
+  "top_p": 0.9,
+  "previous_response_id": "resp_prev",
+  "store": true,
+  "truncation": "auto",
+  "metadata": {"session_id": "s-1"},
+  "parallel_tool_calls": true,
+  "reasoning": {"effort": "medium"},
+  "text": {"format": {"type": "text"}},
+  "input": [
+    {"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "dev note"}]},
+    {"role": "user", "content": "hi", "x_extra": 1},
+    {
+      "type": "message",
+      "role": "user",
+      "content": [
+        {"type": "input_text", "text": "look"},
+        {"type": "input_image", "image_url": "https://example.com/a.png", "detail": "high"}
+      ]
+    },
+    {
+      "type": "reasoning",
+      "id": "rs_1",
+      "summary": [{"type": "summary_text", "text": "thinking"}],
+      "encrypted_content": "enc"
+    },
+    {
+      "type": "function_call",
+      "id": "fc_1",
+      "call_id": "call_1",
+      "name": "lookup",
+      "arguments": "{\"q\":\"x\"}",
+      "status": "completed"
+    },
+    {"type": "function_call_output", "call_id": "call_1", "output": "result"},
+    {"type": "item_reference", "id": "msg_prev"},
+    {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "answer"}]}
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "name": "lookup",
+      "description": "Look up a value",
+      "parameters": {"type": "object", "properties": {"q": {"type": "string"}}},
+      "strict": true
+    }
+  ],
+  "tool_choice": "auto",
+  "x_vendor": {"a": 1}
+}

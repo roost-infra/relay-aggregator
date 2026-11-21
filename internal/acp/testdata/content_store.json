@@ -1,0 +1,563 @@
+{
+  "hashCases": [
+    {
+      "text": "",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "text": "abc",
+      "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "text": "a😀b",
+      "hash": "6fba5b2ea783ded096fc2444d540ffbdf49168df30993b155b7efb683313f110"
+    },
+    {
+      "text": "hello world",
+      "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+    }
+  ],
+  "storeSteps": [
+    {
+      "name": "first",
+      "before": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "spec": {
+        "ref": "m00042",
+        "rawId": "h_raw1",
+        "text": "hello world",
+        "kind": "shell output",
+        "toolName": "bash",
+        "tokens": 3,
+        "head": "hello world",
+        "command": "npm run build"
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          }
+        }
+      },
+      "same": false
+    },
+    {
+      "name": "dedup-other-ref",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          }
+        }
+      },
+      "spec": {
+        "ref": "m00043",
+        "rawId": "h_raw2",
+        "text": "hello world",
+        "kind": "file read",
+        "tokens": 3,
+        "head": "hello world"
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          },
+          "m00043": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw2",
+            "kind": "file read",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world"
+          }
+        }
+      },
+      "same": false
+    },
+    {
+      "name": "duplicate-ref",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          },
+          "m00043": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw2",
+            "kind": "file read",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world"
+          }
+        }
+      },
+      "spec": {
+        "ref": "m00042",
+        "rawId": "other",
+        "text": "MUTATED",
+        "kind": "k",
+        "tokens": 9,
+        "head": ""
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          },
+          "m00043": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw2",
+            "kind": "file read",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world"
+          }
+        }
+      },
+      "same": true
+    },
+    {
+      "name": "empty-ref",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          },
+          "m00043": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw2",
+            "kind": "file read",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world"
+          }
+        }
+      },
+      "spec": {
+        "ref": "",
+        "rawId": "x",
+        "text": "ignored",
+        "kind": "k",
+        "tokens": 1,
+        "head": ""
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          },
+          "m00043": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw2",
+            "kind": "file read",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world"
+          }
+        }
+      },
+      "same": true
+    },
+    {
+      "name": "emoji",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          },
+          "m00043": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw2",
+            "kind": "file read",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world"
+          }
+        }
+      },
+      "spec": {
+        "ref": "m00044",
+        "rawId": "h_raw3",
+        "text": "a😀b",
+        "kind": "tool result",
+        "tokens": 1,
+        "head": "a😀b"
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9": "hello world",
+          "6fba5b2ea783ded096fc2444d540ffbdf49168df30993b155b7efb683313f110": "a😀b"
+        },
+        "byRef": {
+          "m00042": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw1",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world",
+            "toolName": "bash",
+            "command": "npm run build"
+          },
+          "m00043": {
+            "hash": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            "rawId": "h_raw2",
+            "kind": "file read",
+            "tokens": 3,
+            "chars": 11,
+            "head": "hello world"
+          },
+          "m00044": {
+            "hash": "6fba5b2ea783ded096fc2444d540ffbdf49168df30993b155b7efb683313f110",
+            "rawId": "h_raw3",
+            "kind": "tool result",
+            "tokens": 1,
+            "chars": 4,
+            "head": "a😀b"
+          }
+        }
+      },
+      "same": false
+    }
+  ],
+  "finalStats": {
+    "entries": 3,
+    "uniqueContents": 2,
+    "totalChars": 15
+  },
+  "restampCases": [
+    {
+      "name": "aligned",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "byRaw": {
+        "rawA": "m00002"
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "same": true
+    },
+    {
+      "name": "rekey-and-dead",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original",
+          "07acd30435dc8e8a7ee330e087f1b846617a694037954aff820ddc8a062fc746": "BBB original",
+          "debb9efdb2436f99aa262609f2b5e1cf6557544f8ec1f91a1e8069245c9a196a": "DDD original"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          },
+          "m00003": {
+            "hash": "07acd30435dc8e8a7ee330e087f1b846617a694037954aff820ddc8a062fc746",
+            "rawId": "rawB",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "BBB"
+          },
+          "m00004": {
+            "hash": "debb9efdb2436f99aa262609f2b5e1cf6557544f8ec1f91a1e8069245c9a196a",
+            "rawId": "rawD",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "DDD"
+          }
+        }
+      },
+      "byRaw": {
+        "rawA": "m00003",
+        "rawB": "m00005"
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original",
+          "07acd30435dc8e8a7ee330e087f1b846617a694037954aff820ddc8a062fc746": "BBB original",
+          "debb9efdb2436f99aa262609f2b5e1cf6557544f8ec1f91a1e8069245c9a196a": "DDD original"
+        },
+        "byRef": {
+          "m00003": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          },
+          "m00005": {
+            "hash": "07acd30435dc8e8a7ee330e087f1b846617a694037954aff820ddc8a062fc746",
+            "rawId": "rawB",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "BBB"
+          },
+          "m00004": {
+            "hash": "debb9efdb2436f99aa262609f2b5e1cf6557544f8ec1f91a1e8069245c9a196a",
+            "rawId": "rawD",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "DDD"
+          }
+        }
+      },
+      "same": false
+    },
+    {
+      "name": "live-beats-frozen-alias",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "debb9efdb2436f99aa262609f2b5e1cf6557544f8ec1f91a1e8069245c9a196a": "DDD original",
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00004": {
+            "hash": "debb9efdb2436f99aa262609f2b5e1cf6557544f8ec1f91a1e8069245c9a196a",
+            "rawId": "rawD",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "DDD"
+          },
+          "m00009": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "byRaw": {
+        "rawA": "m00004"
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "debb9efdb2436f99aa262609f2b5e1cf6557544f8ec1f91a1e8069245c9a196a": "DDD original",
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00004": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "same": false
+    },
+    {
+      "name": "blocked",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "byRaw": {
+        "rawA": "BLOCKED"
+      },
+      "after": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "same": false
+    },
+    {
+      "name": "dead-unmapped",
+      "before": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "byRaw": {},
+      "after": {
+        "version": 1,
+        "byHash": {
+          "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f": "AAA original"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "77124f1196290f5bbfb5a84c4cff56afff8adf76a63f7d275167b9e20eeb228f",
+            "rawId": "rawA",
+            "kind": "shell output",
+            "tokens": 3,
+            "chars": 12,
+            "head": "AAA"
+          }
+        }
+      },
+      "same": false
+    }
+  ]
+}

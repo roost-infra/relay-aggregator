@@ -1,0 +1,50 @@
+{
+  "session_id": "golden-session",
+  "blocks": [
+    {
+      "block_id": "b1",
+      "run_id": "r1",
+      "tier": 1,
+      "topic": "storage decision",
+      "summary": "The team chose Postgres because the workload is transactional.",
+      "direct_message_ids": ["u1", "a1"],
+      "effective_message_ids": ["u1", "a1"],
+      "created_at": 1700000000,
+      "survived_count": 2,
+      "generation": "young",
+      "active": true
+    },
+    {
+      "block_id": "b2",
+      "run_id": "r2",
+      "tier": 2,
+      "topic": "distilled",
+      "summary": "Distilled outcome: Postgres selected.",
+      "effective_message_ids": ["u1", "a1"],
+      "direct_block_ids": ["b1"],
+      "created_at": 1700000100,
+      "generation": "young",
+      "active": false
+    }
+  ],
+  "refs": {
+    "by_raw": {"u1": "m00001", "a1": "m00002", "u2": "m00003"},
+    "by_ref": {"m00001": "u1", "m00002": "a1", "m00003": "u2"}
+  },
+  "nudge": {
+    "last_per_message_nudge_tokens": 50000,
+    "last_nudge_shown_tokens": 50000,
+    "baseline_tokens": 50000,
+    "last_compression_at": 1700000000,
+    "last_compression_tokens": 250,
+    "anchors": {"apply:m00001..m00002": "b1"}
+  },
+  "stats": {"tokens_compressed": 250, "compression_count": 1, "failed_compressions": 0},
+  "next_block_id": 3,
+  "next_run_id": 3,
+  "schema_version": 3,
+  "last_composition": {"system": 10, "tool": 0, "summary": 40, "code": 0, "text": 100},
+  "last_ranges": [
+    {"start_ref": "m00003", "end_ref": "m00003", "tokens": 20, "messages": 1, "tool_ratio": 0}
+  ]
+}

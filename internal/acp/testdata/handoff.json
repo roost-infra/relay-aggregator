@@ -1,0 +1,1803 @@
+{
+  "renderMessage": [
+    {
+      "name": "text",
+      "message": {
+        "id": "m1",
+        "role": "user",
+        "contentType": "text",
+        "text": "hello"
+      },
+      "expected": "hello\n"
+    },
+    {
+      "name": "empty text",
+      "message": {
+        "id": "m1",
+        "role": "user",
+        "contentType": "text",
+        "text": ""
+      },
+      "expected": "_(empty)_"
+    },
+    {
+      "name": "whitespace text",
+      "message": {
+        "id": "m1",
+        "role": "user",
+        "contentType": "text",
+        "text": "   "
+      },
+      "expected": "_(empty)_"
+    },
+    {
+      "name": "tool call",
+      "message": {
+        "id": "m1",
+        "role": "assistant",
+        "contentType": "tool-call",
+        "toolName": "read",
+        "toolCallId": "call1",
+        "text": "{\"path\":\"a.ts\"}"
+      },
+      "expected": "`read(call1)` args: {\"path\":\"a.ts\"}\n"
+    },
+    {
+      "name": "tool call without identity",
+      "message": {
+        "id": "m1",
+        "role": "assistant",
+        "contentType": "tool-call",
+        "text": "args"
+      },
+      "expected": "`?()` args: args\n"
+    },
+    {
+      "name": "tool result",
+      "message": {
+        "id": "m1",
+        "role": "tool",
+        "contentType": "tool-result",
+        "toolName": "read",
+        "toolCallId": "call1",
+        "text": "ok"
+      },
+      "expected": "`read(call1)` → ok\n"
+    },
+    {
+      "name": "reasoning",
+      "message": {
+        "id": "m1",
+        "role": "assistant",
+        "contentType": "reasoning",
+        "text": "thinking about it"
+      },
+      "expected": "_reasoning_: thinking about it\n"
+    },
+    {
+      "name": "multiline text is trimmed",
+      "message": {
+        "id": "m1",
+        "role": "user",
+        "contentType": "text",
+        "text": "\n  line one\nline two  \n"
+      },
+      "expected": "line one\nline two\n"
+    },
+    {
+      "name": "unknown content type renders empty",
+      "message": {
+        "id": "m1",
+        "role": "user",
+        "contentType": "image",
+        "text": "ignored"
+      },
+      "expected": "_(empty)_"
+    }
+  ],
+  "renderHandoff": [
+    {
+      "name": "default folded view",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": false,
+        "meta": {
+          "sessionId": "session-1"
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Conversation (folded view as the model saw it, 6 client messages)\n\n### system\n\n[Compressed conversation section] — intro\nfolded intro summary\n\n[Compressed conversation section]\nanother summary\n\n### user\n\nplease refactor the parser\n\n### assistant\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "title, label, bullets and context tokens",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": false,
+        "meta": {
+          "title": "Parser refactor",
+          "label": "refactor/parser",
+          "sessionId": "session-42",
+          "contextTokens": 12345,
+          "extraBullets": [
+            "- branch: main",
+            "- tags: refactor, parser"
+          ]
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: Parser refactor\n- label: refactor/parser\n- session id: session-42\n- branch: main\n- tags: refactor, parser\n- last context tokens: ~12345\n- compression blocks: 3 (active 2)\n\n## Conversation (folded view as the model saw it, 6 client messages)\n\n### system\n\n[Compressed conversation section] — intro\nfolded intro summary\n\n[Compressed conversation section]\nanother summary\n\n### user\n\nplease refactor the parser\n\n### assistant\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "zero context tokens is omitted",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": false,
+        "meta": {
+          "title": "T",
+          "sessionId": "s",
+          "contextTokens": 0
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: T\n- session id: s\n- compression blocks: 3 (active 2)\n\n## Conversation (folded view as the model saw it, 6 client messages)\n\n### system\n\n[Compressed conversation section] — intro\nfolded intro summary\n\n[Compressed conversation section]\nanother summary\n\n### user\n\nplease refactor the parser\n\n### assistant\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "empty title and label strings",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": false,
+        "meta": {
+          "title": "",
+          "label": "",
+          "sessionId": "s"
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: \n- session id: s\n- compression blocks: 3 (active 2)\n\n## Conversation (folded view as the model saw it, 6 client messages)\n\n### system\n\n[Compressed conversation section] — intro\nfolded intro summary\n\n[Compressed conversation section]\nanother summary\n\n### user\n\nplease refactor the parser\n\n### assistant\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "full conversation",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": true,
+        "meta": {
+          "sessionId": "session-1"
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Full conversation (6 messages)\n\n### user\n\nplease refactor the parser\n\n### assistant\n\non it\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "folded persisted snapshot",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": true,
+        "meta": {
+          "sessionId": "session-1"
+        },
+        "folded": true
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Conversation (persisted folded snapshot, 6 messages)\n\n### user\n\nplease refactor the parser\n\n### assistant\n\non it\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "folded snapshot without full",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": false,
+        "meta": {
+          "sessionId": "session-1"
+        },
+        "folded": true
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Conversation (persisted folded snapshot, 6 messages)\n\n### user\n\nplease refactor the parser\n\n### assistant\n\non it\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "folded full with blocksFull",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": true,
+        "meta": {
+          "sessionId": "session-1"
+        },
+        "folded": true,
+        "blocksFull": [
+          {
+            "blockId": "b1",
+            "topic": "intro",
+            "count": 2,
+            "fullText": "  original message one\noriginal message two  \n"
+          },
+          {
+            "blockId": "b2",
+            "count": 1,
+            "fullText": "single\n"
+          }
+        ]
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Conversation (persisted folded snapshot, 6 messages)\n\n### user\n\nplease refactor the parser\n\n### assistant\n\non it\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n\n## Block b1 — intro\n\n### Original messages (2)\n\noriginal message one\noriginal message two\n\n## Block b2\n\n### Original messages (1)\n\nsingle\n"
+    },
+    {
+      "name": "blocksFull ignored when not folded",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": true,
+        "meta": {
+          "sessionId": "session-1"
+        },
+        "blocksFull": [
+          {
+            "blockId": "b1",
+            "count": 1,
+            "fullText": "ignored"
+          }
+        ]
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Full conversation (6 messages)\n\n### user\n\nplease refactor the parser\n\n### assistant\n\non it\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    },
+    {
+      "name": "empty conversation",
+      "input": {
+        "coreMessages": [],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": false,
+        "meta": {
+          "sessionId": "session-1"
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Conversation (folded view as the model saw it, 0 client messages)\n\n### system\n\n[Compressed conversation section] — intro\nfolded intro summary\n\n[Compressed conversation section]\nanother summary\n\n"
+    },
+    {
+      "name": "empty conversation full",
+      "input": {
+        "coreMessages": [],
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "folded intro summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "topic": "intro"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "inactive summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": false
+            },
+            {
+              "blockId": "b3",
+              "runId": "r1",
+              "tier": 2,
+              "summary": "another summary",
+              "directMessageIds": [],
+              "effectiveMessageIds": [],
+              "directBlockIds": [
+                "b1"
+              ],
+              "compressedTokens": 100,
+              "createdAt": 0,
+              "survivedCount": 3,
+              "generation": "young",
+              "active": true
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "r1": "m00003",
+              "c1": "m00004",
+              "t1": "m00005",
+              "u2": "m00006"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "r1",
+              "m00004": "c1",
+              "m00005": "t1",
+              "m00006": "u2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": true,
+        "meta": {
+          "sessionId": "session-1"
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 3 (active 2)\n\n## Full conversation (0 messages)\n\nNo conversation messages to export.\n\n"
+    },
+    {
+      "name": "no blocks",
+      "input": {
+        "coreMessages": [
+          {
+            "id": "u1",
+            "role": "user",
+            "contentType": "text",
+            "text": "please refactor the parser"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "contentType": "text",
+            "text": "on it"
+          },
+          {
+            "id": "r1",
+            "role": "assistant",
+            "contentType": "reasoning",
+            "text": "need to inspect parser.ts first"
+          },
+          {
+            "id": "c1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "{\"path\":\"src/parser.ts\"}"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolName": "read",
+            "toolCallId": "call1",
+            "text": "export function parse() {}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "contentType": "text",
+            "text": "also add tests"
+          }
+        ],
+        "state": {
+          "blocks": [],
+          "messageRefs": {
+            "byRaw": {},
+            "byRef": {}
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "full": false,
+        "meta": {
+          "sessionId": "session-1"
+        }
+      },
+      "expected": "# billion-context session handoff\n\n- title: (untitled)\n- session id: session-1\n- compression blocks: 0 (active 0)\n\n## Conversation (folded view as the model saw it, 6 client messages)\n\n### user\n\nplease refactor the parser\n\n### assistant\n\non it\n\n_reasoning_: need to inspect parser.ts first\n\n`read(call1)` args: {\"path\":\"src/parser.ts\"}\n\n### tool\n\n`read(call1)` → export function parse() {}\n\n### user\n\nalso add tests\n\n"
+    }
+  ],
+  "matchSession": [
+    {
+      "name": "exact id wins",
+      "sessions": [
+        {
+          "id": "abc",
+          "label": "alpha"
+        },
+        {
+          "id": "abcd",
+          "label": "abc"
+        }
+      ],
+      "selector": "abc",
+      "expectedIds": [
+        "abc"
+      ]
+    },
+    {
+      "name": "label exact",
+      "sessions": [
+        {
+          "id": "s1",
+          "label": "feature/login"
+        },
+        {
+          "id": "s2",
+          "label": "feature/logo"
+        }
+      ],
+      "selector": "feature/login",
+      "expectedIds": [
+        "s1"
+      ]
+    },
+    {
+      "name": "id prefix",
+      "sessions": [
+        {
+          "id": "session-123",
+          "label": "x"
+        },
+        {
+          "id": "session-456",
+          "label": "y"
+        }
+      ],
+      "selector": "session-1",
+      "expectedIds": [
+        "session-123"
+      ]
+    },
+    {
+      "name": "label prefix",
+      "sessions": [
+        {
+          "id": "s1",
+          "label": "feature/login"
+        },
+        {
+          "id": "s2",
+          "label": "feature/logo"
+        }
+      ],
+      "selector": "feature/",
+      "expectedIds": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "name": "no match",
+      "sessions": [
+        {
+          "id": "a",
+          "label": "alpha"
+        }
+      ],
+      "selector": "zzz",
+      "expectedIds": []
+    },
+    {
+      "name": "missing labels are skipped",
+      "sessions": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b"
+        }
+      ],
+      "selector": "b",
+      "expectedIds": [
+        "b"
+      ]
+    },
+    {
+      "name": "empty selector matches prefixes of everything",
+      "sessions": [
+        {
+          "id": "a",
+          "label": "x"
+        }
+      ],
+      "selector": "",
+      "expectedIds": [
+        "a"
+      ]
+    }
+  ]
+}

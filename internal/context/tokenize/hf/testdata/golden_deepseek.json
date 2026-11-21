@@ -1,0 +1,74 @@
+[
+  {
+    "text": "",
+    "tokens": 0
+  },
+  {
+    "text": "hello world",
+    "tokens": 2
+  },
+  {
+    "text": "Hello, world! 123",
+    "tokens": 6
+  },
+  {
+    "text": "The quick brown fox jumps over the lazy dog.",
+    "tokens": 10
+  },
+  {
+    "text": "line1\nline2\n\nline4",
+    "tokens": 8
+  },
+  {
+    "text": "  leading and trailing  ",
+    "tokens": 5
+  },
+  {
+    "text": "你好世界",
+    "tokens": 2
+  },
+  {
+    "text": "你好，世界！今天天气很好。",
+    "tokens": 8
+  },
+  {
+    "text": "混合 mixed 中英文 text 2026 年",
+    "tokens": 11
+  },
+  {
+    "text": "def add(a, b):\n    return a + b  # comment\n",
+    "tokens": 15
+  },
+  {
+    "text": "func main() {\n\tfmt.Println(\"hello\")\n}\n",
+    "tokens": 10
+  },
+  {
+    "text": "{\"path\":\"a/b\",\"line\":42,\"ok\":true}",
+    "tokens": 14
+  },
+  {
+    "text": "😀👍🏽🚀🌟",
+    "tokens": 8
+  },
+  {
+    "text": "café naïve résumé",
+    "tokens": 6
+  },
+  {
+    "text": "é",
+    "tokens": 2
+  },
+  {
+    "text": "1234567890",
+    "tokens": 4
+  },
+  {
+    "text": "The quick brown fox 你好，世界！ 1234567890\n\nmixed text — emoji 😀 done.",
+    "tokens": 24
+  },
+  {
+    "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+    "tokens": 51
+  }
+]

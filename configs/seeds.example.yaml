@@ -1,0 +1,11 @@
+# relay-discover 的候选站列表示例。
+# 只放 base_url 和环境变量名；真实密钥绝不写进仓库，也没有解析器读取本文件之外的内容。
+# 主机以 .example.invalid 结尾，是占位符，不是真实服务。
+
+stations:
+  - id: relay-a
+    base_url: "https://relay-a.example.invalid/v1"
+    key_env: RELAY_A_KEY
+  - id: relay-b
+    base_url: "https://relay-b.example.invalid"
+    key_env: RELAY_B_KEY

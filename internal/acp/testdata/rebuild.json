@@ -1,0 +1,1956 @@
+{
+  "nowMillis": 1700000000000,
+  "countTokens": "ceil(length/4)",
+  "cases": [
+    {
+      "name": "replays two compress calls",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "question one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "question two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "{\"content\":[{\"startRef\":\"m00001\",\"endRef\":\"m00002\",\"summary\":\"first fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "compressed m00001–m00002"
+        },
+        {
+          "id": "u3",
+          "role": "user",
+          "contentType": "text",
+          "text": "next request"
+        },
+        {
+          "id": "a3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer three lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc2",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "{\"content\":[{\"startRef\":\"m00005\",\"endRef\":\"m00006\",\"summary\":\"second fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr2",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "compressed m00005–m00006"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "first fold summary with exact paths and decisions",
+              "directMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 282,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c1",
+              "startRef": "m00001",
+              "endRef": "m00002"
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "u2": "m00003",
+              "a2": "m00004",
+              "cc1": "m00005",
+              "tr1": "m00006",
+              "u3": "m00007",
+              "a3": "m00008",
+              "cc2": "m00009",
+              "tr2": "m00010"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "u2",
+              "m00004": "a2",
+              "m00005": "cc1",
+              "m00006": "tr1",
+              "m00007": "u3",
+              "m00008": "a3",
+              "m00009": "cc2",
+              "m00010": "tr2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {},
+            "absorbedDebt": 0,
+            "absorbCount": 0
+          },
+          "stats": {
+            "tokensCompressed": 282,
+            "compressionCount": 1,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "terminalStreak": 0,
+          "nextBlockId": 2,
+          "nextRunId": 3,
+          "pendingOrphanSweepMinRef": 1
+        },
+        "blocksRebuilt": 1
+      }
+    },
+    {
+      "name": "state with existing refs",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "question one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "question two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "{\"content\":[{\"startRef\":\"m00001\",\"endRef\":\"m00002\",\"summary\":\"first fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "compressed m00001–m00002"
+        },
+        {
+          "id": "u3",
+          "role": "user",
+          "contentType": "text",
+          "text": "next request"
+        },
+        {
+          "id": "a3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer three lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc2",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "{\"content\":[{\"startRef\":\"m00005\",\"endRef\":\"m00006\",\"summary\":\"second fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr2",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "compressed m00005–m00006"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002",
+            "u2": "m00003",
+            "a2": "m00004",
+            "cc1": "m00005",
+            "tr1": "m00006",
+            "u3": "m00007",
+            "a3": "m00008",
+            "cc2": "m00009",
+            "tr2": "m00010"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1",
+            "m00003": "u2",
+            "m00004": "a2",
+            "m00005": "cc1",
+            "m00006": "tr1",
+            "m00007": "u3",
+            "m00008": "a3",
+            "m00009": "cc2",
+            "m00010": "tr2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "first fold summary with exact paths and decisions",
+              "directMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 282,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c1",
+              "startRef": "m00001",
+              "endRef": "m00002"
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "u2": "m00003",
+              "a2": "m00004",
+              "cc1": "m00005",
+              "tr1": "m00006",
+              "u3": "m00007",
+              "a3": "m00008",
+              "cc2": "m00009",
+              "tr2": "m00010"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "u2",
+              "m00004": "a2",
+              "m00005": "cc1",
+              "m00006": "tr1",
+              "m00007": "u3",
+              "m00008": "a3",
+              "m00009": "cc2",
+              "m00010": "tr2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {},
+            "absorbedDebt": 0,
+            "absorbCount": 0
+          },
+          "stats": {
+            "tokensCompressed": 282,
+            "compressionCount": 1,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "terminalStreak": 0,
+          "nextBlockId": 2,
+          "nextRunId": 3,
+          "pendingOrphanSweepMinRef": 1
+        },
+        "blocksRebuilt": 1
+      }
+    },
+    {
+      "name": "stringified compress args",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "question one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "question two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "{\"content\":[{\"startRef\":\"m00001\",\"endRef\":\"m00002\",\"summary\":\"first fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "compressed m00001–m00002"
+        },
+        {
+          "id": "u3",
+          "role": "user",
+          "contentType": "text",
+          "text": "next request"
+        },
+        {
+          "id": "a3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer three lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc2",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "{\"content\":[{\"startRef\":\"m00005\",\"endRef\":\"m00006\",\"summary\":\"second fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr2",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "compressed m00005–m00006"
+        },
+        {
+          "id": "cc3",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c3",
+          "text": "[{\"startRef\":\"m00003\",\"endRef\":\"m00004\",\"summary\":\"stringified fold summary for the range\"}]"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "first fold summary with exact paths and decisions",
+              "directMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 282,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c1",
+              "startRef": "m00001",
+              "endRef": "m00002"
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "u2": "m00003",
+              "a2": "m00004",
+              "cc1": "m00005",
+              "tr1": "m00006",
+              "u3": "m00007",
+              "a3": "m00008",
+              "cc2": "m00009",
+              "tr2": "m00010",
+              "cc3": "m00011"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "u2",
+              "m00004": "a2",
+              "m00005": "cc1",
+              "m00006": "tr1",
+              "m00007": "u3",
+              "m00008": "a3",
+              "m00009": "cc2",
+              "m00010": "tr2",
+              "m00011": "cc3"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {},
+            "absorbedDebt": 0,
+            "absorbCount": 0
+          },
+          "stats": {
+            "tokensCompressed": 282,
+            "compressionCount": 1,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "terminalStreak": 0,
+          "nextBlockId": 2,
+          "nextRunId": 3,
+          "pendingOrphanSweepMinRef": 1
+        },
+        "blocksRebuilt": 1
+      }
+    },
+    {
+      "name": "invalid args are skipped",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "question one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "question two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "{\"content\":[{\"startRef\":\"m00001\",\"endRef\":\"m00002\",\"summary\":\"first fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "compressed m00001–m00002"
+        },
+        {
+          "id": "u3",
+          "role": "user",
+          "contentType": "text",
+          "text": "next request"
+        },
+        {
+          "id": "a3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer three lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc2",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "{\"content\":[{\"startRef\":\"m00005\",\"endRef\":\"m00006\",\"summary\":\"second fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr2",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "compressed m00005–m00006"
+        },
+        {
+          "id": "cc4",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c4",
+          "text": "{\"content\": [{\"startRef\": \"m00003\", \"endRef\": \"m00004\", \"summary\": \"truncated"
+        },
+        {
+          "id": "cc5",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c5",
+          "text": "garbage arguments"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "first fold summary with exact paths and decisions",
+              "directMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 282,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c1",
+              "startRef": "m00001",
+              "endRef": "m00002"
+            },
+            {
+              "blockId": "b2",
+              "runId": "r2",
+              "tier": 1,
+              "summary": "second fold summary with exact paths and decisions",
+              "directMessageIds": [
+                "cc1",
+                "tr1"
+              ],
+              "effectiveMessageIds": [
+                "cc1",
+                "tr1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 35,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c2",
+              "startRef": "m00005",
+              "endRef": "m00006"
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "u2": "m00003",
+              "a2": "m00004",
+              "cc1": "m00005",
+              "tr1": "m00006",
+              "u3": "m00007",
+              "a3": "m00008",
+              "cc2": "m00009",
+              "tr2": "m00010",
+              "cc4": "m00011",
+              "cc5": "m00012"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "u2",
+              "m00004": "a2",
+              "m00005": "cc1",
+              "m00006": "tr1",
+              "m00007": "u3",
+              "m00008": "a3",
+              "m00009": "cc2",
+              "m00010": "tr2",
+              "m00011": "cc4",
+              "m00012": "cc5"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {},
+            "absorbedDebt": 0,
+            "absorbCount": 0
+          },
+          "stats": {
+            "tokensCompressed": 317,
+            "compressionCount": 2,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "terminalStreak": 0,
+          "nextBlockId": 3,
+          "nextRunId": 3,
+          "pendingOrphanSweepMinRef": 1
+        },
+        "blocksRebuilt": 2
+      }
+    },
+    {
+      "name": "non-compress tool calls are ignored",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "question one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "question two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "{\"content\":[{\"startRef\":\"m00001\",\"endRef\":\"m00002\",\"summary\":\"first fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "compressed m00001–m00002"
+        },
+        {
+          "id": "u3",
+          "role": "user",
+          "contentType": "text",
+          "text": "next request"
+        },
+        {
+          "id": "a3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer three lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc2",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "{\"content\":[{\"startRef\":\"m00005\",\"endRef\":\"m00006\",\"summary\":\"second fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr2",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "compressed m00005–m00006"
+        },
+        {
+          "id": "tc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "read",
+          "toolCallId": "call-x",
+          "text": "{\"content\":[{\"startRef\":\"m00001\",\"endRef\":\"m00002\",\"summary\":\"not a compress call\"}]}"
+        },
+        {
+          "id": "tr3",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "read",
+          "toolCallId": "call-x",
+          "text": "x"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "first fold summary with exact paths and decisions",
+              "directMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 282,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c1",
+              "startRef": "m00001",
+              "endRef": "m00002"
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "u2": "m00003",
+              "a2": "m00004",
+              "cc1": "m00005",
+              "tr1": "m00006",
+              "u3": "m00007",
+              "a3": "m00008",
+              "cc2": "m00009",
+              "tr2": "m00010",
+              "tc1": "m00011",
+              "tr3": "m00012"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "u2",
+              "m00004": "a2",
+              "m00005": "cc1",
+              "m00006": "tr1",
+              "m00007": "u3",
+              "m00008": "a3",
+              "m00009": "cc2",
+              "m00010": "tr2",
+              "m00011": "tc1",
+              "m00012": "tr3"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {},
+            "absorbedDebt": 0,
+            "absorbCount": 0
+          },
+          "stats": {
+            "tokensCompressed": 282,
+            "compressionCount": 1,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "terminalStreak": 0,
+          "nextBlockId": 2,
+          "nextRunId": 3,
+          "pendingOrphanSweepMinRef": 1
+        },
+        "blocksRebuilt": 1
+      }
+    },
+    {
+      "name": "retrieved messages are skipped by refs",
+      "messages": [
+        {
+          "id": "acp_retrieved_m00001",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "retrieved lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lor"
+        },
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "question one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer one lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "question two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer two lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "{\"content\":[{\"startRef\":\"m00001\",\"endRef\":\"m00002\",\"summary\":\"first fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "compressed m00001–m00002"
+        },
+        {
+          "id": "u3",
+          "role": "user",
+          "contentType": "text",
+          "text": "next request"
+        },
+        {
+          "id": "a3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "answer three lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ame"
+        },
+        {
+          "id": "cc2",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "{\"content\":[{\"startRef\":\"m00005\",\"endRef\":\"m00006\",\"summary\":\"second fold summary with exact paths and decisions\"}]}"
+        },
+        {
+          "id": "tr2",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolName": "compress",
+          "toolCallId": "call-c2",
+          "text": "compressed m00005–m00006"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "first fold summary with exact paths and decisions",
+              "directMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "effectiveMessageIds": [
+                "u1",
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 282,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c1",
+              "startRef": "m00001",
+              "endRef": "m00002"
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "u2": "m00003",
+              "a2": "m00004",
+              "cc1": "m00005",
+              "tr1": "m00006",
+              "u3": "m00007",
+              "a3": "m00008",
+              "cc2": "m00009",
+              "tr2": "m00010"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "u2",
+              "m00004": "a2",
+              "m00005": "cc1",
+              "m00006": "tr1",
+              "m00007": "u3",
+              "m00008": "a3",
+              "m00009": "cc2",
+              "m00010": "tr2"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {},
+            "absorbedDebt": 0,
+            "absorbCount": 0
+          },
+          "stats": {
+            "tokensCompressed": 282,
+            "compressionCount": 1,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "terminalStreak": 0,
+          "nextBlockId": 2,
+          "nextRunId": 3,
+          "pendingOrphanSweepMinRef": 1
+        },
+        "blocksRebuilt": 1
+      }
+    },
+    {
+      "name": "no compress calls",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "hi"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "hello"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "blocksRebuilt": 0
+      }
+    },
+    {
+      "name": "empty messages",
+      "messages": [],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [],
+          "messageRefs": {
+            "byRaw": {},
+            "byRef": {}
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {}
+          },
+          "stats": {
+            "tokensCompressed": 0,
+            "compressionCount": 0,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "nextBlockId": 1,
+          "nextRunId": 1
+        },
+        "blocksRebuilt": 0
+      }
+    },
+    {
+      "name": "state already has refs",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "q lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lor"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "a lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+        },
+        {
+          "id": "cc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "toolCallId": "call-c1",
+          "text": "{\"content\":[{\"startRef\":\"m00002\",\"endRef\":\"m00003\",\"summary\":\"summary for the second range with details\"}]}"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002",
+            "cc1": "m00003"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1",
+            "m00003": "cc1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 0,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 0
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 0,
+        "preserveRecentTokens": 0,
+        "modelContextLimit": 200000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "expected": {
+        "state": {
+          "blocks": [
+            {
+              "blockId": "b1",
+              "runId": "r1",
+              "tier": 1,
+              "summary": "summary for the second range with details",
+              "directMessageIds": [
+                "a1"
+              ],
+              "effectiveMessageIds": [
+                "a1"
+              ],
+              "directBlockIds": [],
+              "compressedTokens": 101,
+              "createdAt": 1700000000000,
+              "survivedCount": 0,
+              "generation": "young",
+              "active": true,
+              "compressCallId": "call-c1",
+              "startRef": "m00002",
+              "endRef": "m00003"
+            }
+          ],
+          "messageRefs": {
+            "byRaw": {
+              "u1": "m00001",
+              "a1": "m00002",
+              "cc1": "m00003"
+            },
+            "byRef": {
+              "m00001": "u1",
+              "m00002": "a1",
+              "m00003": "cc1"
+            }
+          },
+          "tokenSnapshot": {},
+          "nudge": {
+            "lastPerMessageNudgeTokens": 0,
+            "lastNudgeShownTokens": 0,
+            "baselineTokens": 0,
+            "anchors": {},
+            "lastShownByTier": {},
+            "absorbedDebt": 0,
+            "absorbCount": 0
+          },
+          "stats": {
+            "tokensCompressed": 101,
+            "compressionCount": 1,
+            "absorbedTokens": 0,
+            "storedCount": 0,
+            "retrievalCount": 0
+          },
+          "absorbed": [],
+          "rules": [],
+          "nextRuleId": 1,
+          "terminalStreak": 0,
+          "nextBlockId": 2,
+          "nextRunId": 2,
+          "pendingOrphanSweepMinRef": 2
+        },
+        "blocksRebuilt": 1
+      }
+    }
+  ]
+}

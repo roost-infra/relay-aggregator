@@ -1,0 +1,17 @@
+# relay-discover 生成配置时使用的价格表（虚构占位数字，不是任何在售模型报价）。
+# 价格永远由运营方提供，relay-discover 不会把站点返回的 ratio 直接当钱用。
+# 单位：minor units / 百万 token。
+
+defaults:
+  placeholder-chat:
+    input_minor_per_million: 150000
+    output_minor_per_million: 600000
+    cache_read_minor_per_million: 15000
+    cache_write_minor_per_million: 30000
+
+stations:
+  # 按站点覆盖，优先于 defaults。
+  relay-a:
+    placeholder-chat:
+      input_minor_per_million: 120000
+      output_minor_per_million: 500000

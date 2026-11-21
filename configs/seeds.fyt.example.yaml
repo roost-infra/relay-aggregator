@@ -1,0 +1,6 @@
+# FYT 的 relay-discover 种子文件。
+# API Key 只从环境变量读取（例如放入 .secrets/fyt.env 后 source）。
+stations:
+  - id: fyt
+    base_url: "https://api.fytapi.com/v1"
+    key_env: FYT_API_KEY

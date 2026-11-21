@@ -1,0 +1,22 @@
+# 本地真实配置与密钥。可提交的只有 configs/aggregator.example.yaml。
+.env
+.env.*
+*.pem
+*.key
+secrets/
+.secrets/
+configs/aggregator.yaml
+configs/*.local.yaml
+
+# 在仓库根目录执行 go build -o relay-aggregator 时产生的二进制。
+# 不要写成不带前导斜杠的 relay-aggregator，否则会忽略 cmd/relay-aggregator/ 目录。
+/relay-aggregator
+/bin/
+*.exe
+*.test
+vendor/
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
