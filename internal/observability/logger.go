@@ -307,6 +307,10 @@ func addLogFields(record map[string]any, f Fields) {
 	if f.ACPNudge {
 		record["acp_nudge"] = true
 	}
+	addString(record, "acp_nudge_reason", f.ACPNudgeReason)
+	if f.ACPNudgeChars != 0 {
+		record["acp_nudge_chars"] = f.ACPNudgeChars
+	}
 	addString(record, "acp_body_hash", f.ACPBodyHash)
 	if f.ACPDiffBytes != 0 {
 		record["acp_diff_bytes"] = f.ACPDiffBytes

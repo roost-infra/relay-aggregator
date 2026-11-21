@@ -228,6 +228,42 @@ func (h *Handler) prepareACPTurn(
 			turn.body = transformed
 		}
 	}
+	// Ordering is deliberate: transform, then nudge injection, then compression
+	// tool definitions. The nudge names the kernel's refs and asks for a
+	// `compress` call, so the tool surface must be computed from the final
+	// body, and the injected note must be present when the model reads it.
+	// Shadow turns never inject: they only report the would-be nudge.
+	if !turn.shadow && turn.metadata.NudgeText != "" {
+		injected, ok, injectErr := injectACPNudge(turn.protocol, turn.body, turn.metadata.NudgeText)
+		switch {
+		case injectErr != nil:
+			// Fail open: keep the transformed body and still advertise the
+			// tools below, so the model can call compress if it chooses.
+			h.log(observability.LevelWarn, "acp nudge injection failed", observability.Fields{
+				RequestID: requestID, Model: req.model, Status: "fail_open",
+				ErrorCode: "acp_nudge_inject_failed", ACPProtocol: string(relayProtocol),
+				ACPNudgeReason: turn.metadata.NudgeReason,
+				ACPNudgeChars:  int64(len(turn.metadata.NudgeText)),
+			})
+		case ok && len(injected) > 0:
+			turn.body = injected
+			h.log(observability.LevelInfo, "acp_nudge_injected", observability.Fields{
+				RequestID: requestID, Model: req.model, Status: "injected",
+				ACPProtocol:    string(relayProtocol),
+				ACPNudgeReason: turn.metadata.NudgeReason,
+				ACPNudgeChars:  int64(len(turn.metadata.NudgeText)),
+			})
+		default:
+			// No supported latest user message: the note has nowhere safe to
+			// land. Keep the body and let the tools go out unchanged.
+			h.log(observability.LevelWarn, "acp nudge not injectable", observability.Fields{
+				RequestID: requestID, Model: req.model, Status: "fail_open",
+				ErrorCode: "acp_nudge_no_user_message", ACPProtocol: string(relayProtocol),
+				ACPNudgeReason: turn.metadata.NudgeReason,
+				ACPNudgeChars:  int64(len(turn.metadata.NudgeText)),
+			})
+		}
+	}
 	if !turn.shadow {
 		injected, names, injectErr := tools.InjectTools(turn.body, engineProtocol(protocol), wire.CompressionToolDefs())
 		if injectErr != nil {
@@ -242,6 +278,39 @@ func (h *Handler) prepareACPTurn(
 	}
 	h.logACPTurn(turn)
 	return turn, true
+}
+
+// injectACPNudge prepends the rendered nudge to the latest user message using
+// the same prefix-preserving helpers as causal-memory injection. Only the last
+// user message is rewritten: system/tools and every earlier message stay
+// byte-identical, so the provider cache prefix is preserved. ok=false means the
+// body has no supported latest user message and the caller must forward it
+// unchanged.
+func injectACPNudge(protocol acp.RelayProtocol, body []byte, note string) ([]byte, bool, error) {
+	if note == "" || len(body) == 0 {
+		return body, false, nil
+	}
+	var (
+		injected []byte
+		ok       bool
+		err      error
+	)
+	switch protocol {
+	case acp.RelayProtocolResponses:
+		injected, ok, err = injectResponsesNoteNoEscape(body, note)
+	case acp.RelayProtocolAnthropic, acp.RelayProtocolOpenAI:
+		injected, ok, err = injectMessagesNoteNoEscape(body, note, "text")
+	case acp.RelayProtocolGoogle:
+		// Google's conversation container is "contents", not "messages"; the
+		// gateway never routes a google body today, but the adapter supports
+		// it, so an unsupported shape degrades to a fail-open no-op instead of
+		// a panic.
+		return body, false, nil
+	}
+	if err != nil || !ok || len(injected) == 0 {
+		return body, ok, err
+	}
+	return injected, true, nil
 }
 
 // logACPTurn emits the content-free per-turn record. Shadow turns log the

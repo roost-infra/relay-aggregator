@@ -678,3 +678,109 @@ func TestTransformRelayBodyEmptyConversation(t *testing.T) {
 		t.Fatalf("metadata = %+v", result.Metadata)
 	}
 }
+
+// relayNudgeOptions lowers the nudge growth thresholds and the minimum
+// compressible range so a ~600-token conversation sits in the 45%-75% band
+// that triggers the gentle first-sight nudge without emergency truncation.
+func relayNudgeOptions() acp.RelayAdapterOptions {
+	growth := 100.0
+	minGrowthFloor := 20.0
+	minGrowthRatio := 0.1
+	minRange := 100
+	preserveMessages := 1
+	preserveTokens := 0
+	limit := 1000
+	options := fixedOptions()
+	options.Config = acp.DefaultConfig(limit, acp.ConfigOverrides{
+		Nudge: &acp.NudgeConfigOverrides{
+			GrowthFloor:    &growth,
+			GrowthCap:      &growth,
+			MinGrowthFloor: &minGrowthFloor,
+			MinGrowthRatio: &minGrowthRatio,
+		},
+		Compress:               &acp.CompressValidationConfigOverrides{MinCompressRange: &minRange},
+		PreserveRecentMessages: &preserveMessages,
+		PreserveRecentTokens:   &preserveTokens,
+	})
+	return options
+}
+
+func relayNudgeBody(protocol acp.RelayProtocol, big string) string {
+	messages := []map[string]any{
+		{"role": "user", "content": big},
+		{"role": "assistant", "content": "ack"},
+		{"role": "user", "content": "latest question"},
+	}
+	payload := map[string]any{"model": "nudge-model"}
+	switch protocol {
+	case acp.RelayProtocolAnthropic, acp.RelayProtocolOpenAI:
+		payload["messages"] = messages
+	case acp.RelayProtocolResponses:
+		payload["input"] = []any{
+			map[string]any{"type": "message", "role": "user", "content": []any{map[string]any{"type": "input_text", "text": big}}},
+			map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": "ack"}}},
+			map[string]any{"type": "message", "role": "user", "content": []any{map[string]any{"type": "input_text", "text": "latest question"}}},
+		}
+	case acp.RelayProtocolGoogle:
+		payload["contents"] = []any{
+			map[string]any{"role": "user", "parts": []any{map[string]any{"text": big}}},
+			map[string]any{"role": "model", "parts": []any{map[string]any{"text": "ack"}}},
+			map[string]any{"role": "user", "parts": []any{map[string]any{"text": "latest question"}}},
+		}
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		panic(err)
+	}
+	return string(encoded)
+}
+
+// TestTransformRelayBodyExposesRenderedNudgeText pins the active-mode seam: the
+// adapter renders the kernel's nudge decision for every supported protocol but
+// never injects it itself (the host owns the latest-user injection). The
+// anthropic lane note proves the protocol mapping reaches RenderNudgeText.
+func TestTransformRelayBodyExposesRenderedNudgeText(t *testing.T) {
+	big := strings.Repeat("context detail ", 160) // ~600 tokens
+	options := relayNudgeOptions()
+	protocols := []acp.RelayProtocol{
+		acp.RelayProtocolAnthropic,
+		acp.RelayProtocolOpenAI,
+		acp.RelayProtocolResponses,
+		acp.RelayProtocolGoogle,
+	}
+	for _, protocol := range protocols {
+		protocol := protocol
+		t.Run(string(protocol), func(t *testing.T) {
+			body := mustParseBody(t, relayNudgeBody(protocol, big))
+			before := acp.StringifyWireJSON(body)
+			result, err := acp.TransformRelayBody(context.Background(), protocol, body, nil, options)
+			if err != nil {
+				t.Fatalf("TransformRelayBody: %v", err)
+			}
+			if !result.Metadata.Nudge {
+				t.Fatalf("nudge decision did not ShouldInject: reason %q", result.Metadata.NudgeReason)
+			}
+			if result.Metadata.NudgeText == "" {
+				t.Fatal("ShouldInject returned an empty NudgeText")
+			}
+			if result.Metadata.NudgeVoice == "" {
+				t.Fatal("ShouldInject returned an empty NudgeVoice")
+			}
+			if got := acp.StringifyWireJSON(body); got != before {
+				t.Fatal("the adapter mutated the caller's body")
+			}
+			// The adapter must expose the text, not fold it into the body.
+			if strings.Contains(result.BodyJSON(), "efficiency nudge") {
+				t.Fatal("adapter injected the nudge into the body; injection belongs to the host")
+			}
+			anthropicLane := "Never emit `<analysis>` or `<summary>` tags"
+			if protocol == acp.RelayProtocolAnthropic {
+				if !strings.Contains(result.Metadata.NudgeText, anthropicLane) {
+					t.Fatalf("anthropic nudge is missing the lane note: %.200s", result.Metadata.NudgeText)
+				}
+			} else if strings.Contains(result.Metadata.NudgeText, anthropicLane) {
+				t.Fatalf("%s nudge leaked the anthropic lane note", protocol)
+			}
+		})
+	}
+}

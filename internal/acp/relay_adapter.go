@@ -154,10 +154,20 @@ type RelayMetadata struct {
 	// Applied reports that the rebuilt wire body differs from the request
 	// body. It includes tag rendering, so it is not a claim that a block was
 	// folded; use BlocksCreated or Preflight for that.
-	Applied        bool                    `json:"applied"`
-	SkippedReason  string                  `json:"skippedReason,omitempty"`
-	Nudge          bool                    `json:"nudge"`
-	NudgeReason    string                  `json:"nudgeReason,omitempty"`
+	Applied       bool   `json:"applied"`
+	SkippedReason string `json:"skippedReason,omitempty"`
+	Nudge         bool   `json:"nudge"`
+	NudgeReason   string `json:"nudgeReason,omitempty"`
+	// NudgeText is the fully rendered model-facing nudge for this turn, empty
+	// unless ShouldInject. The adapter exposes it but never injects it: shadow
+	// callers must be able to log the would-be nudge without sending it, and
+	// the host owns the latest-user injection seam. Rendering goes through
+	// RenderNudgeText so the wire text cannot drift from the kernel's own
+	// renderer.
+	NudgeText string `json:"nudgeText,omitempty"`
+	// NudgeVoice is RenderNudgeText's gentle/emergency classification. It is
+	// content-free and only set when NudgeText is.
+	NudgeVoice     string                  `json:"nudgeVoice,omitempty"`
 	TokensBefore   int                     `json:"tokensBefore"`
 	TokensAfter    int                     `json:"tokensAfter"`
 	TokensSaved    int                     `json:"tokensSaved"`
@@ -283,6 +293,16 @@ func TransformRelayBody(ctx context.Context, protocol RelayProtocol, body any, s
 	if turn.Nudge != nil {
 		metadata.Nudge = turn.Nudge.ShouldInject
 		metadata.NudgeReason = turn.Nudge.Reason
+		if turn.Nudge.ShouldInject {
+			// Render through the kernel renderer (with this turn's protocol
+			// mapping) instead of duplicating any nudge text logic here. The
+			// adapter does not know whether the host is shadowing, so it
+			// exposes the text unconditionally and leaves injection to the
+			// caller.
+			rendered := RenderNudgeText(turn.Nudge, nil, NudgePromptSections{}, relayNudgeProtocol(protocol))
+			metadata.NudgeText = rendered.Text
+			metadata.NudgeVoice = string(rendered.Voice)
+		}
 	}
 	metadata.TokensAfter = relayEstimateTokens(turn.Messages, options.CountTokens)
 	if metadata.TokensBefore > metadata.TokensAfter {
@@ -451,6 +471,23 @@ func relayMaybePreflight(ctx context.Context, protocol RelayProtocol, options Re
 		next = deps.Session.State
 	}
 	return next, metadata
+}
+
+// relayNudgeProtocol maps the relay dialect onto the nudge renderer's union.
+// NudgeProtocolAnthropic also selects the lane note that keeps the summary in
+// the compress tool's content argument.
+func relayNudgeProtocol(protocol RelayProtocol) NudgeProtocol {
+	switch protocol {
+	case RelayProtocolAnthropic:
+		return NudgeProtocolAnthropic
+	case RelayProtocolOpenAI:
+		return NudgeProtocolOpenAI
+	case RelayProtocolResponses:
+		return NudgeProtocolResponses
+	case RelayProtocolGoogle:
+		return NudgeProtocolGoogle
+	}
+	return ""
 }
 
 // relayPreflightProtocol maps the relay dialect onto preflight's union.

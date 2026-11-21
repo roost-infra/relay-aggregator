@@ -547,7 +547,31 @@ func injectMemoryNote(protocol upstream.Protocol, body []byte, note string) ([]b
 	return injectMessagesNote(body, note, "text")
 }
 
+// jsonEncode is the encoding seam for the latest-user injection helpers. The
+// causal-memory path keeps encoding/json's historical HTML escaping; the ACP
+// nudge path uses jsonEncodeNoEscape so rendered <acp> tags stay literal in the
+// wire JSON and the kernel's own tag stripper can see them.
+type jsonEncode func(any) ([]byte, error)
+
+func jsonEncodeNoEscape(v any) ([]byte, error) {
+	var buffer bytes.Buffer
+	encoder := json.NewEncoder(&buffer)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(buffer.Bytes(), []byte("\n")), nil
+}
+
 func injectMessagesNote(body []byte, note, partType string) ([]byte, bool, error) {
+	return injectMessagesNoteWith(json.Marshal, body, note, partType)
+}
+
+func injectMessagesNoteNoEscape(body []byte, note, partType string) ([]byte, bool, error) {
+	return injectMessagesNoteWith(jsonEncodeNoEscape, body, note, partType)
+}
+
+func injectMessagesNoteWith(encode jsonEncode, body []byte, note, partType string) ([]byte, bool, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(body, &fields); err != nil {
 		return nil, false, err
@@ -573,22 +597,22 @@ func injectMessagesNote(body []byte, note, partType string) ([]byte, bool, error
 	if !strings.EqualFold(rawString(message["role"]), "user") {
 		return nil, false, nil
 	}
-	updated, ok := prependContent(message["content"], note, partType)
+	updated, ok := prependContentWith(encode, message["content"], note, partType)
 	if !ok {
 		return nil, false, nil
 	}
 	message["content"] = updated
-	encoded, err := json.Marshal(message)
+	encoded, err := encode(message)
 	if err != nil {
 		return nil, false, err
 	}
 	messages[last] = encoded
-	encodedMessages, err := json.Marshal(messages)
+	encodedMessages, err := encode(messages)
 	if err != nil {
 		return nil, false, err
 	}
 	fields["messages"] = encodedMessages
-	encodedBody, err := json.Marshal(fields)
+	encodedBody, err := encode(fields)
 	if err != nil {
 		return nil, false, err
 	}
@@ -596,6 +620,14 @@ func injectMessagesNote(body []byte, note, partType string) ([]byte, bool, error
 }
 
 func injectResponsesNote(body []byte, note string) ([]byte, bool, error) {
+	return injectResponsesNoteWith(json.Marshal, body, note)
+}
+
+func injectResponsesNoteNoEscape(body []byte, note string) ([]byte, bool, error) {
+	return injectResponsesNoteWith(jsonEncodeNoEscape, body, note)
+}
+
+func injectResponsesNoteWith(encode jsonEncode, body []byte, note string) ([]byte, bool, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(body, &fields); err != nil {
 		return nil, false, err
@@ -613,12 +645,12 @@ func injectResponsesNote(body []byte, note string) ([]byte, bool, error) {
 		if err := json.Unmarshal(trimmed, &text); err != nil {
 			return nil, false, err
 		}
-		encoded, err := json.Marshal(note + "\n\n" + text)
+		encoded, err := encode(note + "\n\n" + text)
 		if err != nil {
 			return nil, false, err
 		}
 		fields["input"] = encoded
-		encodedBody, err := json.Marshal(fields)
+		encodedBody, err := encode(fields)
 		if err != nil {
 			return nil, false, err
 		}
@@ -643,22 +675,22 @@ func injectResponsesNote(body []byte, note string) ([]byte, bool, error) {
 	if !strings.EqualFold(rawString(item["role"]), "user") {
 		return nil, false, nil
 	}
-	updated, ok := prependContent(item["content"], note, "input_text")
+	updated, ok := prependContentWith(encode, item["content"], note, "input_text")
 	if !ok {
 		return nil, false, nil
 	}
 	item["content"] = updated
-	encodedItem, err := json.Marshal(item)
+	encodedItem, err := encode(item)
 	if err != nil {
 		return nil, false, err
 	}
 	items[last] = encodedItem
-	encodedItems, err := json.Marshal(items)
+	encodedItems, err := encode(items)
 	if err != nil {
 		return nil, false, err
 	}
 	fields["input"] = encodedItems
-	encodedBody, err := json.Marshal(fields)
+	encodedBody, err := encode(fields)
 	if err != nil {
 		return nil, false, err
 	}
@@ -668,6 +700,10 @@ func injectResponsesNote(body []byte, note string) ([]byte, bool, error) {
 // prependContent prepends one text part to a string or block-array content.
 // Unsupported shapes are left untouched (ok=false), never guessed at.
 func prependContent(raw json.RawMessage, note, partType string) (json.RawMessage, bool) {
+	return prependContentWith(json.Marshal, raw, note, partType)
+}
+
+func prependContentWith(encode jsonEncode, raw json.RawMessage, note, partType string) (json.RawMessage, bool) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil, false
@@ -682,7 +718,7 @@ func prependContent(raw json.RawMessage, note, partType string) (json.RawMessage
 		if strings.TrimSpace(text) != "" {
 			combined = note + "\n\n" + text
 		}
-		encoded, err := json.Marshal(combined)
+		encoded, err := encode(combined)
 		if err != nil {
 			return nil, false
 		}
@@ -692,12 +728,12 @@ func prependContent(raw json.RawMessage, note, partType string) (json.RawMessage
 		if err := json.Unmarshal(trimmed, &parts); err != nil {
 			return nil, false
 		}
-		part, err := json.Marshal(map[string]string{"type": partType, "text": note})
+		part, err := encode(map[string]string{"type": partType, "text": note})
 		if err != nil {
 			return nil, false
 		}
 		parts = append([]json.RawMessage{part}, parts...)
-		encoded, err := json.Marshal(parts)
+		encoded, err := encode(parts)
 		if err != nil {
 			return nil, false
 		}

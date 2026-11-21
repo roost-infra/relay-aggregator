@@ -22,6 +22,7 @@ import (
 	"github.com/JingxuanC/relay-aggregator/internal/clock"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
 	"github.com/JingxuanC/relay-aggregator/internal/context/engine"
+	"github.com/JingxuanC/relay-aggregator/internal/context/session"
 	contextstore "github.com/JingxuanC/relay-aggregator/internal/context/store"
 	"github.com/JingxuanC/relay-aggregator/internal/gateway"
 	"github.com/JingxuanC/relay-aggregator/internal/memory"
@@ -53,6 +54,10 @@ type harnessOptions struct {
 	// contextConfig, when non-nil, installs a context-compression engine on the
 	// handler. Nil keeps the gateway's original path.
 	contextConfig *engine.ContextCompressionConfig
+	// contextStore, when non-nil, replaces the context-compression engine's
+	// session store. Tests use it to observe whether the legacy engine was
+	// called at all. Nil keeps the in-memory default.
+	contextStore session.Store
 	// upstreamHandler, when non-nil, replaces every mock upstream handler. It
 	// lets a test inspect and answer the exact upstream requests the relay
 	// makes (for example the preflight summary call) while keeping the rest of
@@ -227,9 +232,13 @@ func newHarness(t *testing.T, opts harnessOptions) *harness {
 	h.service = service
 	h.recorder = &recordingBilling{Service: service}
 	if opts.contextConfig != nil {
+		contextStore := session.Store(contextstore.NewMemory())
+		if opts.contextStore != nil {
+			contextStore = opts.contextStore
+		}
 		contextEngine, engineErr := engine.New(engine.Deps{
 			Config: *opts.contextConfig,
-			Store:  contextstore.NewMemory(),
+			Store:  contextStore,
 		})
 		if engineErr != nil {
 			t.Fatalf("new context engine: %v", engineErr)

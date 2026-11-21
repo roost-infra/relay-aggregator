@@ -246,3 +246,65 @@ func TestACPSessionKeyUsesAuthenticatedUser(t *testing.T) {
 		t.Fatal("blank header was accepted")
 	}
 }
+
+func TestInjectACPNudgeLatestUserOnly(t *testing.T) {
+	t.Parallel()
+
+	const (
+		note = "NUDGE <analysis> probe"
+		tag  = `<acp tokens="3" type="text">m00001</acp>`
+	)
+	openAIBody := []byte(`{"model":"m","messages":[{"role":"user","content":"old <acp tokens=\"3\" type=\"text\">m00001</acp>\nraw"},{"role":"user","content":"latest"}]}`)
+	responsesBody := []byte(`{"model":"m","input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"old"}]}]}`)
+	assistantLastBody := []byte(`{"model":"m","messages":[{"role":"user","content":"old"},{"role":"assistant","content":"done"}]}`)
+	googleBody := []byte(`{"model":"m","contents":[{"role":"user","parts":[{"text":"old"}]}]}`)
+
+	cases := []struct {
+		name     string
+		protocol acp.RelayProtocol
+		body     []byte
+		wantOK   bool
+	}{
+		{name: "openai", protocol: acp.RelayProtocolOpenAI, body: openAIBody, wantOK: true},
+		{name: "anthropic", protocol: acp.RelayProtocolAnthropic, body: openAIBody, wantOK: true},
+		{name: "responses", protocol: acp.RelayProtocolResponses, body: responsesBody, wantOK: true},
+		{name: "google unsupported container", protocol: acp.RelayProtocolGoogle, body: googleBody, wantOK: false},
+		{name: "no latest user message", protocol: acp.RelayProtocolOpenAI, body: assistantLastBody, wantOK: false},
+	}
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			injected, ok, err := injectACPNudge(tc.protocol, tc.body, note)
+			if err != nil {
+				t.Fatalf("injectACPNudge: %v", err)
+			}
+			if ok != tc.wantOK {
+				t.Fatalf("ok = %v, want %v; body %s", ok, tc.wantOK, injected)
+			}
+			if !tc.wantOK {
+				if string(injected) != string(tc.body) {
+					t.Fatalf("failed injection changed the body: %s", injected)
+				}
+				return
+			}
+			got := string(injected)
+			if !strings.Contains(got, note) {
+				t.Fatalf("injected body is missing the literal nudge text: %s", got)
+			}
+			// <acp> tags and the nudge's own <analysis> mention must stay
+			// literal JSON text, or the kernel's tag stripper would miss them
+			// and every content-addressed message id would drift.
+			if strings.Contains(got, `\u003c`) {
+				t.Fatalf("injected body HTML-escaped the rendered tags: %s", got)
+			}
+			escapedTag := strings.ReplaceAll(tag, `"`, `\"`)
+			if tc.protocol != acp.RelayProtocolResponses && !strings.Contains(got, escapedTag) {
+				t.Fatalf("injected body lost the earlier <acp> tag: %s", got)
+			}
+			if tc.protocol != acp.RelayProtocolResponses && !strings.Contains(got, `"content":"`+note) {
+				t.Fatalf("nudge was not prepended to the latest user content: %s", got)
+			}
+		})
+	}
+}

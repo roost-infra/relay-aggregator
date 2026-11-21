@@ -199,10 +199,15 @@ type Fields struct {
 	ACPTokensAfter  int64
 	ACPTokensSaved  int64
 	ACPNudge        bool
-	ACPBodyHash     string
-	ACPDiffBytes    int64
-	ACPVersion      int64
-	ACPDecision     string
+	// ACPNudgeReason and ACPNudgeChars describe the active-mode nudge
+	// injection. They are content-free: the kernel's decision reason (stable
+	// labels and token counts) and the rendered note length, never its text.
+	ACPNudgeReason string
+	ACPNudgeChars  int64
+	ACPBodyHash    string
+	ACPDiffBytes   int64
+	ACPVersion     int64
+	ACPDecision    string
 }
 
 // Logger writes structured request-scoped logs.
