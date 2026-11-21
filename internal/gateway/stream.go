@@ -61,6 +61,9 @@ type sseWriter struct {
 	// capture, when non-nil, accumulates bounded assistant text for the
 	// asynchronous memory write. It never changes the forwarded bytes.
 	capture *streamTextCapture
+	// tagFilter strips echoed <acp> render tags from model prose when the ACP
+	// lane rendered tags into this session's history.
+	tagFilter *acpTagEchoFilter
 }
 
 func newSSEWriter(w http.ResponseWriter) *sseWriter {
@@ -91,6 +94,12 @@ func (s *sseWriter) writeRaw(line []byte) error {
 }
 
 func (s *sseWriter) writeFrame(line []byte, blankLine bool) error {
+	if s.tagFilter != nil {
+		line = s.tagFilter.line(line)
+		if len(line) == 0 {
+			return nil
+		}
+	}
 	if s.capture != nil {
 		s.capture.add(line)
 	}

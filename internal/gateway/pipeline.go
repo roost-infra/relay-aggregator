@@ -362,6 +362,11 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	var sse *sseWriter
 	if req.stream {
 		sse = newSSEWriter(w)
+		if acpTurn != nil && !acpTurn.shadow && acpTurn.applied {
+			// The ACP lane rendered <acp> ref tags into the history; strip any
+			// echo the model writes back from prose fields.
+			sse.tagFilter = newACPTagEchoFilter(protocol)
+		}
 		if h.memoryWriteEnabled() {
 			sse.capture = newStreamTextCapture(maxMemoryResponseChars)
 		}
@@ -372,6 +377,9 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// text the user actually wrote.
 	memoryRequestBody := clientRequestBody
 	loop := h.runAttemptsWithTools(ctx, requestID, req, upstreamBody, originalUpstreamBody, forwardHeaders, auth.Currency, strategy, snap, decision, mode, inputEstimate, outputCap, start, sse, contextPrepared, toolCtx, acpTurn)
+	if loop.Success != nil && acpTurn != nil && !acpTurn.shadow && acpTurn.applied {
+		loop.Success.Body = newACPTagEchoFilter(protocol).body(loop.Success.Body)
+	}
 	// Persist the ACP state only after an upstream accepted the request. A
 	// shadow turn or a failed pre-connect attempt leaves the stored state
 	// untouched.
