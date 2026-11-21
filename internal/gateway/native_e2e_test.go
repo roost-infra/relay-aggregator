@@ -418,6 +418,11 @@ func TestE2EResponsesStreamWithoutUsageFallsBack(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body=%s", resp.StatusCode, body)
 	}
+	// The mock records its response in a handler defer, so the copy can land a
+	// tick after the relay has read EOF. Wait for it before comparing bytes.
+	h.waitFor("upstream responses stream recorded", 2*time.Second, func() bool {
+		return bytes.Equal(body, h.upstreams[0].LastResponse())
+	})
 	if !bytes.Equal(body, h.upstreams[0].LastResponse()) {
 		t.Fatalf("responses stream without usage was rewritten")
 	}
