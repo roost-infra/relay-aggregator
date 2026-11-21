@@ -323,6 +323,30 @@ func addLogFields(record map[string]any, f Fields) {
 	}
 	addString(record, "acp_snapshot_reason", f.ACPSnapshotReason)
 	addString(record, "acp_token_source", f.ACPTokenSource)
+	if f.ACPCacheRound != 0 {
+		record["acp_cache_round"] = f.ACPCacheRound
+	}
+	if f.ACPInputTokens != 0 {
+		record["acp_input_tokens"] = f.ACPInputTokens
+	}
+	if f.ACPCachedTokens != 0 {
+		record["acp_cached_tokens"] = f.ACPCachedTokens
+	}
+	if f.ACPCacheHitPercent != 0 {
+		record["acp_cache_hit_percent"] = f.ACPCacheHitPercent
+	}
+	if f.ACPNewContent != 0 {
+		record["acp_new_content"] = f.ACPNewContent
+	}
+	if f.ACPCompressRepay != 0 {
+		record["acp_compress_repay"] = f.ACPCompressRepay
+	}
+	if f.ACPTTLRepay != 0 {
+		record["acp_ttl_repay"] = f.ACPTTLRepay
+	}
+	if f.ACPFoldsCredited != 0 {
+		record["acp_folds_credited"] = f.ACPFoldsCredited
+	}
 	addString(record, "acp_body_hash", f.ACPBodyHash)
 	if f.ACPDiffBytes != 0 {
 		record["acp_diff_bytes"] = f.ACPDiffBytes

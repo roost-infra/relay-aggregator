@@ -244,6 +244,17 @@ type CompressionState struct {
 	LastPassIDs               []string                      `json:"lastPassIds,omitempty"`
 	NextBlockID               int                           `json:"nextBlockId"`
 	NextRunID                 int                           `json:"nextRunId"`
+	// CacheSamples is the bounded per-request usage ledger the cache report
+	// decomposes (upstream session cache ledger). Host-owned: the kernel never
+	// reads it.
+	CacheSamples []CacheSample `json:"cacheSamples,omitempty"`
+	// FoldEvents is the bounded per-fold ledger (tokens compressed, summary
+	// size, divergence point) the cache report attributes re-pay to.
+	FoldEvents []FoldEvent `json:"foldEvents,omitempty"`
+	// CacheFoldPending indexes the first fold that has not been retired from
+	// the cache report's claim window (upstream retires a fold once a warm
+	// sample proves the prefix re-cached).
+	CacheFoldPending int `json:"cacheFoldPending,omitempty"`
 	// LastInputTokens is the last upstream-measured input token count for this
 	// session (usage-grade). The host passes it back as the turn's token count
 	// so pressure/truncation decisions track what the provider actually saw

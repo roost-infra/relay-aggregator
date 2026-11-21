@@ -93,15 +93,21 @@ type acpTurn struct {
 	// sized for (base estimate + one round of tool headroom). A follow-up body
 	// beyond it degrades to a final round.
 	reservedInputBasis int64
-	state              *acp.CompressionState
-	metadata           acp.RelayMetadata
-	version            int64
-	toolsOn            bool
-	config             acp.Config
-	compacted          []byte
-	lock               func()
-	released           bool
-	releaseMux         sync.Mutex
+	// pendingFolds are fold events produced by this request, credited to the
+	// cache report's next sample. refreshBefore/After are the refresh pass's
+	// token counts (view before/after the fold), used to size the event.
+	pendingFolds  []acp.FoldEvent
+	refreshBefore int
+	refreshAfter  int
+	state         *acp.CompressionState
+	metadata      acp.RelayMetadata
+	version       int64
+	toolsOn       bool
+	config        acp.Config
+	compacted     []byte
+	lock          func()
+	released      bool
+	releaseMux    sync.Mutex
 }
 
 // recordStore is the fenced session store. A plain Store is not used for
@@ -320,7 +326,12 @@ func (h *Handler) prepareACPTurn(
 			})
 		}
 	}
-	if !turn.shadow {
+	// Advertise the compression surface only when the kernel armed the nudge.
+	// Upstream keeps a no-growth turn fold-free so the cached prefix survives
+	// (a tool that is always present invites proactive folds every turn and
+	// re-pays the whole prefix each time). A session with an active fold still
+	// renders it; the model just gets no new folding surface this turn.
+	if !turn.shadow && turn.metadata.Nudge {
 		injected, names, injectErr := tools.InjectTools(turn.body, engineProtocol(protocol), wire.CompressionToolDefs())
 		if injectErr != nil {
 			h.log(observability.LevelWarn, "acp tool injection failed", observability.Fields{
@@ -433,6 +444,7 @@ func (h *Handler) finishACPTurn(turn *acpTurn, loop loopResult) {
 	if tokens := acceptedInputTokens(loop); tokens > 0 {
 		turn.state.LastInputTokens = tokens
 	}
+	h.recordACPCacheSample(turn, loop)
 	if len(turn.inbound) > 0 && acpSnapshotMode(h.acp.cfg) != "off" {
 		turn.state = acpAppendTranscript(turn.state, turn.inbound)
 	}
@@ -554,6 +566,23 @@ func (h *Handler) executeACPTool(ctx context.Context, turn *acpTurn, call wire.T
 			turn.compacted = []byte(encoded)
 		}
 		if len(turn.compacted) > 0 {
+			// Cache ledger: sigma is the summary the model wrote (char/4 is the
+			// same estimate the kernel uses), and S is the view the fold removed
+			// plus that summary. The refresh pass measured both sides.
+			sigma := outcome.SummaryChars / 4
+			if sigma < 0 {
+				sigma = 0
+			}
+			net := turn.refreshBefore - turn.refreshAfter
+			if net < 0 {
+				net = 0
+			}
+			event := acp.FoldEvent{
+				At:               time.Now().UnixMilli(),
+				TokensCompressed: net + sigma,
+				SummaryTokens:    &sigma,
+			}
+			turn.pendingFolds = append(turn.pendingFolds, event)
 			turn.body = turn.compacted
 			// toolBody intentionally stays the original request body: kernel
 			// tools must keep resolving refs against the host's messages.
@@ -625,6 +654,8 @@ func (h *Handler) refreshACPFolded(ctx context.Context, turn *acpTurn) ([]byte, 
 			body = string(injected)
 		}
 	}
+	turn.refreshBefore = res.Metadata.TokensBefore
+	turn.refreshAfter = res.Metadata.TokensAfter
 	h.log(observability.LevelInfo, "acp fold refreshed", observability.Fields{
 		RequestID: turn.requestID, Model: turn.model, Status: "refreshed",
 		ACPProtocol:     string(turn.protocol),
@@ -632,6 +663,111 @@ func (h *Handler) refreshACPFolded(ctx context.Context, turn *acpTurn) ([]byte, 
 		ACPTokensAfter:  int64(res.Metadata.TokensAfter),
 	})
 	return []byte(body), true
+}
+
+// acceptedUsage returns the provider-reported input and cached token counts of
+// the accepted response.
+func acceptedUsage(loop loopResult) (input, cached int64, ok bool) {
+	if loop.Success != nil && loop.Success.UsagePresent {
+		return int64(loop.Success.Usage.Input), int64(loop.Success.Usage.CacheRead), true
+	}
+	if loop.Stream != nil && loop.Stream.UsagePresent {
+		return int64(loop.Stream.Usage.Input), int64(loop.Stream.Usage.CacheRead), true
+	}
+	return 0, 0, false
+}
+
+// recordACPCacheSample appends one usage sample and the fold events produced by
+// this request to the session ledger, and logs the upstream-format line the
+// cache report is built from:
+//
+//	[acp-usage] round N input=X cached=Y (cache hit Z%)
+//
+// with the miss decomposed into new content / compress re-pay / TTL-or-rewrite,
+// exactly like the upstream cache ledger (#800). Both ledgers are bounded so
+// the ACP state stays under the store cap.
+func (h *Handler) recordACPCacheSample(turn *acpTurn, loop loopResult) {
+	if turn == nil || turn.state == nil {
+		return
+	}
+	input, cached, ok := acceptedUsage(loop)
+	if !ok || input <= 0 {
+		return
+	}
+	if cached > input {
+		cached = input
+	}
+	state := turn.state
+
+	// Record this request's fold events first, then claim every fold that is
+	// still inside its claim window. Upstream keeps a fold pending until a warm
+	// sample (>= FoldClaimWarmHitPct) proves the prefix re-cached, so the fold
+	// round and the following cold warm-up round both attribute their re-read
+	// to the fold instead of the TTL/unknown bucket (#2929).
+	beforeTrim := len(state.FoldEvents)
+	state.FoldEvents = appendBoundedFolds(state.FoldEvents, turn.pendingFolds, acpCacheLedgerLimit)
+	if dropped := beforeTrim + len(turn.pendingFolds) - len(state.FoldEvents); dropped > 0 {
+		if state.CacheFoldPending >= dropped {
+			state.CacheFoldPending -= dropped
+		} else {
+			state.CacheFoldPending = 0
+		}
+	}
+	if state.CacheFoldPending > len(state.FoldEvents) {
+		state.CacheFoldPending = len(state.FoldEvents)
+	}
+	pending := append([]acp.FoldEvent(nil), state.FoldEvents[state.CacheFoldPending:]...)
+
+	sample := acp.CacheSample{At: time.Now().UnixMilli(), Input: int(input), Cached: int(cached)}
+	var prev *acp.CacheSample
+	if n := len(state.CacheSamples); n > 0 {
+		prev = &state.CacheSamples[n-1]
+	}
+	decomposition := acp.DecomposeSample(prev, sample, pending)
+	hit := float64(cached) / float64(input) * 100
+	if hit >= acp.FoldClaimWarmHitPct {
+		// Warm again: the re-cache is proven, so no later sample may claim
+		// these folds.
+		state.CacheFoldPending = len(state.FoldEvents)
+	}
+
+	round := len(state.CacheSamples) + 1
+	h.log(observability.LevelInfo, "acp usage", observability.Fields{
+		RequestID:          turn.requestID,
+		Model:              turn.model,
+		Status:             "usage",
+		ACPCacheRound:      int64(round),
+		ACPInputTokens:     input,
+		ACPCachedTokens:    cached,
+		ACPCacheHitPercent: hit,
+		ACPNewContent:      int64(decomposition.NewContent),
+		ACPCompressRepay:   int64(decomposition.CompRepay),
+		ACPTTLRepay:        int64(decomposition.TTLRepay),
+		ACPFoldsCredited:   int64(len(pending)),
+	})
+	state.CacheSamples = appendBoundedSamples(state.CacheSamples, sample, acpCacheLedgerLimit)
+	turn.pendingFolds = nil
+}
+
+const acpCacheLedgerLimit = 64
+
+func appendBoundedSamples(list []acp.CacheSample, sample acp.CacheSample, limit int) []acp.CacheSample {
+	list = append(list, sample)
+	if len(list) > limit {
+		list = append([]acp.CacheSample(nil), list[len(list)-limit:]...)
+	}
+	return list
+}
+
+func appendBoundedFolds(list []acp.FoldEvent, events []acp.FoldEvent, limit int) []acp.FoldEvent {
+	if len(events) == 0 {
+		return list
+	}
+	list = append(list, events...)
+	if len(list) > limit {
+		list = append([]acp.FoldEvent(nil), list[len(list)-limit:]...)
+	}
+	return list
 }
 
 // acceptedInputTokens returns the usage-grade input token count of the accepted

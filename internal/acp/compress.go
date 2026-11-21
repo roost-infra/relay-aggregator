@@ -1332,6 +1332,9 @@ func cloneState(state *CompressionState) *CompressionState {
 		clone.Transcript = append(json.RawMessage(nil), state.Transcript...)
 	}
 	clone.LastInputTokens = state.LastInputTokens
+	clone.CacheSamples = append([]CacheSample(nil), state.CacheSamples...)
+	clone.FoldEvents = append([]FoldEvent(nil), state.FoldEvents...)
+	clone.CacheFoldPending = state.CacheFoldPending
 	return clone
 }
 

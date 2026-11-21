@@ -115,6 +115,9 @@ func SyncBlocks(messages []CoreMessage, state *CompressionState) SyncResult {
 		Fold:                      append(json.RawMessage(nil), state.Fold...),
 		Transcript:                append(json.RawMessage(nil), state.Transcript...),
 		LastInputTokens:           state.LastInputTokens,
+		CacheSamples:              append([]CacheSample(nil), state.CacheSamples...),
+		FoldEvents:                append([]FoldEvent(nil), state.FoldEvents...),
+		CacheFoldPending:          state.CacheFoldPending,
 	}
 
 	// Refs are additive (assignRefs never removes them from messageRefs), so

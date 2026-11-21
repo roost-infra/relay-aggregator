@@ -632,7 +632,11 @@ func (options RelayAdapterOptions) withDefaults() RelayAdapterOptions {
 		options.Now = func() int64 { return time.Now().UnixMilli() }
 	}
 	if options.RenderTags == "" {
-		options.RenderTags = RenderStrategyAll
+		// Upstream proxy default (src/server/relay.ts: prepared.renderTags ??
+		// "text-only"): only text cores carry <acp> tags. Tagging tool-call
+		// arguments/results would rewrite payload bytes the provider cached and
+		// that a signature may cover.
+		options.RenderTags = RenderStrategyTextOnly
 	}
 	return options
 }

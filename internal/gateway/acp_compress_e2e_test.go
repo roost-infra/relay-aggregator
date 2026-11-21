@@ -20,7 +20,7 @@ import (
 )
 
 func TestACPModelCompressRebuildsNextTurnWithoutRawSentinel(t *testing.T) {
-	sentinel := "SENTINEL_RAW_" + strings.Repeat("x", 6000)
+	sentinel := "SENTINEL_RAW_" + strings.Repeat("x", 30000)
 	summary := "folded summary of the consumed range for the relay compaction test case."
 	var mu sync.Mutex
 	var bodies []string
@@ -53,16 +53,15 @@ func TestACPModelCompressRebuildsNextTurnWithoutRawSentinel(t *testing.T) {
 	})
 
 	store := newACPSpyStore()
-	preserveMessages := 1
-	preserveTokens := 0
 	h := newHarness(t, harnessOptions{
-		mutateConfig: enableACP(false, &config.ACPConfigOverrides{
-			PreserveRecentMessages: &preserveMessages,
-			PreserveRecentTokens:   &preserveTokens,
-		}),
+		mutateConfig:    enableACP(false, acpNudgeOverrides()),
 		acpStore:        store,
 		upstreamHandler: handler,
 	})
+	// The compression surface is only advertised when the kernel arms the
+	// nudge (upstream keeps no-growth turns fold-free). Seed a usage-grade
+	// baseline just under the tiny window so this request is armed.
+	seedACPNudgeStateWithUsage(t, store, "compact-1", 5500)
 	first := chatHistory(sentinel)
 	resp, body := h.chat(first, map[string]string{"X-Roost-Session": "compact-1"})
 	if resp.StatusCode != http.StatusOK {
@@ -418,6 +417,25 @@ func seedACPNudgeState(t *testing.T, store *acpSpyStore) {
 	state := acp.CreateInitialState()
 	streak := 2
 	state.Nudge.EstimateHoldStreak = &streak
+	if err := store.inner.Save(context.Background(), key, *state, time.Hour); err != nil {
+		t.Fatalf("seed acp state: %v", err)
+	}
+}
+
+// seedACPNudgeStateWithUsage seeds a session whose previous turn was measured
+// by the provider at the given input size, so the tiny-window nudge is armed
+// on the next request without relying on the estimate lane.
+func seedACPNudgeStateWithUsage(t *testing.T, store *acpSpyStore, session string, usage int64) {
+	t.Helper()
+	sum := sha256.Sum256([]byte(testAPIKey))
+	key, err := acpstore.KeyFromHeader(testSubject, "key:"+hex.EncodeToString(sum[:16]), session)
+	if err != nil {
+		t.Fatalf("session key: %v", err)
+	}
+	state := acp.CreateInitialState()
+	streak := 2
+	state.Nudge.EstimateHoldStreak = &streak
+	state.LastInputTokens = usage
 	if err := store.inner.Save(context.Background(), key, *state, time.Hour); err != nil {
 		t.Fatalf("seed acp state: %v", err)
 	}

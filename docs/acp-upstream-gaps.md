@@ -44,6 +44,21 @@
 - 回归：`TestACPCompressExecutesOnPreNudgeBody` 在旧路径上精确复现
   `m00005 ... no longer back any visible or folded message`，修复后通过。
 
+## 3.1 缓存层对齐（本轮补齐）
+
+| 上游行为 | 我们之前 | 现在 |
+|---|---|---|
+| proxy 默认 `renderTags="text-only"` | 默认 `all`（tool-call/result 也打 tag） | 默认 text-only，可覆盖 |
+| nudge 未触发时**不广告压缩工具**（no-growth turn 不引入 fold surface） | 每轮都注入，模型会连续主动折叠 | 只在 `Nudge.ShouldInject` 时注入 |
+| cache ledger：每请求 sample + fold event，miss 归因 new/repay/ttl，fold 在 warm 样本前持续 claim | 无账本，只能外部估算 | state 内置有界 ledger（64 条）+ `acp usage` 日志行 |
+
+实测（12 轮，limit 22000）：稳定轮命中 94–99%，与上游 README 的
+96–99% 一致；总命中 76.7% 是因为 12 轮内有 2 次 fold，compress repay 占
+13.9%（上游 ≤2% 是长会话摊薄后的稳态）。
+
+仍缺：`acp_cache` 报告输出（`FormatCacheReport` 已移植未暴露）和逐 fold
+的 `ComputeFoldEconomics` 接入。
+
 ## 4. 另一处已修复的语义偏差：token 计数来源
 
 `fix(acp): use upstream-measured input tokens`：旧实现把**客户端原始 body 的

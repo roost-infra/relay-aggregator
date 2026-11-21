@@ -216,10 +216,23 @@ type Fields struct {
 	// ACPTokenSource is "usage" when the turn's token count came from the last
 	// upstream sample and "estimate" otherwise. Content-free.
 	ACPTokenSource string
-	ACPBodyHash    string
-	ACPDiffBytes   int64
-	ACPVersion     int64
-	ACPDecision    string
+	// ACPCacheRound / ACPInputTokens / ACPCachedTokens / ACPCacheHitPercent are
+	// the per-request usage ledger line (upstream [acp-usage]). Content-free.
+	ACPCacheRound      int64
+	ACPInputTokens     int64
+	ACPCachedTokens    int64
+	ACPCacheHitPercent float64
+	// ACPNewContent / ACPCompressRepay / ACPTTLRepay are the cache-miss
+	// decomposition of the same sample. Content-free.
+	ACPNewContent    int64
+	ACPCompressRepay int64
+	ACPTTLRepay      int64
+	// ACPFoldsCredited counts the fold events credited to this sample.
+	ACPFoldsCredited int64
+	ACPBodyHash      string
+	ACPDiffBytes     int64
+	ACPVersion       int64
+	ACPDecision      string
 }
 
 // Logger writes structured request-scoped logs.
