@@ -356,7 +356,7 @@ func classifyToolCalls(toolCtx *relayToolContext, turn *acpTurn, calls []wire.To
 }
 
 func toolCallOwned(toolCtx *relayToolContext, turn *acpTurn, name string) bool {
-	if turn != nil && turn.toolsOn && !turn.shadow && acp.IsGatewayTool(name) {
+	if turn != nil && turn.toolsOn && !turn.shadow && acpOwnsTool(name) {
 		// Once the fold budget is spent the tool is no longer advertised; a
 		// late call is treated as a client-owned call and forwarded untouched.
 		if name == acp.CompressToolName && !turn.canFold() {
@@ -371,7 +371,7 @@ func (h *Handler) executeRoostToolCalls(ctx context.Context, toolCtx *relayToolC
 	results := make([][]byte, len(calls))
 	for i, call := range calls {
 		started := h.now()
-		if acpTurn != nil && acp.IsGatewayTool(call.Name) {
+		if acpTurn != nil && acpOwnsTool(call.Name) {
 			results[i] = h.executeACPTool(ctx, acpTurn, call)
 			toolCtx.callsExecuted++
 			continue

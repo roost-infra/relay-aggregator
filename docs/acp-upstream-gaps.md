@@ -56,8 +56,15 @@
 96–99% 一致；总命中 76.7% 是因为 12 轮内有 2 次 fold，compress repay 占
 13.9%（上游 ≤2% 是长会话摊薄后的稳态）。
 
-仍缺：`acp_cache` 报告输出（`FormatCacheReport` 已移植未暴露）和逐 fold
-的 `ComputeFoldEconomics` 接入。
+`acp_cache` 报告与逐 fold 经济账已接入：`internal/gateway/acp_cache_report.go`
+用状态里的 sample/fold ledger 调 `BuildCacheReport` / `FormatCacheReport`，
+模型可调用 `acp_cache` 工具取完整报告，每次有 fold 的请求后还会记录
+`acp cache economics` 行（gross/repay/summary/net + PAID BACK 计数）。
+价格档 `acp.price_profile`（w/r/q）缺省对齐上游 1/0.1/4。
+
+实测（20 轮 tool corpus, 100k）：两次 fold 的累计
+gross=796,851 / repay=34,748 / summary=1,077 / net=761,026，
+两次均 PAID BACK；单次 fold 后第一轮会短暂 NOT PAID BACK（re-pay 未摊完）。
 
 ### 验证：两个 corpus 的 cache 归因
 

@@ -534,6 +534,13 @@ func (p *problems) validateACP(c *Config) {
 	if a.MaxFolds < 0 || a.MaxFolds > 4 {
 		p.addf("acp.max_folds: must be within [0,4], got %d", a.MaxFolds)
 	}
+	if a.PriceProfile != nil {
+		for name, value := range map[string]*float64{"w": a.PriceProfile.W, "r": a.PriceProfile.R, "q": a.PriceProfile.Q} {
+			if value != nil && (*value < 0 || *value > 100) {
+				p.addf("acp.price_profile.%s: must be within [0,100], got %v", name, *value)
+			}
+		}
+	}
 
 	o := a.ConfigOverrides
 	if o.ModelContextLimit != nil && *o.ModelContextLimit <= 0 {

@@ -229,10 +229,19 @@ type Fields struct {
 	ACPTTLRepay      int64
 	// ACPFoldsCredited counts the fold events credited to this sample.
 	ACPFoldsCredited int64
-	ACPBodyHash      string
-	ACPDiffBytes     int64
-	ACPVersion       int64
-	ACPDecision      string
+	// ACP fold economics (cache report): per-fold P&L counters and verdicts.
+	ACPFoldCount   int64
+	ACPGrossSaved  int64
+	ACPRepayCost   int64
+	ACPSummaryCost int64
+	ACPNetTokens   int64
+	ACPPaidBack    int64
+	ACPNotPaidBack int64
+	ACPUnobserved  int64
+	ACPBodyHash    string
+	ACPDiffBytes   int64
+	ACPVersion     int64
+	ACPDecision    string
 }
 
 // Logger writes structured request-scoped logs.

@@ -332,7 +332,8 @@ func (h *Handler) prepareACPTurn(
 	// re-pays the whole prefix each time). A session with an active fold still
 	// renders it; the model just gets no new folding surface this turn.
 	if !turn.shadow && turn.metadata.Nudge {
-		injected, names, injectErr := tools.InjectTools(turn.body, engineProtocol(protocol), wire.CompressionToolDefs())
+		acpDefs := append(wire.CompressionToolDefs(), acpCacheToolDef())
+		injected, names, injectErr := tools.InjectTools(turn.body, engineProtocol(protocol), acpDefs)
 		if injectErr != nil {
 			h.log(observability.LevelWarn, "acp tool injection failed", observability.Fields{
 				RequestID: requestID, Model: req.model, Status: "fail_open",
@@ -445,6 +446,7 @@ func (h *Handler) finishACPTurn(turn *acpTurn, loop loopResult) {
 		turn.state.LastInputTokens = tokens
 	}
 	h.recordACPCacheSample(turn, loop)
+	h.logACPCacheEconomics(turn, loop)
 	if len(turn.inbound) > 0 && acpSnapshotMode(h.acp.cfg) != "off" {
 		turn.state = acpAppendTranscript(turn.state, turn.inbound)
 	}
@@ -503,6 +505,9 @@ func acpSessionKey(orgID, userID, apiKey, headerValue string) (acpstore.SessionK
 func (h *Handler) executeACPTool(ctx context.Context, turn *acpTurn, call wire.ToolCall) []byte {
 	if turn == nil || turn.state == nil {
 		return tools.ErrorContent(call.Name, tools.ErrorCodeProviderError, "acp session is not active")
+	}
+	if call.Name == acpCacheToolName {
+		return h.executeACPCacheTool(ctx, turn)
 	}
 	// A rejected compress is memoized by (name, arguments): an identical retry
 	// cannot succeed, so answering it from the cache avoids another upstream
@@ -650,7 +655,8 @@ func (h *Handler) refreshACPFolded(ctx context.Context, turn *acpTurn) ([]byte, 
 	// compression tools the round-2 model needs are re-injected here; the tool
 	// loop strips them again when the fold budget is spent.
 	if engineProtocol, ok := acpEngineProtocol(turn.protocol); ok {
-		if injected, names, injectErr := tools.InjectTools([]byte(body), engineProtocol, wire.CompressionToolDefs()); injectErr == nil && len(names) > 0 {
+		refreshDefs := append(wire.CompressionToolDefs(), acpCacheToolDef())
+		if injected, names, injectErr := tools.InjectTools([]byte(body), engineProtocol, refreshDefs); injectErr == nil && len(names) > 0 {
 			body = string(injected)
 		}
 	}

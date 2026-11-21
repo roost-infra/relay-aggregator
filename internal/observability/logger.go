@@ -347,6 +347,30 @@ func addLogFields(record map[string]any, f Fields) {
 	if f.ACPFoldsCredited != 0 {
 		record["acp_folds_credited"] = f.ACPFoldsCredited
 	}
+	if f.ACPFoldCount != 0 {
+		record["acp_fold_count"] = f.ACPFoldCount
+	}
+	if f.ACPGrossSaved != 0 {
+		record["acp_fold_gross_saved"] = f.ACPGrossSaved
+	}
+	if f.ACPRepayCost != 0 {
+		record["acp_fold_repay_cost"] = f.ACPRepayCost
+	}
+	if f.ACPSummaryCost != 0 {
+		record["acp_fold_summary_cost"] = f.ACPSummaryCost
+	}
+	if f.ACPNetTokens != 0 {
+		record["acp_fold_net_tokens"] = f.ACPNetTokens
+	}
+	if f.ACPPaidBack != 0 {
+		record["acp_fold_paid_back"] = f.ACPPaidBack
+	}
+	if f.ACPNotPaidBack != 0 {
+		record["acp_fold_not_paid_back"] = f.ACPNotPaidBack
+	}
+	if f.ACPUnobserved != 0 {
+		record["acp_fold_unobserved"] = f.ACPUnobserved
+	}
 	addString(record, "acp_body_hash", f.ACPBodyHash)
 	if f.ACPDiffBytes != 0 {
 		record["acp_diff_bytes"] = f.ACPDiffBytes

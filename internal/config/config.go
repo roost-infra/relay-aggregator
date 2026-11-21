@@ -487,6 +487,11 @@ type ACPConfig struct {
 	// fold again; each fold costs an extra upstream round. Zero disables
 	// re-advertising (one fold per request).
 	MaxFolds int `yaml:"max_folds" json:"max_folds"`
+	// PriceProfile prices the cache-economics verdicts in the ACP cache report
+	// (upstream compress.priceProfile): w = cache-write / input, r = cache-read /
+	// input, q = output / input. Omitted fields keep the upstream defaults
+	// (1, 0.1, 4).
+	PriceProfile *ACPPriceProfile `yaml:"price_profile" json:"price_profile,omitempty"`
 	// Snapshot selects the server-authoritative transcript render lane:
 	// "off" (default), "shadow" (compute + log, forward the client view) or
 	// "on" (render from the transcript). Mirrors upstream snapshot-render
@@ -495,6 +500,13 @@ type ACPConfig struct {
 	// ConfigOverrides exposes a small, validated subset of
 	// acp.ConfigOverrides. Omitted fields keep acp.DefaultConfig values.
 	ConfigOverrides ACPConfigOverrides `yaml:"config_overrides" json:"config_overrides"`
+}
+
+// ACPPriceProfile is the optional cache-economics price profile.
+type ACPPriceProfile struct {
+	W *float64 `yaml:"w" json:"w,omitempty"`
+	R *float64 `yaml:"r" json:"r,omitempty"`
+	Q *float64 `yaml:"q" json:"q,omitempty"`
 }
 
 // ACPConfigOverrides is Partial<acp.Config> restricted to the knobs an operator
