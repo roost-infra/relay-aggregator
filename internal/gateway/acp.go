@@ -64,13 +64,20 @@ func newACPRuntime(cfg config.ACPConfig, store acpstore.Store) (*acpRuntime, err
 // through the post-upstream Save; release is idempotent so every early return
 // path can defer it.
 type acpTurn struct {
-	key        acpstore.SessionKey
-	protocol   acp.RelayProtocol
-	requestID  string
-	model      string
-	shadow     bool
-	applied    bool
-	original   []byte
+	key       acpstore.SessionKey
+	protocol  acp.RelayProtocol
+	requestID string
+	model     string
+	shadow    bool
+	applied   bool
+	original  []byte
+	// toolBody is the undecorated request body the kernel tool calls execute
+	// against: the host's original messages, before nudge/tool decoration and
+	// before the kernel rendered tags, summaries or clipped text into the wire
+	// body. This mirrors the upstream proxy (compressMessages =
+	// originalMessages); decoding the rendered body instead would re-derive
+	// content-addressed ids and strand the refs the model was told to use.
+	toolBody   []byte
 	body       []byte
 	state      *acp.CompressionState
 	metadata   acp.RelayMetadata
@@ -228,6 +235,13 @@ func (h *Handler) prepareACPTurn(
 			turn.body = transformed
 		}
 	}
+	// Freeze the UNDECORATED request body for kernel tool execution, mirroring
+	// the upstream proxy (compressMessages = originalMessages). Executing on
+	// the transformed body would re-derive content-addressed ids from rendered
+	// tags, clipped text or summaries, so a range endpoint that the kernel
+	// rewrote no longer anchors. The nudge and tool definitions below only ever
+	// change the wire body.
+	turn.toolBody = body
 	// Ordering is deliberate: transform, then nudge injection, then compression
 	// tool definitions. The nudge names the kernel's refs and asks for a
 	// `compress` call, so the tool surface must be computed from the final
@@ -426,7 +440,11 @@ func (h *Handler) executeACPTool(turn *acpTurn, call wire.ToolCall) []byte {
 	if turn == nil || turn.state == nil {
 		return tools.ErrorContent(call.Name, tools.ErrorCodeProviderError, "acp session is not active")
 	}
-	parsed, ok := acp.ParseWireJSON(string(turn.body))
+	execBody := turn.toolBody
+	if len(execBody) == 0 {
+		execBody = turn.body
+	}
+	parsed, ok := acp.ParseWireJSON(string(execBody))
 	if !ok {
 		return tools.ErrorContent(call.Name, tools.ErrorCodeInvalidArguments, "request body is not JSON")
 	}
@@ -459,7 +477,11 @@ func (h *Handler) executeACPTool(turn *acpTurn, call wire.ToolCall) []byte {
 	if outcome.Body != nil {
 		if encoded := acp.StringifyWireJSON(outcome.Body); encoded != "" {
 			turn.compacted = []byte(encoded)
+			// The follow-up round is built from the compacted body. It keeps
+			// the tool surface (it was already injected) and drops the nudge
+			// note, which only asked for this call.
 			turn.body = turn.compacted
+			turn.toolBody = turn.compacted
 		}
 	}
 	h.log(observability.LevelInfo, "acp tool applied", observability.Fields{
