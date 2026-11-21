@@ -8,7 +8,8 @@ Kamer 的 AI API 中转聚合层。范围是纯转发和智能路由。用户、
 
 ## 已实现
 
-- `POST /v1/chat/completions`（OpenAI 兼容），`stream=true` 明确拒绝。
+- `POST /v1/chat/completions`（OpenAI 兼容），支持非流式 JSON 与 `stream=true` 的 SSE 转发；流式会注入 `stream_options.include_usage`（可配置）、解析流中 usage、处理客户端取消与空闲超时。
+- 原生直通：`POST /v1/messages`（Anthropic Messages）、`POST /v1/responses`（OpenAI Responses）和 `POST /v1/messages/count_tokens`（本地估算，不请求上游）。请求体与流式事件按上游字节原样转发，只解析 usage 用于计费；`/v1/messages` 接受 `x-api-key` 或 `Authorization: Bearer`，并原样转发 `anthropic-version` / `anthropic-beta`。
 - 平台适配：API Key introspect、余额预检、reserve / settle / release、按幂等键查询；结果未知时先查询再决定，不盲目转发。
 - 本地状态机与 outbox：请求、attempt、结算、对账事实；outbox 与状态同事务提交，崩溃后按同一幂等键重放。
 - 多上游目录与配置价格快照；cheapest / priority / latency-aware 三种策略；价格过期或无价时不路由。
@@ -17,6 +18,10 @@ Kamer 的 AI API 中转聚合层。范围是纯转发和智能路由。用户、
 - 安全：上游 SSRF/DNS rebinding 防护、TLS 1.2+、不跟随重定向、头部白名单、请求体上限；日志字段白名单，正文与密钥不落日志；指标标签不含用户/请求标识。
 - 进程内指标（Prometheus 文本格式）与结构化 JSON 日志。
 - Postgres 存储实现与 migrations（`TEST_POSTGRES_DSN` 集成测试；未设置时默认跳过）。
+- Roost 内置工具（search/fetch）的内部 tool loop：客户端看不到 tool_use/tool_result 交换，失败 fail-open；工具只对配置的模型白名单生效。
+- 工具按次计费（Phase 2）：成功调用按 `tools.pricing` 生成 `tool_charges`，金额并入同一笔 settle；失败/重试不计费，预留包含 `max_calls_per_request × 最高单价`。没有价格的工具不注入、不执行。见 [平台契约](docs/integration-contract.md) 的 settle 章节与 [实现说明](docs/implementation.md)。
+- 压缩节省分成（Phase 3，默认 30%）：`context_compression.savings_share_bps`（canonical，`[0,10000]`，默认 `3000`）控制 `billing_mode=original` 下返还给用户的节省比例；settle 可选携带 `compression` 对象（原始/压缩 token、节省/用户分成、`user_share_minor`、`summary_cost_minor`），并写入 outbox 以便重试重放。无压缩时字段省略，旧契约不变。见 [平台契约](docs/integration-contract.md)。
+- 因果记忆适配器（causal-memory，默认关闭）：MCP `search_memory` 检索结果以不可信注记前置到最后一条 user 消息（不改 system/tools 缓存锚点）；成功后异步 `record_decision`/`remember`。按 org 用 console HMAC 服务签名换短期 token，per-org 缓存；所有失败 fail-open，relay 不重复收记忆费。见 [实现说明](docs/implementation.md) 与 [平台契约](docs/integration-contract.md)。
 - `--simulate` 演示模式：进程内模拟平台 + 模拟上游 + 内存存储，端到端可 curl。
 
 ## 快速开始（模拟模式）
@@ -36,6 +41,23 @@ curl -sS http://127.0.0.1:8080/v1/chat/completions \
 ```
 
 模拟平台接受 `sk-simulated-key`（subject `subject-demo`，余额 1,000,000,000 CREDIT）。`--simulate` 只能用于本机演示和验收，不能指向真实平台或真实上游。
+
+原生端点使用相同的模拟上游与计费流程：
+
+```bash
+# Anthropic Messages（x-api-key）
+curl -sS http://127.0.0.1:8080/v1/messages \
+  -H 'x-api-key: sk-simulated-key' \
+  -H 'anthropic-version: 2023-06-01' \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"placeholder-chat","max_tokens":64,"messages":[{"role":"user","content":"hello"}]}'
+
+# OpenAI Responses
+curl -sS http://127.0.0.1:8080/v1/responses \
+  -H 'Authorization: Bearer sk-simulated-key' \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"placeholder-chat","input":"hello","max_output_tokens":64}'
+```
 
 ## 本地检查
 
@@ -59,7 +81,7 @@ TEST_POSTGRES_DSN='postgres://user:pass@127.0.0.1:5432/relay_test?sslmode=disabl
 
 ## 配置
 
-配置形状固定为 [configs/aggregator.example.yaml](configs/aggregator.example.yaml)，解析是严格的：未知键、绕过 TLS 校验的键、真实密钥、非 https 上游都会在启动时被拒绝。主机以 `.example.invalid` 结尾，密钥只出现 `secret://placeholder/...`。`secret://env/NAME` 可由本地开发环境变量解析；生产应使用 KMS 或现有平台密钥托管（待核实）。
+配置形状固定为 [configs/aggregator.example.yaml](configs/aggregator.example.yaml)，解析是严格的：未知键、绕过 TLS 校验的键、真实密钥、非 https 上游都会在启动时被拒绝。主机以 `.example.invalid` 结尾，密钥只出现 `secret://placeholder/...`。`secret://env/NAME` 可由本地开发环境变量解析；生产应使用 KMS 或现有平台密钥托管（待核实）。因果记忆的 `memory.enabled` 默认 false；打开后服务密钥只从 `memory.service_secret_env` 指定的环境变量读取（默认 `ROOST_SERVICE_SECRET`），配置里不含密钥。
 
 ## 自动发现上游模型（可选工具）
 
@@ -124,7 +146,7 @@ go run ./cmd/relay-discover \
    curl -sS -H "Authorization: Bearer $FYT_API_KEY" https://api.fytapi.com/v1/dashboard/billing/usage
    ```
 
-边界：FYT 只是上游，不是 Kamer 用户平台；`--mock-platform` 的下游余额/扣费是模拟的，不产生真实用户账单。FYT 的长文本档位、deepseek 高峰价、图片/视频模型尚未建模；示例只列 4 个单档文本模型，实际模型以 discovery 探测结果为准。
+边界：FYT 只是上游，不是 Kamer 用户平台；`--mock-platform` 的下游余额/扣费是模拟的，不产生真实用户账单。FYT 的长文本档位和 deepseek 高峰价已在 `configs/roost.yaml` 的 `models[].tiers` / `peak_windows` 中建模（结算按请求开始时间判定时段）；图片/视频模型尚未建模，`aggregator.example.yaml` 只列单档文本模型，实际模型以 discovery 探测结果为准。
 
 ## 验收
 
@@ -141,4 +163,4 @@ go run ./cmd/relay-discover \
 
 ## 明确不包含
 
-真实平台/上游调用、真实扣费、真实支付、流式响应、embeddings、价格自动同步、管理后台、生产可用性声明。
+真实平台/上游调用、真实扣费、真实支付、embeddings、价格自动同步、管理后台、生产可用性声明。流式已支持基本转发与结算，但应用层背压尚未调优。

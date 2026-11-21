@@ -1,0 +1,1184 @@
+{
+  "parseCases": [
+    {
+      "ref": "m100000",
+      "parsed": {
+        "kind": "message",
+        "numericId": 100000,
+        "raw": "m100000"
+      }
+    },
+    {
+      "ref": "m9999999",
+      "parsed": {
+        "kind": "message",
+        "numericId": 9999999,
+        "raw": "m9999999"
+      }
+    },
+    {
+      "ref": "m10000000",
+      "parsed": null
+    },
+    {
+      "ref": "m00001",
+      "parsed": {
+        "kind": "message",
+        "numericId": 1,
+        "raw": "m00001"
+      }
+    },
+    {
+      "ref": "m1",
+      "parsed": {
+        "kind": "message",
+        "numericId": 1,
+        "raw": "m1"
+      }
+    },
+    {
+      "ref": " B0003 ",
+      "parsed": {
+        "kind": "block",
+        "numericId": 3,
+        "raw": "b0003"
+      }
+    },
+    {
+      "ref": "b3",
+      "parsed": {
+        "kind": "block",
+        "numericId": 3,
+        "raw": "b3"
+      }
+    },
+    {
+      "ref": "m0",
+      "parsed": null
+    },
+    {
+      "ref": "b0",
+      "parsed": null
+    },
+    {
+      "ref": "m0000000",
+      "parsed": null
+    },
+    {
+      "ref": "m12345678",
+      "parsed": null
+    },
+    {
+      "ref": "",
+      "parsed": null
+    },
+    {
+      "ref": "xyz",
+      "parsed": null
+    }
+  ],
+  "cases": [
+    {
+      "name": "basic",
+      "startRef": "m00002",
+      "endRef": "m00004",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        },
+        {
+          "id": "v3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v3"
+        },
+        {
+          "id": "v4",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v4"
+        },
+        {
+          "id": "v5",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v5"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002",
+            "v3": "m00003",
+            "v4": "m00004",
+            "v5": "m00005"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2",
+            "m00003": "v3",
+            "m00004": "v4",
+            "m00005": "v5"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": {
+        "startIndex": 1,
+        "endIndex": 3,
+        "messageIds": [
+          "v2",
+          "v3",
+          "v4"
+        ],
+        "nestedBlockIds": [],
+        "boundaryKind": "message",
+        "protectedGaps": [],
+        "snappedBoundaries": []
+      },
+      "error": null
+    },
+    {
+      "name": "reversed",
+      "startRef": "m00003",
+      "endRef": "m00001",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        },
+        {
+          "id": "v3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v3"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002",
+            "v3": "m00003"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2",
+            "m00003": "v3"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": {
+        "startIndex": 0,
+        "endIndex": 2,
+        "messageIds": [
+          "v1",
+          "v2",
+          "v3"
+        ],
+        "nestedBlockIds": [],
+        "boundaryKind": "message",
+        "protectedGaps": [],
+        "snappedBoundaries": [],
+        "reversedNote": "note: refs were given reversed (m00003→m00001), normalized to m00001..m00003"
+      },
+      "error": null
+    },
+    {
+      "name": "end-above-highest",
+      "startRef": "m00001",
+      "endRef": "m00099",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": {
+        "startIndex": 0,
+        "endIndex": 1,
+        "messageIds": [
+          "v1",
+          "v2"
+        ],
+        "nestedBlockIds": [],
+        "boundaryKind": "message",
+        "protectedGaps": [],
+        "snappedBoundaries": [
+          "endId=\"m00099\" is above this session's highest allocated ref (m00002) — clamped to it (refs are minted in order and never pre-allocated, so higher numbers do not exist yet). The range folds up to the last visible message."
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "dead-ref-snap",
+      "startRef": "m00003",
+      "endRef": "m00005",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        },
+        {
+          "id": "v4",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v4"
+        },
+        {
+          "id": "v5",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v5"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002",
+            "v4": "m00004",
+            "v5": "m00005"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2",
+            "m00004": "v4",
+            "m00005": "v5"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "deadRefs": [
+          "m00003"
+        ]
+      },
+      "result": {
+        "startIndex": 2,
+        "endIndex": 3,
+        "messageIds": [
+          "v4",
+          "v5"
+        ],
+        "nestedBlockIds": [],
+        "boundaryKind": "message",
+        "protectedGaps": [],
+        "snappedBoundaries": [
+          "startId=\"m00003\" no longer backs any visible message (its content was pruned or removed by the client) — anchored to the nearest visible message instead, so the range folds slightly less than requested."
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "hidden-orphan-snap",
+      "startRef": "m00003",
+      "endRef": "m00005",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        },
+        {
+          "id": "v5",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v5"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002",
+            "orphanCall": "m00003",
+            "v5": "m00005"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2",
+            "m00003": "orphanCall",
+            "m00005": "v5"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "hiddenOrphanRefs": [
+          "m00003"
+        ]
+      },
+      "result": {
+        "startIndex": 2,
+        "endIndex": 2,
+        "messageIds": [
+          "v5"
+        ],
+        "nestedBlockIds": [],
+        "boundaryKind": "message",
+        "protectedGaps": [],
+        "snappedBoundaries": [
+          "startId=\"m00003\" is a hidden orphan compress call (no matching block) — snapped to the next visible message after it instead."
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "unknown-above-highest",
+      "startRef": "m00099",
+      "endRef": "m00003",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v3"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v3": "m00003"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00003": "v3"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": null,
+      "error": {
+        "name": "BoundaryNotFoundError",
+        "code": "BOUNDARY_NOT_FOUND",
+        "kind": "unknown",
+        "endpoint": "start",
+        "message": "startId=\"m00099\" is above this session's highest allocated ref (m00003) — refs are minted in order and never pre-allocated, so it cannot exist in this session (stale artifact from an earlier generation, or a typo). run acp_status for current refs."
+      }
+    },
+    {
+      "name": "sparse-ref",
+      "startRef": "m00002",
+      "endRef": "m00003",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v3"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v3": "m00003"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00003": "v3"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": null,
+      "error": {
+        "name": "BoundaryNotFoundError",
+        "code": "BOUNDARY_NOT_FOUND",
+        "kind": "unknown",
+        "endpoint": "start",
+        "message": "startId=\"m00002\" was never allocated in this session or was pruned after allocation — the ref space is sparse, so a number at or below the highest is not necessarily present; this is not a cross-session ref. run acp_status for current refs."
+      }
+    },
+    {
+      "name": "block-unknown",
+      "startRef": "b99",
+      "endRef": "m00001",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001"
+          },
+          "byRef": {
+            "m00001": "v1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": null,
+      "error": {
+        "name": "BoundaryNotFoundError",
+        "code": "BOUNDARY_NOT_FOUND",
+        "kind": "unknown",
+        "endpoint": "start",
+        "message": "startId=\"b99\" does not exist in this session (typo or wrong session) — run acp_status for current refs."
+      }
+    },
+    {
+      "name": "inherited-owner",
+      "startRef": "m00001",
+      "endRef": "m00003",
+      "messages": [
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        },
+        {
+          "id": "v3",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v3"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "v1"
+            ],
+            "effectiveMessageIds": [
+              "v1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "v1",
+              "v2"
+            ],
+            "effectiveMessageIds": [
+              "v1",
+              "v2"
+            ],
+            "directBlockIds": [
+              "b1"
+            ],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002",
+            "v3": "m00003"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2",
+            "m00003": "v3"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": {
+        "startIndex": 0,
+        "endIndex": 1,
+        "messageIds": [
+          "v2",
+          "v3"
+        ],
+        "nestedBlockIds": [
+          "b2"
+        ],
+        "boundaryKind": "message",
+        "protectedGaps": [],
+        "snappedBoundaries": [
+          "startId=\"m00001\" refers to a message already compressed into an active block — anchored to the active block covering it instead."
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "synthetic-exclusion",
+      "startRef": "m00001",
+      "endRef": "m00004",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "acp_summary_b1",
+          "role": "system",
+          "contentType": "text",
+          "text": "summary"
+        },
+        {
+          "id": "acp_retrieved_m00004",
+          "role": "user",
+          "contentType": "text",
+          "text": "retrieved"
+        },
+        {
+          "id": "v4",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v4"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v4": "m00004"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00004": "v4"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": {
+        "startIndex": 0,
+        "endIndex": 3,
+        "messageIds": [
+          "v1",
+          "v4"
+        ],
+        "nestedBlockIds": [],
+        "boundaryKind": "message",
+        "protectedGaps": [],
+        "snappedBoundaries": []
+      },
+      "error": null
+    },
+    {
+      "name": "block-kind",
+      "startRef": "b1",
+      "endRef": "m00002",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "v1",
+              "v2"
+            ],
+            "effectiveMessageIds": [
+              "v1",
+              "v2"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": {
+        "startIndex": 0,
+        "endIndex": 1,
+        "messageIds": [
+          "v1",
+          "v2"
+        ],
+        "nestedBlockIds": [
+          "b1"
+        ],
+        "boundaryKind": "block",
+        "protectedGaps": [],
+        "snappedBoundaries": []
+      },
+      "error": null
+    },
+    {
+      "name": "invalid-ref",
+      "startRef": "zzz",
+      "endRef": "m00001",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001"
+          },
+          "byRef": {
+            "m00001": "v1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": null,
+      "error": {
+        "name": "Error",
+        "message": "Invalid boundary ref(s): startId=\"zzz\", endId=\"m00001\". Use mNNNNN or bN."
+      }
+    },
+    {
+      "name": "dead-no-neighbor",
+      "startRef": "m00003",
+      "endRef": "m00002",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        },
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        }
+      ],
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "deadRefs": [
+          "m00003"
+        ]
+      },
+      "result": null,
+      "error": {
+        "name": "BoundaryNotFoundError",
+        "code": "BOUNDARY_NOT_FOUND",
+        "kind": "consumed",
+        "endpoint": "start",
+        "message": "startId=\"m00003\" is a dead ref (its message was pruned or removed by the client) and no adjacent visible message exists to anchor to — nothing left to fold here. run acp_status for live refs."
+      }
+    },
+    {
+      "name": "direct-consumed",
+      "startRef": "m00001",
+      "endRef": "m00002",
+      "messages": [
+        {
+          "id": "v2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v2"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "v1"
+            ],
+            "effectiveMessageIds": [
+              "v1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001",
+            "v2": "m00002"
+          },
+          "byRef": {
+            "m00001": "v1",
+            "m00002": "v2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": null,
+      "error": {
+        "name": "BoundaryNotFoundError",
+        "code": "BOUNDARY_NOT_FOUND",
+        "kind": "consumed",
+        "endpoint": "start",
+        "message": "startId=\"m00001\" not found in visible context (likely consumed by an existing block)."
+      }
+    },
+    {
+      "name": "active-no-visible",
+      "startRef": "b1",
+      "endRef": "m00001",
+      "messages": [
+        {
+          "id": "v1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "v1"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "v9"
+            ],
+            "effectiveMessageIds": [
+              "v9"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "v1": "m00001"
+          },
+          "byRef": {
+            "m00001": "v1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "result": null,
+      "error": {
+        "name": "BoundaryNotFoundError",
+        "code": "BOUNDARY_NOT_FOUND",
+        "kind": "consumed",
+        "endpoint": "start",
+        "message": "startId=\"b1\" is an active block but none of its content (raw messages or rendered summary) is visible in the current context — run acp_status to verify."
+      }
+    }
+  ]
+}

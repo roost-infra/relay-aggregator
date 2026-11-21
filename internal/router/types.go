@@ -34,6 +34,10 @@ type Request struct {
 	InputEstimateTokens int64
 	MaxOutputTokens     int64
 	Deadline            time.Time
+	// RequestStartedAt is the instant the downstream request started. Pricing
+	// comparisons use it for peak windows; the zero value falls back to
+	// Snapshot.Now.
+	RequestStartedAt time.Time
 	// ExcludeUpstreams is the read-only set of upstream ids that already
 	// failed for this request and must not be selected again while retrying.
 	// The decider only reads it; callers must not mutate it after passing it.

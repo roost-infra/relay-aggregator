@@ -34,6 +34,41 @@ var allowedLogKeys = map[string]bool{
 	"cache_read_tokens":  true,
 	"cache_write_tokens": true,
 	"cost_minor":         true,
+	// Context-compression directive diagnostics (additive allowlist entries).
+	"directive_present":   true,
+	"directive_placement": true,
+	"context_body_bytes":  true,
+	"injected_tools":      true,
+	// Preflight (proactive pre-forward compression) diagnostics.
+	"preflight_evaluated":          true,
+	"preflight_round":              true,
+	"preflight_ranges":             true,
+	"preflight_payload_tokens":     true,
+	"preflight_target_tokens":      true,
+	"preflight_saved_tokens":       true,
+	"preflight_cache_safe":         true,
+	"preflight_cache_breaking":     true,
+	"preflight_invalidated_tokens": true,
+	"preflight_summary_tokens":     true,
+	"preflight_estimated_saving":   true,
+	"preflight_calls":              true,
+	"preflight_result":             true,
+	"preflight_provider":           true,
+	"preflight_cost_minor":         true,
+	// Roost tool usage counters (content-free).
+	"tool":          true,
+	"tool_calls":    true,
+	"tool_pages":    true,
+	"tool_seconds":  true,
+	"tool_chars":    true,
+	"tool_rounds":   true,
+	"tool_failures": true,
+	// Causal-memory adapter diagnostics (content-free).
+	"memory_retrieved_count": true,
+	"memory_injected_tokens": true,
+	"memory_injected_chars":  true,
+	"memory_write_status":    true,
+	"memory_duration_ms":     true,
 }
 
 func testNow() time.Time {
@@ -277,5 +312,61 @@ func TestLoggerConcurrentWrites(t *testing.T) {
 	records := decodeLogRecords(t, buf.String())
 	if len(records) != goroutines*recordsPerGoroutine {
 		t.Fatalf("len(records) = %d, want %d", len(records), goroutines*recordsPerGoroutine)
+	}
+}
+
+// TestLoggerDirectiveDiagnostics pins the content-free diagnostic surface the
+// two-phase nudge migration logs: the marker-present boolean (emitted for both
+// true and false), the position code, the rendered body size and the injected
+// tool names.
+func TestLoggerDirectiveDiagnostics(t *testing.T) {
+	var buf bytes.Buffer
+	logger := NewLogger(Options{Writer: &buf, MinLevel: LevelDebug, Now: testNow})
+	present := true
+	logger.Log(context.Background(), LevelInfo, "context compression", Fields{
+		RequestID:          "req-1",
+		Status:             "directive_injected",
+		DirectivePresent:   &present,
+		DirectivePlacement: "tail",
+		ContextBodyBytes:   7924,
+		InjectedTools:      "acp_status,compress,decompress,search_context",
+	})
+	absent := false
+	logger.Log(context.Background(), LevelWarn, "context compression", Fields{
+		RequestID:          "req-2",
+		Status:             "directive_misplaced",
+		ErrorCode:          "marker_missing",
+		DirectivePresent:   &absent,
+		DirectivePlacement: "tail",
+	})
+
+	records := decodeLogRecords(t, buf.String())
+	if len(records) != 2 {
+		t.Fatalf("len(records) = %d, want 2", len(records))
+	}
+	for key := range records[0] {
+		if !allowedLogKeys[key] {
+			t.Errorf("unexpected log key %q", key)
+		}
+	}
+	if got := records[0]["directive_present"]; got != true {
+		t.Errorf("directive_present = %v, want true", got)
+	}
+	if got := records[0]["directive_placement"]; got != "tail" {
+		t.Errorf("directive_placement = %v, want tail", got)
+	}
+	if got := records[0]["context_body_bytes"]; got != float64(7924) {
+		t.Errorf("context_body_bytes = %v, want 7924", got)
+	}
+	if got := records[0]["injected_tools"]; got != "acp_status,compress,decompress,search_context" {
+		t.Errorf("injected_tools = %v", got)
+	}
+	// A missing directive must log false, not omit the field: the pointer
+	// distinguishes "not a directive event" (nil) from "marker absent" (false).
+	if got, ok := records[1]["directive_present"]; !ok || got != false {
+		t.Errorf("directive_present = %v (present=%t), want an explicit false", got, ok)
+	}
+	if _, ok := records[1]["context_body_bytes"]; ok {
+		t.Error("context_body_bytes emitted for a zero body")
 	}
 }

@@ -1,0 +1,5428 @@
+{
+  "retireCases": [
+    {
+      "name": "retires an active block",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b1"
+      ],
+      "expected": {
+        "applied": [
+          "b1"
+        ],
+        "noop": [],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "second retire is a noop",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b1"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [
+          "b1"
+        ],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "unknown block fails",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b99"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [],
+        "failed": [
+          {
+            "id": "b99",
+            "reason": "b99 does not exist in this session — run acp_status for the current block list"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "malformed id fails",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "zz"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [],
+        "failed": [
+          {
+            "id": "zz",
+            "reason": "\"zz\" is not a valid block id (expected e.g. b5)"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "inactive block is rejected",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b3"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [],
+        "failed": [
+          {
+            "id": "b3",
+            "reason": "b3 is not active (distilled into a higher tier or deactivated) — only active blocks can be operated on"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "numeric ref resolves",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "1"
+      ],
+      "expected": {
+        "applied": [
+          "b1"
+        ],
+        "noop": [],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "padded ref resolves",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b001"
+      ],
+      "expected": {
+        "applied": [
+          "b1"
+        ],
+        "noop": [],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "surrounding whitespace is trimmed",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "  b2  "
+      ],
+      "expected": {
+        "applied": [
+          "b2"
+        ],
+        "noop": [],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic",
+            "retired": true
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "duplicate ids report apply then noop",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b1",
+        "b1"
+      ],
+      "expected": {
+        "applied": [
+          "b1"
+        ],
+        "noop": [
+          "b1"
+        ],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "mixed batch reports apply, noop and failure",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b1",
+        "b4",
+        "b99",
+        "zz"
+      ],
+      "expected": {
+        "applied": [
+          "b1"
+        ],
+        "noop": [
+          "b4"
+        ],
+        "failed": [
+          {
+            "id": "b99",
+            "reason": "b99 does not exist in this session — run acp_status for the current block list"
+          },
+          {
+            "id": "zz",
+            "reason": "\"zz\" is not a valid block id (expected e.g. b5)"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "retiring a retired block stays a noop",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b4"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [
+          "b4"
+        ],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    }
+  ],
+  "restoreCases": [
+    {
+      "name": "restores a retired block",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b4"
+      ],
+      "expected": {
+        "applied": [
+          "b4"
+        ],
+        "noop": [],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": false
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "second restore is a noop",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b4"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [
+          "b4"
+        ],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "restoring a never-retired block is a noop",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b1"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [
+          "b1"
+        ],
+        "failed": []
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "restore unknown fails",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b99"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [],
+        "failed": [
+          {
+            "id": "b99",
+            "reason": "b99 does not exist in this session — run acp_status for the current block list"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "restore malformed fails",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "zz"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [],
+        "failed": [
+          {
+            "id": "zz",
+            "reason": "\"zz\" is not a valid block id (expected e.g. b5)"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "restore inactive fails",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b3"
+      ],
+      "expected": {
+        "applied": [],
+        "noop": [],
+        "failed": [
+          {
+            "id": "b3",
+            "reason": "b3 is not active (distilled into a higher tier or deactivated) — only active blocks can be operated on"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "mixed restore batch",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "ids": [
+        "b4",
+        "b1",
+        "b99"
+      ],
+      "expected": {
+        "applied": [
+          "b4"
+        ],
+        "noop": [
+          "b1"
+        ],
+        "failed": [
+          {
+            "id": "b99",
+            "reason": "b99 does not exist in this session — run acp_status for the current block list"
+          }
+        ]
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": false
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    }
+  ],
+  "rewriteCases": [
+    {
+      "name": "rewrites an active block and stamps the clock",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b1",
+      "newSummary": "replacement summary text",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": true,
+        "blockId": "b1",
+        "prevChars": 13,
+        "newChars": 24
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "replacement summary text",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "previousSummary": "first summary",
+            "rewrittenAt": 1700000000000
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "trims the supplied summary",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b1",
+      "newSummary": "   padded replacement   ",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": true,
+        "blockId": "b1",
+        "prevChars": 13,
+        "newChars": 18
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "padded replacement",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "previousSummary": "first summary",
+            "rewrittenAt": 1700000000000
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "numeric ref resolves",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "1",
+      "newSummary": "numeric ref replacement",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": true,
+        "blockId": "b1",
+        "prevChars": 13,
+        "newChars": 23
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "numeric ref replacement",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "previousSummary": "first summary",
+            "rewrittenAt": 1700000000000
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "blank summary is rejected",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b1",
+      "newSummary": "   ",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": false,
+        "id": "b1",
+        "reason": "summary must be non-empty text"
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "identical summary is rejected",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b1",
+      "newSummary": "first summary",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": false,
+        "id": "b1",
+        "reason": "new summary is identical to the current one — nothing to do"
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "whitespace-only difference is rejected",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b1",
+      "newSummary": "  first summary  ",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": false,
+        "id": "b1",
+        "reason": "new summary is identical to the current one — nothing to do"
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "unknown block is rejected",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b99",
+      "newSummary": "x",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": false,
+        "id": "b99",
+        "reason": "b99 does not exist in this session — run acp_status for the current block list"
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "malformed id is rejected",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "zz",
+      "newSummary": "x",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": false,
+        "id": "zz",
+        "reason": "\"zz\" is not a valid block id (expected e.g. b5)"
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "inactive block is rejected",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b3",
+      "newSummary": "x",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": false,
+        "id": "b3",
+        "reason": "b3 is not active (distilled into a higher tier or deactivated) — only active blocks can be operated on"
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "retired but active block still rewrites",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b4",
+      "newSummary": "rewritten retired summary",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": true,
+        "blockId": "b4",
+        "prevChars": 11,
+        "newChars": 25
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "rewritten retired summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true,
+            "previousSummary": "retired one",
+            "rewrittenAt": 1700000000000
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "unicode summary reports utf16 char counts",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic"
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b2",
+      "newSummary": "改写后的摘要内容",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": true,
+        "blockId": "b2",
+        "prevChars": 14,
+        "newChars": 8
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "改写后的摘要内容",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "topic",
+            "previousSummary": "second summary",
+            "rewrittenAt": 1700000000000
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    },
+    {
+      "name": "a second rewrite keeps only one previous summary",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "second replacement",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "previousSummary": "first summary",
+            "rewrittenAt": 1
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "raw": "b2",
+      "newSummary": "third replacement",
+      "nowMillis": 1700000000000,
+      "expected": {
+        "ok": true,
+        "blockId": "b2",
+        "prevChars": 18,
+        "newChars": 17
+      },
+      "stateAfter": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "third replacement",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "previousSummary": "second replacement",
+            "rewrittenAt": 1700000000000
+          },
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "first summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false
+          },
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "retired one",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 42,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "retired": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      }
+    }
+  ]
+}

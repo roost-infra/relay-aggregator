@@ -1,0 +1,2222 @@
+{
+  "blockDocCases": [
+    {
+      "name": "active and inactive blocks are both searchable",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "live content",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": "active"
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "old content",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false,
+            "topic": "archived"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "active live content",
+          "title": "active",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "archived old content",
+          "title": "archived",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "absent topic renders an empty title and a leading-space text",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b3",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "no topic here",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": " no topic here",
+          "title": "b3",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "empty-string topic is preserved",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b4",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "empty topic",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "topic": ""
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": " empty topic",
+          "title": "",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "tier and compressedTokens ride along",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b5",
+            "runId": "r1",
+            "tier": 2,
+            "summary": "tiered",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 321,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": " tiered",
+          "title": "b5",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 321
+        }
+      ]
+    }
+  ],
+  "messageDocCases": [
+    {
+      "name": "roles, block ids and tokens",
+      "messages": [
+        {
+          "ref": "m00100",
+          "role": "user",
+          "text": "how does auth work",
+          "blockId": "b1"
+        },
+        {
+          "ref": "m00200",
+          "role": "tool",
+          "text": "auth.ts: 401 handler",
+          "blockId": "b1",
+          "tokens": 12,
+          "tier": 2
+        },
+        {
+          "ref": "m00300",
+          "role": "assistant",
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "how does auth work",
+          "title": "user: how does auth work",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "auth.ts: 401 handler",
+          "title": "tool: auth.ts: 401 handler",
+          "role": "tool",
+          "blockId": "b1",
+          "tier": 2,
+          "tokens": 12
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "assistant: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": "assistant"
+        }
+      ]
+    }
+  ],
+  "searchCases": [
+    {
+      "name": "defaults find an active block",
+      "query": "auth",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.0286496350364962,
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "preview": "implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "tokens": 40
+        },
+        {
+          "kind": "block",
+          "ref": "b1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1,
+          "title": "Auth",
+          "preview": "Auth Auth token refresh",
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "blockId": "b4",
+          "tier": 1,
+          "score": 0.7804545454545453,
+          "title": "Archive",
+          "preview": "Archive old auth token logic",
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "blockId": "b5",
+          "tier": 2,
+          "score": 0.19999999999999998,
+          "title": "compress",
+          "preview": "compress the compress utility",
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "blockId": "b5",
+          "tier": 1,
+          "score": 0.19999999999999998,
+          "title": "assistant: the compress utility folds spent turns",
+          "preview": "the compress utility folds spent turns",
+          "role": "assistant",
+          "tokens": 25
+        }
+      ]
+    },
+    {
+      "name": "inactive blocks are searchable",
+      "query": "archived",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b4",
+          "blockId": "b4",
+          "tier": 1,
+          "score": 0.3,
+          "title": "Archive",
+          "preview": "Archive old auth token logic",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "message hits carry the owning block",
+      "query": "jwt",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.0499999999999998,
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "preview": "implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "tokens": 40
+        }
+      ]
+    },
+    {
+      "name": "role weighting ranks user above tool",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m-tool",
+          "text": "match match here",
+          "title": "tool: match match here",
+          "role": "tool",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m-user",
+          "text": "match match here",
+          "title": "user: match match here",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m-assistant",
+          "text": "match match here",
+          "title": "assistant: match match here",
+          "role": "assistant",
+          "blockId": "b1"
+        }
+      ],
+      "query": "match",
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m-user",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.5,
+          "title": "user: match match here",
+          "preview": "match match here",
+          "role": "user"
+        },
+        {
+          "kind": "message",
+          "ref": "m-assistant",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1,
+          "title": "assistant: match match here",
+          "preview": "match match here",
+          "role": "assistant"
+        },
+        {
+          "kind": "message",
+          "ref": "m-tool",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 0.6,
+          "title": "tool: match match here",
+          "preview": "match match here",
+          "role": "tool"
+        }
+      ]
+    },
+    {
+      "name": "limit truncates the ranked list",
+      "query": "deploy",
+      "options": {
+        "limit": 1
+      },
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b3",
+          "blockId": "b3",
+          "tier": 1,
+          "score": 1,
+          "title": "Deploy",
+          "preview": "Deploy deploy pipeline stages",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "preview centres on the match",
+      "query": "NEEDLE",
+      "options": {
+        "previewLength": 40
+      },
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 0.44999999999999996,
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "preview": "implement jwt refresh endpoint for the a",
+          "role": "user",
+          "tokens": 40
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "blockId": "b2",
+          "tier": 1,
+          "score": 0.3,
+          "title": "DB",
+          "preview": "DB database connection pool",
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "blockId": "b3",
+          "tier": 1,
+          "score": 0.3,
+          "title": "Deploy",
+          "preview": "Deploy deploy pipeline stages",
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "blockId": "b2",
+          "tier": 1,
+          "score": 0.18,
+          "title": "tool: postgres connection string pool config",
+          "preview": "postgres connection string pool config",
+          "role": "tool",
+          "tokens": 30
+        }
+      ]
+    },
+    {
+      "name": "minScore filters weak matches",
+      "query": "pipeline",
+      "options": {
+        "minScore": 0.5
+      },
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b3",
+          "blockId": "b3",
+          "tier": 1,
+          "score": 1,
+          "title": "Deploy",
+          "preview": "Deploy deploy pipeline stages",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "substring algorithm counts occurrences",
+      "query": "auth",
+      "options": {
+        "algorithm": "substring"
+      },
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 2,
+          "title": "Auth",
+          "preview": "Auth Auth token refresh",
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.5,
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "preview": "implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "tokens": 40
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "blockId": "b4",
+          "tier": 1,
+          "score": 1,
+          "title": "Archive",
+          "preview": "Archive old auth token logic",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "bm25 algorithm",
+      "query": "auth",
+      "options": {
+        "algorithm": "bm25"
+      },
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.376036781092631,
+          "title": "Auth",
+          "preview": "Auth Auth token refresh",
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.137490258822923,
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "preview": "implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "tokens": 40
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "blockId": "b4",
+          "tier": 1,
+          "score": 0.9444616088408513,
+          "title": "Archive",
+          "preview": "Archive old auth token logic",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "fuzzy algorithm",
+      "query": "tokan",
+      "options": {
+        "algorithm": "fuzzy"
+      },
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 0.5,
+          "title": "Auth",
+          "preview": "Auth Auth token refresh",
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "blockId": "b4",
+          "tier": 1,
+          "score": 0.5,
+          "title": "Archive",
+          "preview": "Archive old auth token logic",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "hybrid typo tolerance",
+      "query": "tokan",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 0.3,
+          "title": "Auth",
+          "preview": "Auth Auth token refresh",
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "blockId": "b4",
+          "tier": 1,
+          "score": 0.3,
+          "title": "Archive",
+          "preview": "Archive old auth token logic",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "hybrid stemming matches morphology",
+      "query": "compressed",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": [
+        {
+          "kind": "block",
+          "ref": "b5",
+          "blockId": "b5",
+          "tier": 2,
+          "score": 1,
+          "title": "compress",
+          "preview": "compress the compress utility",
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "blockId": "b5",
+          "tier": 1,
+          "score": 0.7441176470588236,
+          "title": "assistant: the compress utility folds spent turns",
+          "preview": "the compress utility folds spent turns",
+          "role": "assistant",
+          "tokens": 25
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 0.2571428571428571,
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "preview": "implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "tokens": 40
+        },
+        {
+          "kind": "block",
+          "ref": "b1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 0.0857142857142857,
+          "title": "Auth",
+          "preview": "Auth Auth token refresh",
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "blockId": "b2",
+          "tier": 1,
+          "score": 0.0857142857142857,
+          "title": "DB",
+          "preview": "DB database connection pool",
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "blockId": "b2",
+          "tier": 1,
+          "score": 0.07714285714285714,
+          "title": "tool: postgres connection string pool config",
+          "preview": "postgres connection string pool config",
+          "role": "tool",
+          "tokens": 30
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "blockId": "b3",
+          "tier": 1,
+          "score": 0.04285714285714285,
+          "title": "Deploy",
+          "preview": "Deploy deploy pipeline stages",
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "name": "empty query returns nothing",
+      "query": "",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "whitespace-only query returns nothing",
+      "query": "   ",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "unknown algorithm returns nothing",
+      "query": "auth",
+      "options": {
+        "algorithm": "nope"
+      },
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b1",
+          "text": "Auth Auth token refresh",
+          "title": "Auth",
+          "blockId": "b1",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b2",
+          "text": "DB database connection pool",
+          "title": "DB",
+          "blockId": "b2",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b3",
+          "text": "Deploy deploy pipeline stages",
+          "title": "Deploy",
+          "blockId": "b3",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b4",
+          "text": "Archive old auth token logic",
+          "title": "Archive",
+          "blockId": "b4",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "block",
+          "ref": "b5",
+          "text": "compress the compress utility",
+          "title": "compress",
+          "blockId": "b5",
+          "tier": 2,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00100",
+          "text": "implement jwt refresh endpoint for the auth service",
+          "title": "user: implement jwt refresh endpoint for the auth service",
+          "role": "user",
+          "blockId": "b1",
+          "tokens": 40
+        },
+        {
+          "kind": "message",
+          "ref": "m00200",
+          "text": "postgres connection string pool config",
+          "title": "tool: postgres connection string pool config",
+          "role": "tool",
+          "blockId": "b2",
+          "tokens": 30
+        },
+        {
+          "kind": "message",
+          "ref": "m00300",
+          "text": "the compress utility folds spent turns",
+          "title": "assistant: the compress utility folds spent turns",
+          "role": "assistant",
+          "blockId": "b5",
+          "tokens": 25
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "roleWeights override equalizes roles",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m-tool",
+          "text": "match match here",
+          "title": "tool: match match here",
+          "role": "tool",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m-user",
+          "text": "match match here",
+          "title": "user: match match here",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m-assistant",
+          "text": "match match here",
+          "title": "assistant: match match here",
+          "role": "assistant",
+          "blockId": "b1"
+        }
+      ],
+      "query": "match",
+      "options": {
+        "roleWeights": {
+          "user": 1,
+          "assistant": 1,
+          "tool": 1,
+          "block": 1
+        }
+      },
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m-tool",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1,
+          "title": "tool: match match here",
+          "preview": "match match here",
+          "role": "tool"
+        },
+        {
+          "kind": "message",
+          "ref": "m-user",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1,
+          "title": "user: match match here",
+          "preview": "match match here",
+          "role": "user"
+        },
+        {
+          "kind": "message",
+          "ref": "m-assistant",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1,
+          "title": "assistant: match match here",
+          "preview": "match match here",
+          "role": "assistant"
+        }
+      ]
+    },
+    {
+      "name": "cjk substring query",
+      "docs": [
+        {
+          "kind": "block",
+          "ref": "b7",
+          "text": "用户认证 实现了用户登录认证流程",
+          "title": "用户认证",
+          "blockId": "b7",
+          "tier": 1,
+          "tokens": 0
+        },
+        {
+          "kind": "message",
+          "ref": "m00400",
+          "text": "请搜索登录流程与身份验证",
+          "title": "user: 请搜索登录流程与身份验证",
+          "role": "user",
+          "blockId": "b6"
+        }
+      ],
+      "query": "登录",
+      "options": {
+        "algorithm": "substring"
+      },
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m00400",
+          "blockId": "b6",
+          "tier": 1,
+          "score": 1.5,
+          "title": "user: 请搜索登录流程与身份验证",
+          "preview": "请搜索登录流程与身份验证",
+          "role": "user"
+        },
+        {
+          "kind": "block",
+          "ref": "b7",
+          "blockId": "b7",
+          "tier": 1,
+          "score": 1,
+          "title": "用户认证",
+          "preview": "用户认证 实现了用户登录认证流程",
+          "tokens": 0
+        }
+      ]
+    }
+  ],
+  "previewCases": [
+    {
+      "name": "preview centres on the matched term",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m00900",
+          "text": "padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding  NEEDLE found here more more more more more more more more more more more more more more more more more more more more ",
+          "title": "assistant: padding padding padding padding padding padding padding padd",
+          "role": "assistant",
+          "blockId": "b1"
+        }
+      ],
+      "query": "NEEDLE",
+      "options": {
+        "previewLength": 40
+      },
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m00900",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1,
+          "title": "assistant: padding padding padding padding padding padding padding padd",
+          "preview": "…padding  NEEDLE found here more more mo…",
+          "role": "assistant"
+        }
+      ]
+    },
+    {
+      "name": "preview falls back to the head",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m00900",
+          "text": "padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding padding  NEEDLE found here more more more more more more more more more more more more more more more more more more more more ",
+          "title": "assistant: padding padding padding padding padding padding padding padd",
+          "role": "assistant",
+          "blockId": "b1"
+        }
+      ],
+      "query": "absent",
+      "options": {
+        "previewLength": 20
+      },
+      "expected": []
+    },
+    {
+      "name": "duplicate docs keep the first position for ties",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "text": "match match here",
+          "title": "user: match match here",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m2",
+          "text": "match match here",
+          "title": "user: match match here",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m3",
+          "text": "match match here",
+          "title": "tool: match match here",
+          "role": "tool",
+          "blockId": "b1"
+        }
+      ],
+      "query": "match",
+      "options": {},
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.5,
+          "title": "user: match match here",
+          "preview": "match match here",
+          "role": "user"
+        },
+        {
+          "kind": "message",
+          "ref": "m2",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.5,
+          "title": "user: match match here",
+          "preview": "match match here",
+          "role": "user"
+        },
+        {
+          "kind": "message",
+          "ref": "m3",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 0.6,
+          "title": "tool: match match here",
+          "preview": "match match here",
+          "role": "tool"
+        }
+      ]
+    }
+  ],
+  "asyncCases": [
+    {
+      "name": "semantic scores by cosine",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "text": "aaa login flow",
+          "title": "user: aaa login flow",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m2",
+          "text": "0123456789abcdef",
+          "title": "tool: 0123456789abcdef",
+          "role": "tool",
+          "blockId": "b2"
+        },
+        {
+          "kind": "message",
+          "ref": "m3",
+          "text": "aaa",
+          "title": "assistant: aaa",
+          "role": "assistant",
+          "blockId": "b1"
+        }
+      ],
+      "query": "aaa",
+      "options": {
+        "algorithm": "semantic-test"
+      },
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.259355235728227,
+          "title": "user: aaa login flow",
+          "preview": "aaa login flow",
+          "role": "user"
+        },
+        {
+          "kind": "message",
+          "ref": "m3",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.0000000000000002,
+          "title": "assistant: aaa",
+          "preview": "aaa",
+          "role": "assistant"
+        },
+        {
+          "kind": "message",
+          "ref": "m2",
+          "blockId": "b2",
+          "tier": 1,
+          "score": 0.44990271321905556,
+          "title": "tool: 0123456789abcdef",
+          "preview": "0123456789abcdef",
+          "role": "tool"
+        }
+      ]
+    },
+    {
+      "name": "semantic limit applies after scoring",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "text": "aaa login flow",
+          "title": "user: aaa login flow",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m2",
+          "text": "0123456789abcdef",
+          "title": "tool: 0123456789abcdef",
+          "role": "tool",
+          "blockId": "b2"
+        },
+        {
+          "kind": "message",
+          "ref": "m3",
+          "text": "aaa",
+          "title": "assistant: aaa",
+          "role": "assistant",
+          "blockId": "b1"
+        }
+      ],
+      "query": "aaa",
+      "options": {
+        "algorithm": "semantic-test",
+        "limit": 1
+      },
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.259355235728227,
+          "title": "user: aaa login flow",
+          "preview": "aaa login flow",
+          "role": "user"
+        }
+      ]
+    },
+    {
+      "name": "async entry accepts sync algorithms",
+      "docs": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "text": "aaa login flow",
+          "title": "user: aaa login flow",
+          "role": "user",
+          "blockId": "b1"
+        },
+        {
+          "kind": "message",
+          "ref": "m2",
+          "text": "0123456789abcdef",
+          "title": "tool: 0123456789abcdef",
+          "role": "tool",
+          "blockId": "b2"
+        },
+        {
+          "kind": "message",
+          "ref": "m3",
+          "text": "aaa",
+          "title": "assistant: aaa",
+          "role": "assistant",
+          "blockId": "b1"
+        }
+      ],
+      "query": "login",
+      "options": {
+        "algorithm": "hybrid"
+      },
+      "expected": [
+        {
+          "kind": "message",
+          "ref": "m1",
+          "blockId": "b1",
+          "tier": 1,
+          "score": 1.5,
+          "title": "user: aaa login flow",
+          "preview": "aaa login flow",
+          "role": "user"
+        }
+      ]
+    }
+  ],
+  "asyncSyncError": "searchBlocks: algorithm \"semantic-test\" is async (e.g. semantic). Use searchBlocksAsync() instead.",
+  "mismatchResult": [],
+  "defaultAlgorithm": "hybrid",
+  "defaultRoleWeights": {
+    "user": 1.5,
+    "assistant": 1,
+    "tool": 0.6,
+    "block": 1
+  },
+  "builtinNames": [
+    "substring",
+    "bm25",
+    "fuzzy",
+    "hybrid"
+  ]
+}

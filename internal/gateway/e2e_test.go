@@ -82,29 +82,6 @@ func TestE2EPlatformTimeoutFailsClosed(t *testing.T) {
 	}
 }
 
-// TestE2EStreamRejected is a Phase 1 acceptance case: stream=true is rejected
-// explicitly and never forwarded.
-func TestE2EStreamRejected(t *testing.T) {
-	t.Parallel()
-	h := newHarness(t, harnessOptions{})
-	body := `{"model":"placeholder-chat","stream":true,"max_tokens":64,"messages":[{"role":"user","content":"hello"}]}`
-	resp, raw := h.chat(body, nil)
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400; body=%s", resp.StatusCode, raw)
-	}
-	if code := parseErrorCode(t, raw); code != "stream_not_supported" {
-		t.Fatalf("code = %q, want stream_not_supported", code)
-	}
-	if got := h.platform.CallCount(platformmock.OpIntrospect); got != 0 {
-		t.Fatalf("introspect calls = %d, want 0", got)
-	}
-	for i, up := range h.upstreams {
-		if got := up.RequestCount(); got != 0 {
-			t.Fatalf("upstream[%d] requests = %d, want 0", i, got)
-		}
-	}
-}
-
 // TestE2ESuccessSettlesExactlyOnce walks the full Phase 1 happy path: auth,
 // reserve, route, forward, usage, settle and outbox ack.
 func TestE2ESuccessSettlesExactlyOnce(t *testing.T) {
@@ -147,6 +124,58 @@ func TestE2ESuccessSettlesExactlyOnce(t *testing.T) {
 	// Cheapest must choose the configured cheaper upstream.
 	if h.upstreams[0].RequestCount() != 1 || h.upstreams[1].RequestCount() != 0 {
 		t.Fatalf("upstream request counts = %d/%d, want 1/0", h.upstreams[0].RequestCount(), h.upstreams[1].RequestCount())
+	}
+}
+
+// TestE2ETieredSettlementUsesActualPromptTokens covers the full gateway path:
+// the tier is estimated for the reservation from the prompt estimate, then
+// re-selected at settlement from the usage the upstream actually reported. The
+// settle plan also carries the request start instant for peak evaluation.
+func TestE2ETieredSettlementUsesActualPromptTokens(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t, harnessOptions{mutateConfig: func(cfg *config.Config) {
+		cfg.Models[0].Tiers = []config.PriceTierConfig{
+			{MaxInputTokens: 1000, InputMinorPerMillion: 1000000, OutputMinorPerMillion: 2000000},
+			{MaxInputTokens: 0, InputMinorPerMillion: 2000000, OutputMinorPerMillion: 4000000},
+		}
+	}})
+	h.upstreams[0].PushScenario(upstreammock.Scenario{
+		Mode:         upstreammock.ModeSuccess,
+		HTTPStatus:   http.StatusOK,
+		Content:      "tiered response",
+		InputTokens:  1001,
+		OutputTokens: 500,
+	})
+
+	resp, body := h.chat(chatRequestBody(2000), nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", resp.StatusCode, body)
+	}
+	requestID := resp.Header.Get("X-Request-Id")
+	h.waitFor("tiered request settled", 2*time.Second, func() bool {
+		return h.requestRecord(t, requestID).State == usage.RequestSettled
+	})
+	plans := h.recorder.settlePlans()
+	if len(plans) != 1 {
+		t.Fatalf("settle plans = %d, want 1", len(plans))
+	}
+	if plans[0].RateCard == nil {
+		t.Fatal("settle plan has no rate card")
+	}
+	if plans[0].RequestStartedAt.IsZero() {
+		t.Fatal("settle plan has no request start instant")
+	}
+	// 1001 * 2.0 + 500 * 4.0 = 4002 upstream; 1.2x => 4802.4 -> 4802.
+	record := h.requestRecord(t, requestID)
+	if record.UpstreamCostMinor == nil || *record.UpstreamCostMinor != 4002 {
+		t.Fatalf("upstream cost = %v, want 4002 from the long-context tier", record.UpstreamCostMinor)
+	}
+	if record.DownstreamRevenueMinor == nil || *record.DownstreamRevenueMinor != 4802 {
+		t.Fatalf("downstream revenue = %v, want 4802", record.DownstreamRevenueMinor)
+	}
+	attempts := h.attempts(t, requestID)
+	if len(attempts) != 1 || attempts[0].UpstreamCostMinor == nil || *attempts[0].UpstreamCostMinor != 4002 {
+		t.Fatalf("attempts = %+v, want one attempt with upstream cost 4002", attempts)
 	}
 }
 

@@ -1,0 +1,1810 @@
+{
+  "merges": [
+    {
+      "name": "defaults",
+      "limit": 100000,
+      "overrides": {},
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      }
+    },
+    {
+      "name": "nested-merge",
+      "limit": 200000,
+      "overrides": {
+        "tiers": {
+          "enabled": false,
+          "tier2Trigger": 7
+        },
+        "nudge": {
+          "growthFloor": 1234,
+          "maxEstimateHoldRounds": 0
+        },
+        "promotionThreshold": 9,
+        "truncate": {
+          "threshold": 1
+        },
+        "compress": {
+          "minSummaryLength": 5
+        },
+        "protectedTools": [
+          "durable/*"
+        ],
+        "protectedLatestTools": [
+          "todo_*"
+        ],
+        "neverPreserveRecentTools": [
+          "read"
+        ],
+        "preserveRecentTools": [
+          "bash"
+        ],
+        "preserveRecentMessages": 7,
+        "preserveRecentTokens": 42,
+        "modelContextLimit": 123456,
+        "absorb": {
+          "enabled": true,
+          "toolName": "acp_absorb",
+          "minToolTokens": 0,
+          "contextThresholdPct": 1
+        },
+        "crush": {
+          "enabled": true,
+          "minReduction": 0.5
+        },
+        "ccr": {
+          "enabled": true,
+          "minToolTokens": 100
+        }
+      },
+      "config": {
+        "tiers": {
+          "enabled": false,
+          "tier2Trigger": 7,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 1234,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 0
+        },
+        "promotionThreshold": 9,
+        "truncate": {
+          "threshold": 1,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 5
+        },
+        "protectedTools": [
+          "durable/*"
+        ],
+        "protectedLatestTools": [
+          "todo_*"
+        ],
+        "preserveRecentMessages": 7,
+        "preserveRecentTokens": 42,
+        "modelContextLimit": 123456,
+        "absorb": {
+          "enabled": true,
+          "toolName": "acp_absorb",
+          "minToolTokens": 0,
+          "contextThresholdPct": 1,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": true,
+          "minReduction": 0.5
+        },
+        "ccr": {
+          "enabled": true,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 100,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        },
+        "neverPreserveRecentTools": [
+          "read"
+        ],
+        "preserveRecentTools": [
+          "bash"
+        ]
+      }
+    },
+    {
+      "name": "explicit-zero-and-empty",
+      "limit": 100000,
+      "overrides": {
+        "tiers": {
+          "enabled": false,
+          "tier2Trigger": 1,
+          "tier3Trigger": 2
+        },
+        "absorb": {
+          "enabled": false,
+          "toolName": "",
+          "minToolTokens": 0,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "",
+          "minToolTokens": 0,
+          "excludeTools": [],
+          "maxHeadChars": 0,
+          "retrieveInlineTokens": 7
+        },
+        "rules": {
+          "enabled": true,
+          "maxRules": 3,
+          "maxRuleChars": 50
+        },
+        "blockOps": {
+          "enabled": true
+        },
+        "messageFilters": {
+          "enabled": true,
+          "filters": {
+            "demo": {
+              "enabled": false
+            }
+          }
+        }
+      },
+      "config": {
+        "tiers": {
+          "enabled": false,
+          "tier2Trigger": 1,
+          "tier3Trigger": 2
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "",
+          "minToolTokens": 0,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "",
+          "minToolTokens": 0,
+          "excludeTools": [],
+          "maxHeadChars": 0,
+          "retrieveInlineTokens": 7
+        },
+        "rules": {
+          "enabled": true,
+          "maxRules": 3,
+          "maxRuleChars": 50
+        },
+        "blockOps": {
+          "enabled": true
+        },
+        "messageFilters": {
+          "enabled": true,
+          "filters": {
+            "demo": {
+              "enabled": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-nested-object",
+      "limit": 100000,
+      "overrides": {
+        "tiers": {},
+        "nudge": {},
+        "truncate": {},
+        "compress": {},
+        "absorb": {},
+        "crush": {},
+        "ccr": {}
+      },
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      }
+    }
+  ],
+  "validation": [
+    {
+      "name": "valid-defaults",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": []
+    },
+    {
+      "name": "model-limit",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": -1,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "modelContextLimit must be a positive number"
+      ]
+    },
+    {
+      "name": "min-above-max",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.8,
+          "minContextLimitPct": 0.9,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "nudge.minContextLimitPct must not exceed nudge.maxContextLimitPct"
+      ]
+    },
+    {
+      "name": "max-above-emergency",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.99,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "nudge.maxContextLimitPct must not exceed nudge.emergencyThresholdPct"
+      ]
+    },
+    {
+      "name": "negative-pressure-benefit",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2,
+          "minPressureBenefitTokens": -1
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "nudge.minPressureBenefitTokens must be finite and >= 0"
+      ]
+    },
+    {
+      "name": "promotion",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 0,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "promotionThreshold must be >= 1"
+      ]
+    },
+    {
+      "name": "truncate-zero",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "truncate.threshold must be in (0, 1]"
+      ]
+    },
+    {
+      "name": "truncate-high",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 1.2,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "truncate.threshold must be in (0, 1]"
+      ]
+    },
+    {
+      "name": "terminal-negative",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": -1
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "truncate.terminalEscapeAfter must be an integer >= 0"
+      ]
+    },
+    {
+      "name": "tier-trigger",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 0,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "tier triggers must be >= 1"
+      ]
+    },
+    {
+      "name": "tier-order",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 1000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "tiers.tier3Trigger must be greater than tiers.tier2Trigger"
+      ]
+    },
+    {
+      "name": "tier-growth",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2,
+          "tierGrowthTokens": {
+            "t1": 0,
+            "t2": 2
+          }
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "nudge.tierGrowthTokens.t1 must be a positive number"
+      ]
+    },
+    {
+      "name": "absorb-no-name",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": true,
+          "toolName": "",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "absorb.toolName must be a non-empty string when enabled"
+      ]
+    },
+    {
+      "name": "absorb-min",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": -1,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "absorb.minToolTokens must be >= 0"
+      ]
+    },
+    {
+      "name": "absorb-pct",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 1.5,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "absorb.contextThresholdPct must be in [0, 1]"
+      ]
+    },
+    {
+      "name": "rules-max-rules",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        },
+        "rules": {
+          "maxRules": 0
+        }
+      },
+      "errors": [
+        "rules.maxRules must be >= 1"
+      ]
+    },
+    {
+      "name": "rules-max-chars",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        },
+        "rules": {
+          "maxRuleChars": 0
+        }
+      },
+      "errors": [
+        "rules.maxRuleChars must be >= 1"
+      ]
+    },
+    {
+      "name": "crush-zero",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "crush.minReduction must be in (0, 1]"
+      ]
+    },
+    {
+      "name": "crush-high",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 1.2
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "crush.minReduction must be in (0, 1]"
+      ]
+    },
+    {
+      "name": "ccr-no-name",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": true,
+          "toolName": "",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "ccr.toolName must be a non-empty string when enabled"
+      ]
+    },
+    {
+      "name": "ccr-min",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": -1,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "ccr.minToolTokens must be >= 0"
+      ]
+    },
+    {
+      "name": "ccr-head",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 1000,
+          "tier3Trigger": 2000
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.75,
+          "minContextLimitPct": 0.45,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 5,
+        "truncate": {
+          "threshold": 0.95,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": 100000,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": -1
+        }
+      },
+      "errors": [
+        "ccr.maxHeadChars must be >= 0"
+      ]
+    },
+    {
+      "name": "accumulated-order",
+      "config": {
+        "tiers": {
+          "enabled": true,
+          "tier2Trigger": 0,
+          "tier3Trigger": 1
+        },
+        "nudge": {
+          "maxContextLimitPct": 0.8,
+          "minContextLimitPct": 0.9,
+          "frequency": 5,
+          "iterationThreshold": 15,
+          "force": "soft",
+          "growthRatio": 0.05,
+          "growthFloor": 50000,
+          "growthCap": 50000,
+          "minGrowthFloor": 20000,
+          "minGrowthRatio": 0.45,
+          "emergencyThresholdPct": 0.95,
+          "tier2GrowthMultiplier": 1.5,
+          "requireUsageSampleForPressure": true,
+          "maxEstimateHoldRounds": 2
+        },
+        "promotionThreshold": 0,
+        "truncate": {
+          "threshold": 2,
+          "terminalEscapeAfter": 3
+        },
+        "compress": {
+          "minCompressRange": 5000,
+          "maxSummaryLength": 20000,
+          "minSummaryLength": 50
+        },
+        "protectedTools": [],
+        "protectedLatestTools": [],
+        "preserveRecentMessages": 3,
+        "preserveRecentTokens": 5000,
+        "modelContextLimit": -5,
+        "absorb": {
+          "enabled": false,
+          "toolName": "absorb",
+          "minToolTokens": 4000,
+          "contextThresholdPct": 0,
+          "excludeTools": []
+        },
+        "crush": {
+          "enabled": false,
+          "minReduction": 0.1
+        },
+        "ccr": {
+          "enabled": false,
+          "toolName": "acp_retrieve",
+          "minToolTokens": 4000,
+          "excludeTools": [],
+          "maxHeadChars": 96
+        }
+      },
+      "errors": [
+        "modelContextLimit must be a positive number",
+        "nudge.minContextLimitPct must not exceed nudge.maxContextLimitPct",
+        "promotionThreshold must be >= 1",
+        "truncate.threshold must be in (0, 1]",
+        "tier triggers must be >= 1"
+      ]
+    }
+  ]
+}

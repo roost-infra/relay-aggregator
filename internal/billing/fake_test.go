@@ -52,6 +52,7 @@ func newFakePlatform() *fakePlatform {
 		results: make(map[string]OperationResult),
 		auth: AuthResult{
 			SubjectRef:   "subject-1",
+			UserID:       "user-1",
 			BalanceMinor: 1_000_000,
 			Currency:     "CREDIT",
 			AsOf:         testNow,

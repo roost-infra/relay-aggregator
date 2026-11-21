@@ -1,0 +1,7 @@
+{
+  "version": "9.9.9",
+  "description": "Directory lean override",
+  "promptSections": {
+    "howToCompress": "dir lean contract"
+  }
+}

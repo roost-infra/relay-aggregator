@@ -156,6 +156,75 @@ type Attempt struct {
 	FinishedAt        time.Time
 }
 
+// ToolCharge is one billable successful tool call. Its JSON shape is the shared
+// console settlement contract and is persisted with the settlement/outbox row
+// so an outbox retry replays exactly the same breakdown.
+type ToolCharge struct {
+	Tool              string `json:"tool"`
+	Unit              string `json:"unit"`
+	Quantity          int64  `json:"quantity"`
+	UnitPriceMicro    int64  `json:"unit_price_micro"`
+	AmountMinor       int64  `json:"amount_minor"`
+	ProviderCostMicro int64  `json:"provider_cost_micro"`
+	Status            string `json:"status"`
+}
+
+// CompressionAccounting is the optional content-free compression object of the
+// console settle contract. When Applied is false the settle request omits the
+// object entirely, so requests without compression keep the Phase 1 wire shape.
+//
+// It is persisted with the outbox row so a retry replays the exact same
+// accounting. The local-only audit fields (BillingMode, rounds, before/after
+// sizes, tokenizer context) are intentionally not serialised.
+type CompressionAccounting struct {
+	Applied bool `json:"applied"`
+	// OriginalInputTokens is the pre-compression input estimate that the
+	// client's charge was based on.
+	OriginalInputTokens int64 `json:"original_input_tokens"`
+	// CompressedInputTokens is the actual upstream input meter.
+	CompressedInputTokens int64 `json:"compressed_input_tokens"`
+	SavedTokens           int64 `json:"saved_tokens"`
+	UserShareTokens       int64 `json:"user_share_tokens"`
+	// UserShareMinor is the priced value of UserShareTokens at the effective
+	// input price (rate card tier/peak, or the flat price).
+	UserShareMinor int64 `json:"user_share_minor"`
+	// SummaryCostMinor is the pass-through cost of compression summary calls
+	// (already included in amount_minor, never added twice).
+	SummaryCostMinor int64 `json:"summary_cost_minor"`
+
+	// Local audit fields, excluded from the console JSON.
+	BillingMode          string `json:"-"`
+	Rounds               int    `json:"-"`
+	BeforeTokens         int64  `json:"-"`
+	AfterTokens          int64  `json:"-"`
+	UpstreamOutputTokens int64  `json:"-"`
+	CacheReadTokens      int64  `json:"-"`
+}
+
+// MaxUsageModelLength is the console contract limit on UsageStats.Model. The
+// model name is trimmed before the length is checked.
+const MaxUsageModelLength = 200
+
+// UsageStats is the optional per-settlement usage object of the console settle
+// contract. It gives the console a content-free daily usage dashboard: one
+// object per successful settlement, with the exact token usage the money was
+// computed from and the upstream cost when it is known.
+//
+// A nil object (or an all-zero object) omits the field from the platform JSON,
+// so callers that do not report usage keep the pre-usage-stats wire shape. It
+// is persisted with the outbox row so a retry replays exactly the same facts.
+type UsageStats struct {
+	Model            string `json:"model"`
+	Requests         int64  `json:"requests"`
+	InputTokens      int64  `json:"input_tokens"`
+	OutputTokens     int64  `json:"output_tokens"`
+	CacheReadTokens  int64  `json:"cache_read_tokens"`
+	CacheWriteTokens int64  `json:"cache_write_tokens"`
+	// UpstreamCostMinor is the relay's upstream cost in minor units. It is
+	// omitted when the cost is unknown; an unknown cost is never reported as 0.
+	UpstreamCostMinor *int64 `json:"upstream_cost_minor,omitempty"`
+}
+
 // Settlement is one downstream settlement record. It is separate from attempt
 // cost rows.
 type Settlement struct {
@@ -166,6 +235,7 @@ type Settlement struct {
 	AmountMinor    int64
 	Currency       string
 	Status         ChargeStatus
+	ToolCharges    []ToolCharge
 	CreatedAt      time.Time
 }
 
@@ -179,12 +249,24 @@ type OutboxItem struct {
 	SettlementID   string
 	AmountMinor    *int64
 	Currency       string
-	State          OutboxState
-	Attempts       int
-	LastError      string
-	NextAttemptAt  time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	// ToolCharges is the billable breakdown carried alongside the settle
+	// amount. The amount already includes these lines; they are never added a
+	// second time.
+	ToolCharges []ToolCharge
+	// Compression is the optional compression accounting object replayed to the
+	// console settle endpoint. Nil means the request was not compressed and the
+	// field is omitted.
+	Compression *CompressionAccounting
+	// Usage is the optional per-settlement usage object replayed to the console
+	// settle endpoint. Nil means the caller did not report usage and the field
+	// is omitted.
+	Usage         *UsageStats
+	State         OutboxState
+	Attempts      int
+	LastError     string
+	NextAttemptAt time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 // ReconciliationItem is a record that needs manual or asynchronous repair. It

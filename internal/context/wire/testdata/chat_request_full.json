@@ -1,0 +1,49 @@
+{
+  "model": "gpt-6-luna",
+  "stream": true,
+  "max_tokens": 100,
+  "temperature": 0.2,
+  "top_p": 0.95,
+  "stop": ["END"],
+  "seed": 42,
+  "stream_options": {"include_usage": true},
+  "metadata": {"session_id": "s-1"},
+  "messages": [
+    {"role": "system", "content": "You are terse.", "name": "sys", "x_vendor": 1},
+    {"role": "developer", "content": [{"type": "text", "text": "dev note"}]},
+    {"role": "user", "content": "hi"},
+    {
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "look"},
+        {"type": "image_url", "image_url": {"url": "https://example.com/a.png", "detail": "high"}}
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "reasoning_content": "thinking",
+      "tool_calls": [
+        {"id": "call_1", "type": "function", "function": {"name": "lookup", "arguments": "{\"q\":\"x\"}"}}
+      ]
+    },
+    {"role": "tool", "tool_call_id": "call_1", "name": "lookup", "content": "result"},
+    {"role": "assistant", "content": "answer"}
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "lookup",
+        "description": "Look up a value",
+        "parameters": {"type": "object", "properties": {"q": {"type": "string"}}}
+      },
+      "x_extra": true
+    }
+  ],
+  "tool_choice": "auto",
+  "parallel_tool_calls": true,
+  "response_format": {"type": "json_object"},
+  "logit_bias": {"1": 2},
+  "x_vendor": {"a": 1}
+}

@@ -1,0 +1,60 @@
+{
+  "model": "claude-opus-5-5",
+  "max_tokens": 1024,
+  "stream": true,
+  "temperature": 0.3,
+  "top_p": 0.9,
+  "top_k": 20,
+  "stop_sequences": ["STOP"],
+  "metadata": {"user_id": "u-1", "session_id": "s-1"},
+  "system": [
+    {"type": "text", "text": "You are helpful.", "cache_control": {"type": "ephemeral"}},
+    {"type": "text", "text": "Second system block."}
+  ],
+  "messages": [
+    {"role": "user", "content": "hello"},
+    {
+      "role": "assistant",
+      "content": [
+        {"type": "thinking", "thinking": "hmm", "signature": "sig-1"},
+        {"type": "text", "text": "hi there"},
+        {"type": "tool_use", "id": "toolu_1", "name": "lookup", "input": {"q": "x"}}
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_1",
+          "content": [
+            {"type": "text", "text": "result text"},
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AAAA"}}
+          ],
+          "cache_control": {"type": "ephemeral"}
+        },
+        {"type": "text", "text": "and?"}
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {"type": "image", "source": {"type": "url", "url": "https://example.com/a.png"}, "cache_control": {"type": "ephemeral"}}
+      ]
+    },
+    {"role": "assistant", "content": [{"type": "text", "text": "done"}]}
+  ],
+  "tools": [
+    {
+      "name": "lookup",
+      "description": "Look up a value",
+      "input_schema": {"type": "object", "properties": {"q": {"type": "string"}}, "required": ["q"]},
+      "cache_control": {"type": "ephemeral"},
+      "type": "custom"
+    }
+  ],
+  "tool_choice": {"type": "auto", "disable_parallel_tool_use": false},
+  "thinking": {"type": "enabled", "budget_tokens": 512},
+  "anthropic_beta": "beta-1",
+  "x_vendor_extension": {"nested": [1, 2, 3]}
+}

@@ -13,9 +13,11 @@ import (
 	"time"
 )
 
-// Credentials is one API key accepted by the mock platform.
+// Credentials is one API key accepted by the mock platform. UserID mirrors the
+// console's optional introspect user_id: empty means a legacy org-scoped token.
 type Credentials struct {
 	SubjectRef   string
+	UserID       string
 	BalanceMinor int64
 	Currency     string
 	Revoked      bool
@@ -143,6 +145,17 @@ func (p *Platform) Handler() http.Handler {
 	return mux
 }
 
+// AddKey registers another API key on a live mock. An existing subject keeps
+// its balance.
+func (p *Platform) AddKey(apiKey string, credentials Credentials) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.keys[apiKey] = credentials
+	if _, ok := p.accounts[credentials.SubjectRef]; !ok {
+		p.accounts[credentials.SubjectRef] = &account{balance: credentials.BalanceMinor}
+	}
+}
+
 // SetBalance overwrites the balance of a subject.
 func (p *Platform) SetBalance(subjectRef string, balanceMinor int64) {
 	p.mu.Lock()
@@ -265,6 +278,7 @@ type introspectRequest struct {
 
 type introspectResponse struct {
 	SubjectRef   string    `json:"subject_ref"`
+	UserID       string    `json:"user_id"`
 	BalanceMinor int64     `json:"balance_minor"`
 	Currency     string    `json:"currency"`
 	AsOf         time.Time `json:"as_of"`
@@ -295,6 +309,7 @@ func (p *Platform) handleIntrospect(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, introspectResponse{
 		SubjectRef:   credentials.SubjectRef,
+		UserID:       credentials.UserID,
 		BalanceMinor: balance,
 		Currency:     currency,
 		AsOf:         now,

@@ -35,21 +35,31 @@ func TestEmbeddedMigrationsStatic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("migrationVersions: %v", err)
 	}
-	if len(versions) != 1 || versions[0] != "0001_init.sql" {
-		t.Fatalf("migration files = %v, want exactly [0001_init.sql]", versions)
+	// Additional migrations may ship after 0001; this test only inspects the
+	// initial schema, so require 0001 to be present rather than being the only
+	// migration.
+	var base string
+	for _, v := range versions {
+		if v == "0001_init.sql" {
+			base = v
+			break
+		}
 	}
-	body, err := migrations.FS.ReadFile(versions[0])
+	if base == "" {
+		t.Fatalf("migration files = %v, want 0001_init.sql", versions)
+	}
+	body, err := migrations.FS.ReadFile(base)
 	if err != nil {
 		t.Fatalf("read %s: %v", versions[0], err)
 	}
 	schema := string(body)
 
 	if strings.Count(schema, "(") != strings.Count(schema, ")") {
-		t.Fatalf("unbalanced parentheses in %s", versions[0])
+		t.Fatalf("unbalanced parentheses in %s", base)
 	}
 	for _, forbidden := range []string{"DROP TABLE", "TRUNCATE", "DELETE FROM"} {
 		if strings.Contains(strings.ToUpper(schema), forbidden) {
-			t.Fatalf("%s contains destructive statement %q", versions[0], forbidden)
+			t.Fatalf("%s contains destructive statement %q", base, forbidden)
 		}
 	}
 
@@ -284,6 +294,31 @@ func microTime(year int, month time.Month, day, hour, min, sec, micro int) time.
 	return time.Date(year, month, day, hour, min, sec, micro*1000, time.UTC)
 }
 
+func reachAttemptInProgress(t *testing.T, s *Store, requestID string) {
+	t.Helper()
+	ctx := context.Background()
+	for _, state := range []usage.RequestState{
+		usage.RequestReservePending,
+		usage.RequestReserved,
+		usage.RequestAttemptInProgress,
+	} {
+		err := s.Commit(ctx, func(tx usage.Tx) error {
+			current, ok, err := tx.GetRequest(requestID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return errors.New("test: request missing")
+			}
+			current.State = state
+			return tx.PutRequest(current)
+		})
+		if err != nil {
+			t.Fatalf("advance to %s: %v", state, err)
+		}
+	}
+}
+
 func baseRequest(requestID string) usage.Request {
 	return usage.Request{
 		RequestID:     requestID,
@@ -360,6 +395,20 @@ func TestNewRejectsEmptyDSN(t *testing.T) {
 func TestMigrateIsIdempotent(t *testing.T) {
 	s := testStore(t)
 	ctx := testCtx(t)
+	entries, err := fs.Glob(migrations.FS, "*.sql")
+	if err != nil {
+		t.Fatalf("list migrations: %v", err)
+	}
+	if len(entries) < 2 {
+		t.Fatalf("embedded migrations = %d, want the full set", len(entries))
+	}
+	var before int64
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&before); err != nil {
+		t.Fatalf("count schema_migrations: %v", err)
+	}
+	if before != int64(len(entries)) {
+		t.Fatalf("schema_migrations rows = %d, want %d embedded files", before, len(entries))
+	}
 	if err := s.Migrate(ctx); err != nil {
 		t.Fatalf("second Migrate: %v", err)
 	}
@@ -367,8 +416,8 @@ func TestMigrateIsIdempotent(t *testing.T) {
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&applied); err != nil {
 		t.Fatalf("count schema_migrations: %v", err)
 	}
-	if applied != 1 {
-		t.Fatalf("schema_migrations rows = %d, want 1", applied)
+	if applied != before {
+		t.Fatalf("schema_migrations rows = %d after second Migrate, want %d", applied, before)
 	}
 }
 
@@ -767,6 +816,9 @@ func TestCommitIsAtomicOnFunctionError(t *testing.T) {
 	if err := s.CreateRequest(ctx, req); err != nil {
 		t.Fatalf("CreateRequest: %v", err)
 	}
+	// settle_pending is only reachable from attempt_in_progress. The rollback
+	// under test is a legal transition that then fails, not a skipped one.
+	reachAttemptInProgress(t, s, req.RequestID)
 	created := microTime(2026, time.June, 6, 7, 8, 9, 0)
 	outbox := usage.OutboxItem{
 		IdempotencyKey: "settle:req-commit-rollback",
@@ -836,8 +888,8 @@ func TestCommitIsAtomicOnFunctionError(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("GetRequest = (ok=%v, err=%v)", ok, err)
 	}
-	if persisted.State != usage.RequestReceived {
-		t.Fatalf("state after rollback = %s, want %s", persisted.State, usage.RequestReceived)
+	if persisted.State != usage.RequestAttemptInProgress {
+		t.Fatalf("state after rollback = %s, want %s", persisted.State, usage.RequestAttemptInProgress)
 	}
 	requireInt64Ptr(t, "downstream_revenue_minor after rollback", persisted.DownstreamRevenueMinor, nil)
 	if n := countRows(t, s, "attempts"); n != 0 {
@@ -1046,6 +1098,7 @@ func TestCommitRollsBackOnConstraintError(t *testing.T) {
 	if err := s.CreateRequest(ctx, req); err != nil {
 		t.Fatalf("CreateRequest: %v", err)
 	}
+	reachAttemptInProgress(t, s, req.RequestID)
 	item := usage.OutboxItem{
 		IdempotencyKey: "settle:" + req.RequestID,
 		RequestID:      req.RequestID,
@@ -1077,8 +1130,8 @@ func TestCommitRollsBackOnConstraintError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetRequest: %v", err)
 	}
-	if persisted.State != usage.RequestReceived {
-		t.Fatalf("state after rollback = %s, want %s", persisted.State, usage.RequestReceived)
+	if persisted.State != usage.RequestAttemptInProgress {
+		t.Fatalf("state after rollback = %s, want %s", persisted.State, usage.RequestAttemptInProgress)
 	}
 	if n := countRows(t, s, "outbox"); n != 0 {
 		t.Fatalf("outbox rows after rollback = %d, want 0", n)

@@ -1,0 +1,2011 @@
+{
+  "cases": [
+    {
+      "name": "inactive pair is hidden",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false,
+            "compressCallId": "call1"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [],
+        "hidden": 2,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "orphan pair stays visible on a quiet turn",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"mX1\",\"endId\":\"mX2\",\"summary\":\"s\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"mX1\",\"endId\":\"mX2\",\"summary\":\"s\"}]}",
+            "toolCallId": "call1"
+          },
+          {
+            "id": "mr1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolCallId": "call1",
+            "text": "ok"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "orphan at or after the fold marker is swept",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00007",
+            "mr1": "m00008"
+          },
+          "byRef": {
+            "m00007": "mc1",
+            "m00008": "mr1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 5
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [],
+        "hidden": 2,
+        "hiddenOrphanRefs": [
+          "m00007",
+          "m00008"
+        ],
+        "newlySweptCallIds": [
+          "call1"
+        ]
+      }
+    },
+    {
+      "name": "orphan before the fold marker stays visible",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00003",
+            "mr1": "m00004"
+          },
+          "byRef": {
+            "m00003": "mc1",
+            "m00004": "mr1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 10
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+            "toolCallId": "call1"
+          },
+          {
+            "id": "mr1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolCallId": "call1",
+            "text": "ok"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "persistently swept ids are hidden",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00011",
+            "mr1": "m00012"
+          },
+          "byRef": {
+            "m00011": "mc1",
+            "m00012": "mr1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "sweptOrphanCallIds": [
+          "call1"
+        ]
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [],
+        "hidden": 2,
+        "hiddenOrphanRefs": [
+          "m00011",
+          "m00012"
+        ],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "legacy hiddenOrphanRefs are honored",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00005"
+          },
+          "byRef": {
+            "m00005": "mc1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "hiddenOrphanRefs": [
+          "m00005"
+        ]
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [],
+        "hidden": 2,
+        "hiddenOrphanRefs": [
+          "m00005"
+        ],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "orphan quoting an active range is a carrier and is not swept",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "plugin_live",
+            "startRef": "m00001",
+            "endRef": "m00002"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00003"
+          },
+          "byRef": {
+            "m00003": "mc1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00002\",\"summary\":\"carry\"}]}",
+          "toolCallId": "tool_a"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00002\",\"summary\":\"carry\"}]}",
+            "toolCallId": "tool_a"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "live args get long summaries stubbed and keep every other field",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1",
+            "startRef": "m00001",
+            "endRef": "m00050"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"topic\":\"T\",\"summary\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}],\"tier\":1,\"ratio\":0.5,\"big\":1e+21,\"small\":1e-7,\"neg\":0,\"flag\":true,\"nothing\":null,\"unicode\":\"héllo — 中文\",\"escaped\":\"a\\\"b\\\\c\\n\\t\\u0001\"}",
+          "toolCallId": "call1"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"topic\":\"T\",\"summary\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\"}],\"tier\":1,\"ratio\":0.5,\"big\":1e+21,\"small\":1e-7,\"neg\":0,\"flag\":true,\"nothing\":null,\"unicode\":\"héllo — 中文\",\"escaped\":\"a\\\"b\\\\c\\n\\t\\u0001\"}",
+            "toolCallId": "call1"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "short summaries are left byte-identical",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1",
+            "startRef": "m00001",
+            "endRef": "m00050"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"short\"}]}",
+          "toolCallId": "call1"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"short\"}]}",
+            "toolCallId": "call1"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "summary at the stub threshold is untouched",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1",
+            "startRef": "m00001",
+            "endRef": "m00050"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"}]}",
+          "toolCallId": "call1"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"}]}",
+            "toolCallId": "call1"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "summary one char over the stub threshold is compacted",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1",
+            "startRef": "m00001",
+            "endRef": "m00050"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu\"}]}",
+          "toolCallId": "call1"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu…\"}]}",
+            "toolCallId": "call1"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "kept orphan with a long summary is stubbed",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}]}",
+          "toolCallId": "orphan"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…\"}]}",
+            "toolCallId": "orphan"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "an inactive sibling entry is dropped from a live batch",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b5",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call-batch",
+            "startRef": "m5",
+            "endRef": "m6"
+          },
+          {
+            "blockId": "b8",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false,
+            "compressCallId": "call-batch",
+            "startRef": "m8",
+            "endRef": "m9"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m5\",\"endId\":\"m6\",\"summary\":\"live entry summary\"},{\"startId\":\"m8\",\"endId\":\"m9\",\"summary\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}]}",
+          "toolCallId": "call-batch"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m5\",\"endId\":\"m6\",\"summary\":\"live entry summary\"}]}",
+            "toolCallId": "call-batch"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "legacy live call without refs is only compacted",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}]}",
+          "toolCallId": "call1"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz…\"}]}",
+            "toolCallId": "call1"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "a stringified content array keeps its shape",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call-str",
+            "startRef": "m1",
+            "endRef": "m2"
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false,
+            "compressCallId": "call-str",
+            "startRef": "m3",
+            "endRef": "m4"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":\"[{\\\"startId\\\":\\\"m1\\\",\\\"endId\\\":\\\"m2\\\",\\\"summary\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"startId\\\":\\\"m3\\\",\\\"endId\\\":\\\"m4\\\",\\\"summary\\\":\\\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\\\"}]\"}",
+          "toolCallId": "call-str"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":\"[{\\\"startId\\\":\\\"m1\\\",\\\"endId\\\":\\\"m2\\\",\\\"summary\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\\\"}]\"}",
+            "toolCallId": "call-str"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "a rendered tag prefix is preserved",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1",
+            "startRef": "m00001",
+            "endRef": "m00050"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00010"
+          },
+          "byRef": {
+            "m00010": "mc1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "<acp tokens=\"9\" type=\"tool-call\">m00010</acp>{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\"}]}",
+          "toolCallId": "call1"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "<acp tokens=\"9\" type=\"tool-call\">m00010</acp>{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq…\"}]}",
+            "toolCallId": "call1"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "foreign-name carrier with an active range survives",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b-live",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "plugin_live",
+            "startRef": "m00001",
+            "endRef": "m00050"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "mcp__bili__compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\"}]}",
+          "toolCallId": "tool_a"
+        },
+        {
+          "id": "result-tool_a",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "tool_a",
+          "text": "ok"
+        }
+      ],
+      "compressToolNames": [
+        "compress",
+        "mcp__bili__compress"
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "mcp__bili__compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\",\"summary\":\"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww…\"}]}",
+            "toolCallId": "tool_a"
+          },
+          {
+            "id": "result-tool_a",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolCallId": "tool_a",
+            "text": "ok"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "foreign-name inactive carrier is hidden",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b-dead",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false,
+            "compressCallId": "plugin_dead",
+            "startRef": "m00001",
+            "endRef": "m00050"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "mcp__bili__compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00050\"}]}",
+          "toolCallId": "tool_dead"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "tool_dead",
+          "text": "ok"
+        }
+      ],
+      "compressToolNames": [
+        "compress",
+        "mcp__bili__compress"
+      ],
+      "expected": {
+        "messages": [],
+        "hidden": 2,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "default predicate leaves foreign names untouched",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false,
+            "compressCallId": "tool1"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "mcp__bili__compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+          "toolCallId": "tool1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "tool1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "mcp__bili__compress",
+            "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+            "toolCallId": "tool1"
+          },
+          {
+            "id": "mr1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolCallId": "tool1",
+            "text": "ok"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "a call without a toolCallId is hidden",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}"
+        }
+      ],
+      "expected": {
+        "messages": [],
+        "hidden": 1,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "an orphan with no ref cannot be swept",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+            "toolCallId": "call1"
+          },
+          {
+            "id": "mr1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolCallId": "call1",
+            "text": "ok"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "a BLOCKED ref is never swept",
+      "state": {
+        "blocks": [],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "BLOCKED"
+          },
+          "byRef": {
+            "BLOCKED": "mc1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mr1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "call1",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+            "toolCallId": "call1"
+          },
+          {
+            "id": "mr1",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolCallId": "call1",
+            "text": "ok"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "mixed batch keeps order and counts",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "live",
+            "startRef": "m00001",
+            "endRef": "m00005"
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": false,
+            "compressCallId": "dead",
+            "startRef": "m00010",
+            "endRef": "m00012"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "mo1": "m00020",
+            "mr2": "m00021"
+          },
+          "byRef": {
+            "m00020": "mo1",
+            "m00021": "mr2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 15
+      },
+      "messages": [
+        {
+          "id": "mc-live",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00005\",\"summary\":\"live\"}]}",
+          "toolCallId": "live"
+        },
+        {
+          "id": "mr-live",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "live",
+          "text": "ok"
+        },
+        {
+          "id": "mc-dead",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"m00010\",\"endId\":\"m00012\"}]}",
+          "toolCallId": "dead"
+        },
+        {
+          "id": "mr-dead",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "dead",
+          "text": "ok"
+        },
+        {
+          "id": "mo1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"mX1\",\"endId\":\"mX2\",\"summary\":\"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv\"}]}",
+          "toolCallId": "orphan"
+        },
+        {
+          "id": "mr2",
+          "role": "tool",
+          "contentType": "tool-result",
+          "toolCallId": "orphan",
+          "text": "ok"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc-live",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m00001\",\"endId\":\"m00005\",\"summary\":\"live\"}]}",
+            "toolCallId": "live"
+          },
+          {
+            "id": "mr-live",
+            "role": "tool",
+            "contentType": "tool-result",
+            "toolCallId": "live",
+            "text": "ok"
+          }
+        ],
+        "hidden": 4,
+        "hiddenOrphanRefs": [
+          "m00020",
+          "m00021"
+        ],
+        "newlySweptCallIds": [
+          "orphan"
+        ]
+      }
+    },
+    {
+      "name": "an explicit empty startId does not fall back to messageId",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1",
+            "startRef": "",
+            "endRef": "m2"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00005"
+          },
+          "byRef": {
+            "m00005": "mc1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[{\"startId\":\"\",\"messageId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+          "toolCallId": "call1"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"\",\"messageId\":\"m1\",\"endId\":\"m2\",\"summary\":\"s\"}]}",
+            "toolCallId": "call1"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "a flat startId/endId call still counts as an active carrier",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "plugin_live",
+            "startRef": "m00001",
+            "endRef": "m00002"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "mc1": "m00003"
+          },
+          "byRef": {
+            "m00003": "mc1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1,
+        "pendingOrphanSweepMinRef": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"startId\":\"m00001\",\"endId\":\"m00002\",\"summary\":\"flat\"}",
+          "toolCallId": "tool_flat"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"startId\":\"m00001\",\"endId\":\"m00002\",\"summary\":\"flat\"}",
+            "toolCallId": "tool_flat"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    },
+    {
+      "name": "non-object content entries and missing braces stay untouched",
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "summary",
+            "directMessageIds": [],
+            "effectiveMessageIds": [],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true,
+            "compressCallId": "call1",
+            "startRef": "m1",
+            "endRef": "m2"
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {},
+          "byRef": {}
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "messages": [
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[\"plain\",7,null,{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "no json here",
+          "toolCallId": "call2"
+        },
+        {
+          "id": "mc1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "toolName": "compress",
+          "text": "{\"content\":[]}",
+          "toolCallId": "call3"
+        }
+      ],
+      "expected": {
+        "messages": [
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[{\"startId\":\"m1\",\"endId\":\"m2\"}]}",
+            "toolCallId": "call1"
+          },
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "no json here",
+            "toolCallId": "call2"
+          },
+          {
+            "id": "mc1",
+            "role": "assistant",
+            "contentType": "tool-call",
+            "toolName": "compress",
+            "text": "{\"content\":[]}",
+            "toolCallId": "call3"
+          }
+        ],
+        "hidden": 0,
+        "hiddenOrphanRefs": [],
+        "newlySweptCallIds": []
+      }
+    }
+  ]
+}

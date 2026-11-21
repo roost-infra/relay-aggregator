@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/JingxuanC/relay-aggregator/internal/pricing"
 	"github.com/JingxuanC/relay-aggregator/internal/usage"
 )
 
@@ -69,6 +70,137 @@ func TestProcessOutboxSettleSuccess(t *testing.T) {
 	requireNoError(t, err, "PendingCounts")
 	if counts.OutboxPending != 0 {
 		t.Fatalf("outbox pending = %d, want 0", counts.OutboxPending)
+	}
+}
+
+// TestOutboxPersistsCompressionAccounting verifies that the console object is
+// stored on the outbox row (not just the in-memory plan) and replayed verbatim
+// on the platform settle call. user_share_minor is priced from the effective
+// input price and summary_cost_minor is the gateway pass-through.
+func TestOutboxPersistsCompressionAccounting(t *testing.T) {
+	fakeClock, store := testClockAndStore()
+	platform := newFakePlatform()
+	var sent *SettleRequest
+	platform.settleFn = func(req SettleRequest) (OperationResult, error) {
+		copied := req
+		sent = &copied
+		return OperationResult{Found: true, Operation: "settle", Status: "settled", AmountMinor: req.AmountMinor}, nil
+	}
+	svc := newTestService(t, store, platform, fakeClock)
+	seedRequest(t, store, "req-1", usage.RequestAttemptInProgress, func(r *usage.Request) {
+		r.ReservationID = "res-req-1"
+	})
+
+	plan := exampleSettlePlan("req-1")
+	plan.Compression = &CompressionAccounting{
+		Applied:               true,
+		OriginalInputTokens:   1000,
+		CompressedInputTokens: 400,
+		SavedTokens:           600,
+		UserShareTokens:       180,
+	}
+	plan.CompressionChargeMinor = 7
+	_, err := svc.Settle(context.Background(), plan)
+	requireNoError(t, err, "Settle with compression")
+
+	outbox := mustOutbox(t, store, "settle:req-1")
+	if outbox.Compression == nil {
+		t.Fatal("outbox row lacks compression accounting")
+	}
+	// examplePrice.Input is 1_000_000 micro-minor per million tokens = 1
+	// minor per token.
+	if outbox.Compression.UserShareMinor != 180 {
+		t.Fatalf("outbox user_share_minor = %d, want 180", outbox.Compression.UserShareMinor)
+	}
+	if outbox.Compression.SummaryCostMinor != 7 {
+		t.Fatalf("outbox summary_cost_minor = %d, want 7", outbox.Compression.SummaryCostMinor)
+	}
+
+	_, err = svc.ProcessOutbox(context.Background(), 10)
+	requireNoError(t, err, "ProcessOutbox")
+	if sent == nil || sent.Compression == nil {
+		t.Fatalf("platform settle request lacks compression: %+v", sent)
+	}
+	if sent.Compression.UserShareTokens != 180 || sent.Compression.UserShareMinor != 180 ||
+		sent.Compression.OriginalInputTokens != 1000 || sent.Compression.CompressedInputTokens != 400 ||
+		sent.Compression.SavedTokens != 600 || sent.Compression.SummaryCostMinor != 7 {
+		t.Fatalf("unexpected compression on the platform call: %+v", sent.Compression)
+	}
+}
+
+// TestOutboxOmitsCompressionWhenNotApplied keeps the pre-compression settle
+// shape: a zero/nil accounting object must not reach the platform.
+func TestOutboxOmitsCompressionWhenNotApplied(t *testing.T) {
+	fakeClock, store := testClockAndStore()
+	platform := newFakePlatform()
+	var sent *SettleRequest
+	platform.settleFn = func(req SettleRequest) (OperationResult, error) {
+		copied := req
+		sent = &copied
+		return OperationResult{Found: true, Operation: "settle", Status: "settled", AmountMinor: req.AmountMinor}, nil
+	}
+	svc := newTestService(t, store, platform, fakeClock)
+
+	plan := exampleSettlePlan("req-1")
+	plan.Compression = &CompressionAccounting{Applied: false, UserShareTokens: 180}
+	seedRequest(t, store, "req-1", usage.RequestAttemptInProgress, func(r *usage.Request) {
+		r.ReservationID = "res-req-1"
+	})
+	_, err := svc.Settle(context.Background(), plan)
+	requireNoError(t, err, "Settle without applied compression")
+
+	if outbox := mustOutbox(t, store, "settle:req-1"); outbox.Compression != nil {
+		t.Fatalf("outbox compression = %+v, want nil", outbox.Compression)
+	}
+	_, err = svc.ProcessOutbox(context.Background(), 10)
+	requireNoError(t, err, "ProcessOutbox")
+	if sent == nil {
+		t.Fatal("platform settle was not called")
+	}
+	if sent.Compression != nil {
+		t.Fatalf("platform compression = %+v, want omitted", sent.Compression)
+	}
+}
+
+// TestOutboxPricesCompressionShareFromRateCard checks that user_share_minor
+// uses the same effective (tier-selected) input price as the charge, not the
+// flat compatibility price.
+func TestOutboxPricesCompressionShareFromRateCard(t *testing.T) {
+	fakeClock, store := testClockAndStore()
+	platform := newFakePlatform()
+	svc := newTestService(t, store, platform, fakeClock)
+	seedRequest(t, store, "req-1", usage.RequestAttemptInProgress, func(r *usage.Request) {
+		r.ReservationID = "res-req-1"
+	})
+
+	plan := exampleSettlePlan("req-1")
+	plan.Price = pricing.Price{Currency: "CREDIT", Input: 1, Output: 1}
+	plan.Usage = pricing.Usage{Input: 1001, Output: 10}
+	plan.RateCard = &pricing.RateCard{
+		Base: pricing.Price{Currency: "CREDIT", Input: 1_000_000, Output: 2_000_000},
+		Tiers: []pricing.Tier{
+			{MaxInputTokens: 1000, Price: pricing.Price{Input: 1_000_000, Output: 2_000_000}},
+			{MaxInputTokens: 0, Price: pricing.Price{Input: 3_000_000, Output: 6_000_000}},
+		},
+	}
+	plan.Compression = &CompressionAccounting{
+		Applied:               true,
+		OriginalInputTokens:   2000,
+		CompressedInputTokens: 1000,
+		SavedTokens:           1000,
+		UserShareTokens:       100,
+	}
+	_, err := svc.Settle(context.Background(), plan)
+	requireNoError(t, err, "Settle with long-context rate card")
+
+	outbox := mustOutbox(t, store, "settle:req-1")
+	if outbox.Compression == nil {
+		t.Fatal("outbox row lacks compression accounting")
+	}
+	// 1001 prompt tokens select the 3.0 minor/token long-context tier, so 100
+	// saved-share tokens are worth 300 minor.
+	if outbox.Compression.UserShareMinor != 300 {
+		t.Fatalf("user_share_minor = %d, want 300 from the long-context tier", outbox.Compression.UserShareMinor)
 	}
 }
 

@@ -54,7 +54,12 @@ func IsKind(err error, kind PlatformErrorKind) bool {
 
 // AuthResult is the proposed platform introspect result.
 type AuthResult struct {
-	SubjectRef   string
+	SubjectRef string
+	// UserID is the console user bound to the presented API key when the
+	// platform returns one. It is empty for a legacy token issued before user
+	// binding: callers must fall back to subject_ref (org) scoping rather than
+	// rejecting the request.
+	UserID       string
 	BalanceMinor int64
 	Currency     string
 	AsOf         time.Time
@@ -79,6 +84,17 @@ type Reservation struct {
 	ExpiresAt     time.Time
 }
 
+// ToolCharge is one billable successful tool call. It is the shared console
+// contract shape: amount_minor is already included in the settle amount, never
+// added twice. The alias keeps one definition across the local store and the
+// platform adapter.
+type ToolCharge = usage.ToolCharge
+
+// UsageStats is the optional per-settlement usage object of the console settle
+// contract. The alias keeps one definition across the local outbox and the
+// platform adapter.
+type UsageStats = usage.UsageStats
+
 // SettleRequest is a proposed platform settlement.
 type SettleRequest struct {
 	RequestID      string
@@ -88,6 +104,13 @@ type SettleRequest struct {
 	AmountMinor    int64
 	Currency       string
 	UsageStatus    string
+	ToolCharges    []ToolCharge
+	// Compression is the optional compression accounting object. Nil omits the
+	// field from the platform JSON, preserving the pre-compression contract.
+	Compression *CompressionAccounting
+	// Usage is the optional per-settlement usage object. Nil (or an all-zero
+	// object) omits the "usage" field, preserving the Phase 1 wire shape.
+	Usage *UsageStats
 }
 
 // ReleaseRequest is a proposed platform release.
@@ -140,7 +163,60 @@ type SettlePlan struct {
 	Price             pricing.Price
 	Mode              pricing.Mode
 	UpstreamCostMinor *int64
+	// RateCard, when set, is the authoritative pricing policy for this
+	// settlement: billing selects the effective Price from Usage.Input and
+	// RequestStartedAt (long-context tier first, then the peak-window
+	// multiplier). Price remains a compatibility fallback for callers that do
+	// not have a rate card.
+	RateCard *pricing.RateCard
+	// RequestStartedAt is the instant the downstream request started. Peak
+	// windows are evaluated at this instant, not at settle time, so a request
+	// that started inside a peak window stays peak even when it settles after
+	// the window closed. A zero value falls back to the request's CreatedAt.
+	RequestStartedAt time.Time
+
+	// BillableUsage and UpstreamUsage are the additive dual-accounting views.
+	// Usage above remains the compatibility field and is what billing charges:
+	// callers set it to BillableUsage for billing_mode=original and to
+	// UpstreamUsage for billing_mode=compressed. A nil value means the caller
+	// did not use dual accounting; the legacy fields then fully describe the
+	// settlement.
+	BillableUsage *pricing.Usage
+	UpstreamUsage *pricing.Usage
+	// Compression carries the compression accounting attached to the settle
+	// request. It is persisted on the outbox row so a retry replays it, and it
+	// is sent to the console as the optional "compression" object. Nil keeps
+	// the Phase 1 settle shape.
+	Compression *CompressionAccounting
+	// TokenizerSource, TokenizerConfidence and TokenizerFactor describe how the
+	// billable input estimate was produced. They are log/reconciliation fields
+	// only and are never serialised to the platform.
+	TokenizerSource     string
+	TokenizerConfidence string
+	TokenizerFactor     float64
+	// BillingFallback is the reason code recorded when the tokenizer could not
+	// vouch for its estimate and Usage was forced to the compressed upstream
+	// view. Empty means the requested billing mode was charged as-is.
+	BillingFallback string
+	// CompressionChargeMinor is the pass-through cost of compression summary
+	// calls (preflight or tool-driven). It is already included in the settlement
+	// amount and never added twice.
+	CompressionChargeMinor int64
+	// ToolCharges is the breakdown of successful tool calls whose amounts are
+	// already included in the settlement amount. Failed or retried calls never
+	// appear here.
+	ToolCharges []ToolCharge
+	// UsageStats is the optional per-settlement usage object sent to the
+	// console. It is persisted on the outbox row so a retry replays it. Nil (or
+	// an all-zero object) omits the field and keeps the pre-usage-stats settle
+	// shape.
+	UsageStats *UsageStats
 }
+
+// CompressionAccounting is the content-free compression object of the shared
+// console settle contract. The alias keeps one definition across the local
+// outbox and the platform adapter.
+type CompressionAccounting = usage.CompressionAccounting
 
 // SettleOutcome is the local settlement result.
 type SettleOutcome struct {

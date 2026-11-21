@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/JingxuanC/relay-aggregator/internal/billing"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
@@ -44,7 +46,12 @@ func (h *Handler) pricingModeFor(model config.ModelConfig) (pricing.Mode, error)
 // highest downstream charge among all configured upstream prices in the
 // platform currency, plus the configured headroom. Routing happens after the
 // reservation, so the bound must cover every candidate the router might pick.
-func (h *Handler) reservationAmount(modelName, currency string, mode pricing.Mode, usage pricing.Usage) (int64, *apiError) {
+//
+// The price of each candidate is resolved at the request start instant and the
+// estimated prompt length, so a long-context tier or a peak window is part of
+// the upper bound. Using the start instant (not the settle instant) matches the
+// settlement rule: a request that started in a peak window stays peak.
+func (h *Handler) reservationAmount(modelName, currency string, mode pricing.Mode, usage pricing.Usage, at time.Time) (int64, *apiError) {
 	catalog := h.deps.Catalog.Snapshot()
 	var maxCharge int64
 	var priced, modelSeen bool
@@ -57,7 +64,11 @@ func (h *Handler) reservationAmount(modelName, currency string, mode pricing.Mod
 		if mp.Currency != currency {
 			continue
 		}
-		charge, err := pricing.Charge(usage, priceOf(mp), mode)
+		price, err := mp.PriceFor(usage.Input, at)
+		if err != nil {
+			return 0, &apiError{status: http.StatusInternalServerError, code: CodeInternalError, message: "pricing tier or peak window is invalid"}
+		}
+		charge, err := pricing.Charge(usage, price, mode)
 		if err != nil {
 			return 0, &apiError{status: http.StatusInternalServerError, code: CodeInternalError, message: "pricing arithmetic overflow"}
 		}
@@ -93,6 +104,34 @@ func usageOf(t upstream.TokenUsage) pricing.Usage {
 	return pricing.Usage{Input: t.Input, Output: t.Output, CacheRead: t.CacheRead, CacheWrite: t.CacheWrite}
 }
 
+// usageStatsForSettle builds the optional per-settlement usage object from the
+// final usage used to price the settlement. After compression is applied,
+// used is exactly the usage the money was computed from (billable or upstream
+// depending on billing_mode); before that it is the attempt's reported usage.
+// The upstream cost is copied only when known: nil means the cost is unknown and
+// the field is omitted rather than reported as zero.
+func usageStatsForSettle(model string, used pricing.Usage, upstreamCost *int64) *usage.UsageStats {
+	model = strings.TrimSpace(model)
+	if model == "" && used.Input == 0 && used.Output == 0 &&
+		used.CacheRead == 0 && used.CacheWrite == 0 && upstreamCost == nil {
+		// No usage was reported: omit the object entirely.
+		return nil
+	}
+	stats := &usage.UsageStats{
+		Model:            model,
+		Requests:         1,
+		InputTokens:      used.Input,
+		OutputTokens:     used.Output,
+		CacheReadTokens:  used.CacheRead,
+		CacheWriteTokens: used.CacheWrite,
+	}
+	if upstreamCost != nil {
+		cost := *upstreamCost
+		stats.UpstreamCostMinor = &cost
+	}
+	return stats
+}
+
 // routingSnapshot binds catalog, health and policy into one immutable value.
 func (h *Handler) routingSnapshot() router.Snapshot {
 	return router.Snapshot{
@@ -111,7 +150,8 @@ func (h *Handler) strategyFor(model config.ModelConfig) string {
 	return h.deps.Config.Routing.DefaultStrategy
 }
 
-// outputCap applies require_max_tokens and the configured output cap.
+// outputCap applies require_max_tokens and the configured output cap to a chat
+// completion request.
 func (h *Handler) outputCap(req *chatCompletionRequest) (int64, *apiError) {
 	requested := int64(0)
 	if req.MaxTokens != nil {
@@ -119,6 +159,13 @@ func (h *Handler) outputCap(req *chatCompletionRequest) (int64, *apiError) {
 	} else if req.MaxCompletionTokens != nil {
 		requested = *req.MaxCompletionTokens
 	}
+	return h.outputCapFor(requested)
+}
+
+// outputCapFor applies require_max_tokens and the configured output cap to a
+// protocol-neutral requested output limit. A zero value means the client did
+// not provide one.
+func (h *Handler) outputCapFor(requested int64) (int64, *apiError) {
 	if requested < 0 {
 		return 0, &apiError{status: http.StatusBadRequest, code: CodeInvalidRequest, message: "max_tokens must not be negative"}
 	}
@@ -140,12 +187,12 @@ func (h *Handler) outputCap(req *chatCompletionRequest) (int64, *apiError) {
 
 // reservationQuote is the pre-reservation price/currency check. It returns the
 // amount to reserve.
-func (h *Handler) reservationQuote(model config.ModelConfig, currency string, inputEstimate, outputCap int64) (pricing.Mode, int64, *apiError) {
+func (h *Handler) reservationQuote(model config.ModelConfig, currency string, inputEstimate, outputCap int64, at time.Time) (pricing.Mode, int64, *apiError) {
 	mode, err := h.pricingModeFor(model)
 	if err != nil {
 		return pricing.Mode{}, 0, &apiError{status: http.StatusInternalServerError, code: CodeInternalError, message: "invalid pricing configuration"}
 	}
-	amount, apiErr := h.reservationAmount(model.PublicName, currency, mode, pricing.Usage{Input: inputEstimate, Output: outputCap})
+	amount, apiErr := h.reservationAmount(model.PublicName, currency, mode, pricing.Usage{Input: inputEstimate, Output: outputCap}, at)
 	if apiErr != nil {
 		return pricing.Mode{}, 0, apiErr
 	}

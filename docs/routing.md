@@ -19,6 +19,15 @@
 
 一次请求绑定一个 `config_version` 和价格快照版本。重试仍用这同一份快照，避免同一请求前半段和后半段用两套价格。
 
+## 长上下文档位与高峰时段
+
+`models[]` 可选 `tiers` 和 `peak_windows`，把单一配置价扩展为「输入长度档位 × 高峰倍率」。它们属于公开模型的定价策略，作用到每个提供该模型的上游 flat 配置价上：
+
+- `tiers`：`max_input_tokens` 必须严格升序；选择第一个覆盖 prompt token 数的档位，最后一档可省略或写 `0` 表示无上限。档位里的 `*_minor_per_million` 是该档的绝对价格，覆盖同一模型各上游的 flat 基数；`tiers` 为空时完全沿用原来的 flat 价格。倒序、重复边界、无界档不在最后、负数价格都会在配置期拒绝。
+- `peak_windows`：`weekdays` 用 ISO 编号（周一=1，周日=7），`start`/`end` 是严格 `HH:MM` 的本地时间，区间为 `[start, end)`；`timezone` 是 IANA 时区；`multiplier_bps` 乘到所有价格分量（`15000` = 1.5x）。窗口允许重叠：运行时按声明顺序取第一个匹配窗口，先声明者优先；格式、时区、星期或倍率非法仍在配置期拒绝。
+- 选择时点：预留上界用「估算 prompt tokens + 请求开始时间」；结算用「实际 PromptTokens + 原始请求开始时间」。请求跨过高峰边界时由开始时间决定，结算完成时间不参与。流式与非流式走同一规则。
+- cheapest / latency-aware 的价格比较也按请求开始时间取档位和高峰倍率，避免长上下文或高峰时段继续用短文本/非高峰价比较。
+
 ## 策略
 
 cheapest：在可比较、未熔断的候选里，上游配置成本最低。成本按本次请求会用到的组件，用输出上限估算比较值；这是选路用的比较值，不是结算值。结算仍以实际 usage 为准。
@@ -78,9 +87,9 @@ go test -bench=BenchmarkRouteDecision -benchmem -run='^$' ./internal/router
 
 ## 流式
 
-初期请求体 `stream=true` 时，Gateway 返回 `stream_not_supported`，HTTP 400。不忽略该字段，不把流聚合成一次性 JSON 再冒充非流式成功。
+请求体 `stream=true` 时按 SSE 转发：Content-Type `text/event-stream`，只转发以 `data: ` 开头的行（含 `data: [DONE]`），每次写出后 flush；空 chunk（无 choices 且无 usage）不转发。若客户端没写 `stream_options.include_usage`，默认注入 `true`（`stream.enforce_include_usage` 可关闭），以便结算拿到权威 usage。
 
-后期若单独立项，设计至少包括：SSE 背压、结束帧里的 usage、客户端取消向下游传播、首字节之后不重试、usage 缺失时进入对账。在那之前，Phase 1 到 Phase 2 的验收都要断言流式被拒绝。
+首字节之前失败仍走非流式错误映射（未送出可 release，已送出但无字节可 reconcile）；首字节之后不重试、不改写错误信封：结束流并用流中 usage 结算，缺失 usage 时用「输入估算 + 已转发内容长度 / 4」兜底。客户端取消会停止转发，但仍对已交付内容结算，避免预留悬挂。`stream.idle_timeout` 控制上游两行 SSE 之间的最长空闲时间。
 
 ## 待核实
 

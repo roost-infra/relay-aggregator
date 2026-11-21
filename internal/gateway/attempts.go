@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"net/http"
 	"time"
 
+	"github.com/JingxuanC/relay-aggregator/internal/billing"
 	"github.com/JingxuanC/relay-aggregator/internal/id"
 	"github.com/JingxuanC/relay-aggregator/internal/observability"
 	"github.com/JingxuanC/relay-aggregator/internal/pricing"
@@ -23,16 +25,58 @@ type attemptSuccess struct {
 	Price             pricing.Price
 	Mode              pricing.Mode
 	UpstreamCostMinor *int64
+	// RateCard is the selected upstream's effective rate card. Settlement
+	// re-selects from it using the actual prompt tokens and the request start
+	// time, so a request that started in a peak window stays peak.
+	RateCard         pricing.RateCard
+	RequestStartedAt time.Time
+	// Stream marks an SSE attempt. Body is empty and CompletionChars carries
+	// the accumulated delta content used for the fallback token estimate.
+	Stream          bool
+	CompletionChars int64
+}
+
+// streamOutcome describes an SSE attempt whose response headers were received.
+// It is recorded even when the stream failed after bytes were forwarded, so the
+// gateway can settle what was delivered instead of releasing the reservation.
+type streamOutcome struct {
+	UpstreamID        string
+	Usage             upstream.TokenUsage
+	UsagePresent      bool
+	CompletionChars   int64
+	SawData           bool
+	SawDone           bool
+	Price             pricing.Price
+	Mode              pricing.Mode
+	UpstreamCostMinor *int64
+	RateCard          pricing.RateCard
+	RequestStartedAt  time.Time
 }
 
 // loopResult is the aggregate outcome of the attempt loop.
 type loopResult struct {
 	Success        *attemptSuccess
+	Stream         *streamOutcome
 	RouteErr       error
 	LastPhase      upstream.Phase
 	LastHTTPStatus int
 	LastUpstreamID string
 	Attempts       []usage.Attempt
+	// Compression is non-nil only when dual accounting applied. Nil keeps the
+	// legacy settlement path exactly unchanged.
+	Compression *compressionSettlement
+	// FinalRequestBody is the exact body of the last upstream attempt (after
+	// any compression rounds). The Roost tool loop builds its follow-up from
+	// this body so a compression fold is not lost when the model then calls a
+	// Roost tool.
+	FinalRequestBody []byte
+	// CompressionChargeMinor is the known pass-through cost of compression
+	// summary calls, already included in the settlement amount.
+	CompressionChargeMinor int64
+	// ToolCharges is the billable breakdown of successful Roost tool calls
+	// executed while producing this result. It is empty in free mode and on a
+	// request that was not tool-enabled.
+	ToolCharges []billing.ToolCharge
 }
 
 // runAttempts executes the staged retry loop from docs/routing.md.
@@ -43,17 +87,25 @@ type loopResult struct {
 func (h *Handler) runAttempts(
 	ctx context.Context,
 	requestID string,
-	req *chatCompletionRequest,
-	raw []byte,
+	req *relayRequest,
+	upstreamBody []byte,
+	forwardHeaders http.Header,
 	currency, strategy string,
 	snap router.Snapshot,
 	initial router.Decision,
 	mode pricing.Mode,
 	inputEstimate, outputCap int64,
+	requestStart time.Time,
+	sse *sseWriter,
+	streamSink upstream.StreamSink,
+	maxAttemptsOverride int,
 ) loopResult {
 	result := loopResult{}
 	excluded := make([]string, 0, 4)
 	maxAttempts := h.deps.Config.Routing.MaxAttempts
+	if maxAttemptsOverride > 0 {
+		maxAttempts = maxAttemptsOverride
+	}
 	if maxAttempts < 1 {
 		maxAttempts = 1
 	}
@@ -70,12 +122,13 @@ func (h *Handler) runAttempts(
 		} else {
 			var err error
 			decision, err = h.deps.Router.Decide(ctx, snap, router.Request{
-				Model:               req.Model,
+				Model:               req.model,
 				Currency:            currency,
 				Strategy:            strategy,
 				InputEstimateTokens: inputEstimate,
 				MaxOutputTokens:     outputCap,
 				Deadline:            deadlineOf(ctx),
+				RequestStartedAt:    requestStart,
 				ExcludeUpstreams:    excluded,
 			})
 			if err != nil {
@@ -93,25 +146,58 @@ func (h *Handler) runAttempts(
 		}
 		attemptID := id.NewAttemptID()
 		started := h.now()
-		out := h.deps.Upstreams.Do(ctx, upstream.AttemptRequest{
-			UpstreamID: up.ID,
-			Model:      req.Model,
-			RequestID:  requestID,
-			Body:       raw,
-			Deadline:   h.attemptDeadline(ctx, up.Timeout),
-		})
-		finished := h.now()
-		rec := h.attemptRecord(requestID, attemptID, up, req.Model, out, started, finished)
-		if out.Phase == upstream.PhaseCompleted && out.UsagePresent {
-			if mp, ok := up.Models[req.Model]; ok {
-				costs, err := pricing.UpstreamCost(usageOf(out.Usage), priceOf(mp))
-				if err == nil {
-					if total, err := costs.Total(); err == nil {
-						rec.UpstreamCostMinor = &total
-						rec.CostStatus = usage.CostKnown
+		attempt := upstream.AttemptRequest{
+			UpstreamID:     up.ID,
+			Protocol:       req.protocol,
+			Model:          req.model,
+			RequestID:      requestID,
+			Body:           upstreamBody,
+			ForwardHeaders: forwardHeaders,
+			Deadline:       h.attemptDeadline(ctx, up.Timeout),
+		}
+		var out upstream.AttemptResult
+		if req.stream {
+			attempt.IdleTimeout = h.deps.Config.Stream.IdleTimeout
+			if streamer, ok := h.deps.Upstreams.(upstream.Streamer); ok {
+				sink := streamSink
+				if sink == nil && sse != nil {
+					sink = sse.write
+					if req.protocol == upstream.ProtocolMessages || req.protocol == upstream.ProtocolResponses {
+						// Native SSE clients must see the upstream event lines and
+						// separators unchanged.
+						sink = sse.writeRaw
 					}
 				}
+				if sink != nil {
+					out = streamer.Stream(ctx, attempt, sink)
+				} else {
+					out = upstream.AttemptResult{
+						Phase:      upstream.PhasePreConnectFailed,
+						ErrorClass: upstream.ErrorClassInvalidRequest,
+						Err:        fmt.Errorf("gateway: no stream sink is available"),
+					}
+				}
+			} else {
+				// The handler rejects this before reserving; keep the attempt
+				// loop safe for direct callers and tests.
+				out = upstream.AttemptResult{
+					Phase:      upstream.PhasePreConnectFailed,
+					ErrorClass: upstream.ErrorClassInvalidRequest,
+					Err:        fmt.Errorf("gateway: upstream client does not implement streaming"),
+				}
 			}
+		} else {
+			out = h.deps.Upstreams.Do(ctx, attempt)
+		}
+		finished := h.now()
+		rec := h.attemptRecord(requestID, attemptID, up, req.model, out, started, finished)
+		// Resolve the tier and peak price from the actual prompt tokens and the
+		// original request start. Both the recorded upstream cost and the
+		// settlement plan use this price.
+		price, card, cost := h.attemptPriceAndCost(up, req.model, out, requestStart)
+		if cost != nil {
+			rec.UpstreamCostMinor = cost
+			rec.CostStatus = usage.CostKnown
 		}
 		result.Attempts = append(result.Attempts, rec)
 		result.LastPhase = out.Phase
@@ -121,15 +207,32 @@ func (h *Handler) runAttempts(
 		h.logAttempt(rec)
 		h.observeUpstream(up.ID, out)
 
+		// A known cost exists only when the upstream reported usage. For a
+		// stream without usage the settlement path leaves the cost nil so
+		// billing computes it from the approximated usage and the price.
+		var upstreamCost *int64
+		if out.UsagePresent || !req.stream {
+			upstreamCost = sumKnownAttemptCosts(result.Attempts)
+		}
+		stream := &streamOutcome{
+			UpstreamID:        up.ID,
+			Usage:             out.Usage,
+			UsagePresent:      out.UsagePresent,
+			CompletionChars:   out.CompletionChars,
+			SawData:           out.SawData,
+			SawDone:           out.SawDone,
+			Price:             price,
+			Mode:              mode,
+			UpstreamCostMinor: upstreamCost,
+			RateCard:          card,
+			RequestStartedAt:  requestStart,
+		}
+
 		switch out.Phase {
 		case upstream.PhasePreConnectFailed:
 			excluded = append(excluded, up.ID)
 			continue
 		case upstream.PhaseCompleted:
-			price := pricing.Price{}
-			if mp, ok := up.Models[req.Model]; ok {
-				price = priceOf(mp)
-			}
 			result.Success = &attemptSuccess{
 				UpstreamID:        up.ID,
 				Body:              out.Body,
@@ -137,10 +240,22 @@ func (h *Handler) runAttempts(
 				UsagePresent:      out.UsagePresent,
 				Price:             price,
 				Mode:              mode,
-				UpstreamCostMinor: sumKnownAttemptCosts(result.Attempts),
+				UpstreamCostMinor: upstreamCost,
+				RateCard:          card,
+				RequestStartedAt:  requestStart,
+				Stream:            req.stream,
+				CompletionChars:   out.CompletionChars,
+			}
+			if req.stream {
+				result.Stream = stream
 			}
 			return result
 		default:
+			// A 2xx SSE attempt that failed after the response started has
+			// already forwarded bytes; record it so the gateway can settle.
+			if req.stream && out.HTTPStatus >= 200 && out.HTTPStatus <= 299 {
+				result.Stream = stream
+			}
 			return result
 		}
 	}
@@ -168,6 +283,36 @@ func sumKnownAttemptCosts(attempts []usage.Attempt) *int64 {
 		}
 	}
 	return &total
+}
+
+// attemptPriceAndCost resolves the effective price/card for one attempt and the
+// minor-unit upstream cost when the response carried usage. It is shared by the
+// main attempt loop and the preflight summary side call so both record and
+// settle the same way; an errored pricing card falls back to the flat price so
+// a completed upstream call is still forwardable.
+func (h *Handler) attemptPriceAndCost(up upstream.Upstream, model string, out upstream.AttemptResult, priceAt time.Time) (pricing.Price, pricing.RateCard, *int64) {
+	card := pricing.RateCard{}
+	price := pricing.Price{}
+	if mp, ok := up.Models[model]; ok {
+		card = mp.RateCard()
+		selected, err := mp.PriceFor(out.Usage.Input, priceAt)
+		if err != nil {
+			selected = priceOf(mp)
+		}
+		price = selected
+	}
+	if !out.UsagePresent {
+		return price, card, nil
+	}
+	costs, err := pricing.UpstreamCost(usageOf(out.Usage), price)
+	if err != nil {
+		return price, card, nil
+	}
+	total, err := costs.Total()
+	if err != nil {
+		return price, card, nil
+	}
+	return price, card, &total
 }
 
 func (h *Handler) attemptRecord(requestID, attemptID string, up upstream.Upstream, model string, out upstream.AttemptResult, started, finished time.Time) usage.Attempt {

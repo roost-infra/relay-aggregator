@@ -1,0 +1,909 @@
+{
+  "cases": [
+    {
+      "name": "covered-only",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "first user message here"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "first assistant reply here"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "second user message here"
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "second assistant reply here"
+        },
+        {
+          "id": "u3",
+          "role": "user",
+          "contentType": "text",
+          "text": "recent tail user message"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "effectiveMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u2",
+              "a2"
+            ],
+            "effectiveMessageIds": [
+              "u2",
+              "a2"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002",
+            "u2": "m00003",
+            "a2": "m00004",
+            "u3": "m00005"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1",
+            "m00003": "u2",
+            "m00004": "a2",
+            "m00005": "u3"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "blockIds": [
+        "b1"
+      ],
+      "result": {
+        "version": 1,
+        "byHash": {
+          "0a34421d17a0839a3692ed02ae68fab8f3cd0f356eff88c9bd53fb3ecfde0bb3": "first user message here",
+          "9e05ef90d3fd7c28bf2c5995cf76b8d6d15be4682bfcad6ba03040db74aea766": "first assistant reply here"
+        },
+        "byRef": {
+          "m00001": {
+            "hash": "0a34421d17a0839a3692ed02ae68fab8f3cd0f356eff88c9bd53fb3ecfde0bb3",
+            "rawId": "u1",
+            "kind": "tool result",
+            "tokens": 6,
+            "chars": 23,
+            "head": "first user message here"
+          },
+          "m00002": {
+            "hash": "9e05ef90d3fd7c28bf2c5995cf76b8d6d15be4682bfcad6ba03040db74aea766",
+            "rawId": "a1",
+            "kind": "tool result",
+            "tokens": 7,
+            "chars": 26,
+            "head": "first assistant reply here"
+          }
+        }
+      }
+    },
+    {
+      "name": "reasoning-skipped",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "user"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "assistant"
+        },
+        {
+          "id": "th1",
+          "role": "assistant",
+          "contentType": "reasoning",
+          "text": "private thinking"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u1",
+              "a1",
+              "th1"
+            ],
+            "effectiveMessageIds": [
+              "u1",
+              "a1",
+              "th1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002",
+            "th1": "m00003"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1",
+            "m00003": "th1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "blockIds": [
+        "b1"
+      ],
+      "result": {
+        "version": 1,
+        "byHash": {
+          "04f8996da763b7a969b1028ee3007569eaf3a635486ddab211d512c85b9df8fb": "user",
+          "a39a7ffad4a3013f29da97b84f264337f234c1cf9b3c40c7c30c677a8a18609a": "assistant"
+        },
+        "byRef": {
+          "m00001": {
+            "hash": "04f8996da763b7a969b1028ee3007569eaf3a635486ddab211d512c85b9df8fb",
+            "rawId": "u1",
+            "kind": "tool result",
+            "tokens": 1,
+            "chars": 4,
+            "head": "user"
+          },
+          "m00002": {
+            "hash": "a39a7ffad4a3013f29da97b84f264337f234c1cf9b3c40c7c30c677a8a18609a",
+            "rawId": "a1",
+            "kind": "tool result",
+            "tokens": 3,
+            "chars": 9,
+            "head": "assistant"
+          }
+        }
+      }
+    },
+    {
+      "name": "self-placeholder",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "📦 [acp-stored #m00001 · shell output · 4,213 tok] `p`\n   → acp_retrieve(\"m00001\") returns the full text"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "assistant reply"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "effectiveMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "blockIds": [
+        "b1"
+      ],
+      "result": {
+        "version": 1,
+        "byHash": {
+          "73725c5e9625019dc1d44a10219064322143d4853ad2a732439a0aef0fd052e7": "assistant reply"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "73725c5e9625019dc1d44a10219064322143d4853ad2a732439a0aef0fd052e7",
+            "rawId": "a1",
+            "kind": "tool result",
+            "tokens": 4,
+            "chars": 15,
+            "head": "assistant reply"
+          }
+        }
+      }
+    },
+    {
+      "name": "foreign-placeholder",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "📦 [acp-stored #m00099 · shell output · 4,213 tok] `echoed`\n   → acp_retrieve(\"m00099\") returns the full text"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "assistant reply"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "effectiveMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "blockIds": [
+        "b1"
+      ],
+      "result": {
+        "version": 1,
+        "byHash": {
+          "721a6b685d77c365e01235249caf28e7ced84ff4ff16772545ea30486fc5d8ad": "📦 [acp-stored #m00099 · shell output · 4,213 tok] `echoed`\n   → acp_retrieve(\"m00099\") returns the full text",
+          "73725c5e9625019dc1d44a10219064322143d4853ad2a732439a0aef0fd052e7": "assistant reply"
+        },
+        "byRef": {
+          "m00001": {
+            "hash": "721a6b685d77c365e01235249caf28e7ced84ff4ff16772545ea30486fc5d8ad",
+            "rawId": "u1",
+            "kind": "tool result",
+            "tokens": 28,
+            "chars": 109,
+            "head": "📦 [acp-stored #m00099 · shell output · 4,213 tok] `echoed` → acp_retrieve(\"m00099\") returns the…"
+          },
+          "m00002": {
+            "hash": "73725c5e9625019dc1d44a10219064322143d4853ad2a732439a0aef0fd052e7",
+            "rawId": "a1",
+            "kind": "tool result",
+            "tokens": 4,
+            "chars": 15,
+            "head": "assistant reply"
+          }
+        }
+      }
+    },
+    {
+      "name": "tool-command",
+      "messages": [
+        {
+          "id": "c1",
+          "role": "assistant",
+          "contentType": "tool-call",
+          "text": "{\"command\":\"run call1\"}",
+          "toolName": "bash",
+          "toolCallId": "call1"
+        },
+        {
+          "id": "r1",
+          "role": "tool",
+          "contentType": "tool-result",
+          "text": "tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body ",
+          "toolName": "bash",
+          "toolCallId": "call1"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "c1",
+              "r1"
+            ],
+            "effectiveMessageIds": [
+              "c1",
+              "r1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "c1": "m00001",
+            "r1": "m00002"
+          },
+          "byRef": {
+            "m00001": "c1",
+            "m00002": "r1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "blockIds": [
+        "b1"
+      ],
+      "result": {
+        "version": 1,
+        "byHash": {
+          "05d703363d533ea964954ac853ce6c66b178cb54ce3fc43efd48b00c86133173": "{\"command\":\"run call1\"}",
+          "ee015999502871fc4e7dfbaebc46b0d86f0a936a93c42c530ce5813cac451c6c": "tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body tool output body "
+        },
+        "byRef": {
+          "m00001": {
+            "hash": "05d703363d533ea964954ac853ce6c66b178cb54ce3fc43efd48b00c86133173",
+            "rawId": "c1",
+            "kind": "shell output",
+            "tokens": 6,
+            "chars": 23,
+            "head": "{\"command\":\"run call1\"}",
+            "toolName": "bash"
+          },
+          "m00002": {
+            "hash": "ee015999502871fc4e7dfbaebc46b0d86f0a936a93c42c530ce5813cac451c6c",
+            "rawId": "r1",
+            "kind": "shell output",
+            "tokens": 2125,
+            "chars": 8500,
+            "head": "tool output body tool output body tool output body tool output body tool output body tool output…",
+            "toolName": "bash",
+            "command": "run call1"
+          }
+        }
+      }
+    },
+    {
+      "name": "first-write-wins",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "📦 [acp-stored #m00099 · shell output · 4,213 tok] `echoed`\n   → acp_retrieve(\"m00099\") returns the full text"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "assistant reply"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "effectiveMessageIds": [
+              "u1",
+              "a1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {
+          "24a6b9612eb32f16aaec733574b663463923ec23c3534bc78b508d504e0751af": "earlier text"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "24a6b9612eb32f16aaec733574b663463923ec23c3534bc78b508d504e0751af",
+            "rawId": "a1",
+            "kind": "tool result",
+            "tokens": 1,
+            "chars": 12,
+            "head": "earlier"
+          }
+        }
+      },
+      "blockIds": [
+        "b1"
+      ],
+      "result": {
+        "version": 1,
+        "byHash": {
+          "24a6b9612eb32f16aaec733574b663463923ec23c3534bc78b508d504e0751af": "earlier text",
+          "721a6b685d77c365e01235249caf28e7ced84ff4ff16772545ea30486fc5d8ad": "📦 [acp-stored #m00099 · shell output · 4,213 tok] `echoed`\n   → acp_retrieve(\"m00099\") returns the full text"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "24a6b9612eb32f16aaec733574b663463923ec23c3534bc78b508d504e0751af",
+            "rawId": "a1",
+            "kind": "tool result",
+            "tokens": 1,
+            "chars": 12,
+            "head": "earlier"
+          },
+          "m00001": {
+            "hash": "721a6b685d77c365e01235249caf28e7ced84ff4ff16772545ea30486fc5d8ad",
+            "rawId": "u1",
+            "kind": "tool result",
+            "tokens": 28,
+            "chars": 109,
+            "head": "📦 [acp-stored #m00099 · shell output · 4,213 tok] `echoed` → acp_retrieve(\"m00099\") returns the…"
+          }
+        }
+      }
+    },
+    {
+      "name": "block-id-filter",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "one"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "two"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "three"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u1"
+            ],
+            "effectiveMessageIds": [
+              "u1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          },
+          {
+            "blockId": "b2",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "a1",
+              "u2"
+            ],
+            "effectiveMessageIds": [
+              "a1",
+              "u2"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002",
+            "u2": "m00003"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1",
+            "m00003": "u2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "blockIds": [
+        "b2"
+      ],
+      "result": {
+        "version": 1,
+        "byHash": {
+          "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3": "two",
+          "8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f": "three"
+        },
+        "byRef": {
+          "m00002": {
+            "hash": "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+            "rawId": "a1",
+            "kind": "tool result",
+            "tokens": 1,
+            "chars": 3,
+            "head": "two"
+          },
+          "m00003": {
+            "hash": "8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+            "rawId": "u2",
+            "kind": "tool result",
+            "tokens": 2,
+            "chars": 5,
+            "head": "three"
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-block-ids",
+      "messages": [
+        {
+          "id": "u1",
+          "role": "user",
+          "contentType": "text",
+          "text": "one"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "contentType": "text",
+          "text": "two"
+        },
+        {
+          "id": "u2",
+          "role": "user",
+          "contentType": "text",
+          "text": "three"
+        }
+      ],
+      "state": {
+        "blocks": [
+          {
+            "blockId": "b1",
+            "runId": "r1",
+            "tier": 1,
+            "summary": "s",
+            "directMessageIds": [
+              "u1"
+            ],
+            "effectiveMessageIds": [
+              "u1"
+            ],
+            "directBlockIds": [],
+            "compressedTokens": 0,
+            "createdAt": 0,
+            "survivedCount": 0,
+            "generation": "young",
+            "active": true
+          }
+        ],
+        "messageRefs": {
+          "byRaw": {
+            "u1": "m00001",
+            "a1": "m00002",
+            "u2": "m00003"
+          },
+          "byRef": {
+            "m00001": "u1",
+            "m00002": "a1",
+            "m00003": "u2"
+          }
+        },
+        "tokenSnapshot": {},
+        "nudge": {
+          "lastPerMessageNudgeTokens": 0,
+          "lastNudgeShownTokens": 0,
+          "baselineTokens": 0,
+          "anchors": {},
+          "lastShownByTier": {}
+        },
+        "stats": {
+          "tokensCompressed": 0,
+          "compressionCount": 0,
+          "absorbedTokens": 0,
+          "storedCount": 0,
+          "retrievalCount": 0
+        },
+        "absorbed": [],
+        "rules": [],
+        "nextRuleId": 1,
+        "nextBlockId": 1,
+        "nextRunId": 1
+      },
+      "store": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      },
+      "blockIds": [],
+      "result": {
+        "version": 1,
+        "byHash": {},
+        "byRef": {}
+      }
+    }
+  ]
+}

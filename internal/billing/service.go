@@ -2,10 +2,15 @@ package billing
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/JingxuanC/relay-aggregator/internal/clock"
 	"github.com/JingxuanC/relay-aggregator/internal/id"
@@ -26,6 +31,11 @@ const (
 	DefaultOutboxRetryMax = 60 * time.Second
 	// DefaultOutboxBatch is the ProcessOutbox batch size when limit <= 0.
 	DefaultOutboxBatch = 50
+	// DefaultAuthCacheTTL bounds how long a key introspect result (subject and
+	// a stale balance) may be reused. Reserve still checks the authoritative
+	// balance, so the cache only removes a platform round trip; revocation
+	// takes effect within this TTL.
+	DefaultAuthCacheTTL = 30 * time.Second
 )
 
 // Service-side sentinel errors. Platform failures are returned as
@@ -82,6 +92,8 @@ func NewService(deps ServiceDeps) (Service, error) {
 		reservationTTL: deps.ReservationTTL,
 		retryBase:      deps.OutboxRetryBase,
 		retryMax:       deps.OutboxRetryMax,
+		authCache:      make(map[string]authCacheEntry),
+		authTTL:        DefaultAuthCacheTTL,
 	}
 	if s.clock == nil {
 		s.clock = clock.Real{}
@@ -117,6 +129,15 @@ type service struct {
 	reservationTTL time.Duration
 	retryBase      time.Duration
 	retryMax       time.Duration
+
+	authMu    sync.Mutex
+	authCache map[string]authCacheEntry
+	authTTL   time.Duration
+}
+
+type authCacheEntry struct {
+	result  AuthResult
+	expires time.Time
 }
 
 var _ Service = (*service)(nil)
@@ -124,9 +145,32 @@ var _ Service = (*service)(nil)
 // Authorize maps a platform key introspect result. It is a pure read: nothing
 // is written locally and the platform remains the source of truth for balance.
 func (s *service) Authorize(ctx context.Context, apiKey string) (AuthResult, error) {
+	cacheKey := authCacheKey(apiKey)
+	now := s.clock.Now()
+	s.authMu.Lock()
+	if entry, ok := s.authCache[cacheKey]; ok && now.Before(entry.expires) {
+		s.authMu.Unlock()
+		return entry.result, nil
+	}
+	s.authMu.Unlock()
+
 	result, err := s.platform.Introspect(ctx, apiKey)
 	if err != nil {
 		return AuthResult{}, err
+	}
+	if result.SubjectRef != "" {
+		s.authMu.Lock()
+		s.authCache[cacheKey] = authCacheEntry{result: result, expires: now.Add(s.authTTL)}
+		// Keep the cache bounded under key churn.
+		if len(s.authCache) > 4096 {
+			for k := range s.authCache {
+				delete(s.authCache, k)
+				if len(s.authCache) <= 2048 {
+					break
+				}
+			}
+		}
+		s.authMu.Unlock()
 	}
 	if strings.TrimSpace(result.SubjectRef) == "" {
 		return AuthResult{}, invalidPlatformResult("introspect returned an empty subject_ref")
@@ -316,6 +360,12 @@ func (s *service) prepareSettle(ctx context.Context, plan SettlePlan) (SettlePla
 	if plan.ReservationID == "" {
 		plan.ReservationID = request.ReservationID
 	}
+	if plan.RequestStartedAt.IsZero() {
+		// The gateway passes the original start instant explicitly. CreatedAt
+		// is the durable fallback so a crash/retry path still evaluates peak
+		// windows at request start rather than at settle time.
+		plan.RequestStartedAt = request.CreatedAt
+	}
 	return plan, request, nil
 }
 
@@ -377,10 +427,19 @@ func (s *service) commitSettlement(ctx context.Context, plan SettlePlan, request
 	if !usage.CanTransition(request.State, usage.RequestSettlePending) {
 		return SettleOutcome{}, fmt.Errorf("%w: %s -> settle_pending", usage.ErrInvalidTransition, request.State)
 	}
-	upstreamCost, charge, err := computeAmounts(plan)
+	upstreamCost, charge, price, err := computeAmounts(plan)
 	if err != nil {
 		return SettleOutcome{}, err
 	}
+	compression, err := compressionForSettle(plan, price)
+	if err != nil {
+		return SettleOutcome{}, err
+	}
+	usageStats, err := normalizeUsageStats(plan.UsageStats)
+	if err != nil {
+		return SettleOutcome{}, err
+	}
+	s.logSettlementPricing(ctx, plan)
 
 	now := s.clock.Now()
 	settlementID := id.NewSettlementID()
@@ -393,6 +452,7 @@ func (s *service) commitSettlement(ctx context.Context, plan SettlePlan, request
 		AmountMinor:    charge,
 		Currency:       plan.Currency,
 		Status:         usage.ChargePending,
+		ToolCharges:    cloneToolCharges(plan.ToolCharges),
 		CreatedAt:      now,
 	}
 	outbox := usage.OutboxItem{
@@ -403,6 +463,9 @@ func (s *service) commitSettlement(ctx context.Context, plan SettlePlan, request
 		SettlementID:   settlementID,
 		AmountMinor:    &charge,
 		Currency:       plan.Currency,
+		ToolCharges:    cloneToolCharges(plan.ToolCharges),
+		Compression:    compression,
+		Usage:          usageStats,
 		State:          usage.OutboxStatePending,
 		CreatedAt:      now,
 		NextAttemptAt:  now,
@@ -465,25 +528,230 @@ func (s *service) commitSettlement(ctx context.Context, plan SettlePlan, request
 	}, nil
 }
 
-func computeAmounts(plan SettlePlan) (upstreamCost, charge int64, err error) {
+// logSettlementPricing records how the charge was derived. The tokenizer
+// provenance and the billing-fallback reason are log/reconciliation fields: they
+// are never sent to the console platform, whose request shape is unchanged.
+func (s *service) logSettlementPricing(ctx context.Context, plan SettlePlan) {
+	mode := ""
+	if plan.Compression != nil {
+		mode = plan.Compression.BillingMode
+	}
+	var toolAmount, providerCost int64
+	for _, charge := range plan.ToolCharges {
+		toolAmount += charge.AmountMinor
+		providerCost += charge.ProviderCostMicro
+	}
+	s.logger.Log(ctx, observability.LevelInfo, "settlement priced", observability.Fields{
+		RequestID:             plan.RequestID,
+		Status:                "settled",
+		BillingMode:           mode,
+		TokenizerSource:       plan.TokenizerSource,
+		TokenizerConfidence:   plan.TokenizerConfidence,
+		TokenizerFactor:       plan.TokenizerFactor,
+		BillingFallback:       plan.BillingFallback,
+		ToolChargeAmountMinor: toolAmount,
+		ToolProviderCostMicro: providerCost,
+	})
+}
+
+// computeAmounts returns the upstream cost, the downstream charge and the
+// effective price used for both. The price is returned so callers can price
+// derived values (the compression user share) against exactly the same rate
+// card tier and peak window as the charge.
+func computeAmounts(plan SettlePlan) (upstreamCost, charge int64, price pricing.Price, err error) {
+	price = plan.Price
+	if plan.RateCard != nil {
+		// Tier selection uses the actual prompt tokens; peak matching uses the
+		// original request start, never the settle instant.
+		selected, selectErr := plan.RateCard.PriceFor(plan.Usage.Input, plan.RequestStartedAt)
+		if selectErr != nil {
+			return 0, 0, pricing.Price{}, fmt.Errorf("billing: select tier/peak price: %w", selectErr)
+		}
+		price = selected
+	}
 	if plan.UpstreamCostMinor != nil {
 		upstreamCost = *plan.UpstreamCostMinor
 	} else {
-		costs, costErr := pricing.UpstreamCost(plan.Usage, plan.Price)
+		// Dual accounting: the cost is always computed from the actual upstream
+		// usage, never from the billable (possibly pre-compression) view.
+		costUsage := plan.Usage
+		if plan.UpstreamUsage != nil {
+			costUsage = *plan.UpstreamUsage
+		}
+		costs, costErr := pricing.UpstreamCost(costUsage, price)
 		if costErr != nil {
-			return 0, 0, fmt.Errorf("billing: compute upstream cost: %w", costErr)
+			return 0, 0, pricing.Price{}, fmt.Errorf("billing: compute upstream cost: %w", costErr)
 		}
 		total, totalErr := costs.Total()
 		if totalErr != nil {
-			return 0, 0, fmt.Errorf("billing: sum upstream cost: %w", totalErr)
+			return 0, 0, pricing.Price{}, fmt.Errorf("billing: sum upstream cost: %w", totalErr)
 		}
 		upstreamCost = total
 	}
-	charge, err = pricing.Charge(plan.Usage, plan.Price, plan.Mode)
+	charge, err = pricing.Charge(plan.Usage, price, plan.Mode)
 	if err != nil {
-		return 0, 0, fmt.Errorf("billing: compute downstream charge: %w", err)
+		return 0, 0, pricing.Price{}, fmt.Errorf("billing: compute downstream charge: %w", err)
 	}
-	return upstreamCost, charge, nil
+	if plan.CompressionChargeMinor < 0 {
+		return 0, 0, pricing.Price{}, fmt.Errorf("%w: compression_charge_minor must be non-negative, got %d", ErrInvalidPlan, plan.CompressionChargeMinor)
+	}
+	if total, ok := addMinor(charge, plan.CompressionChargeMinor); ok {
+		charge = total
+	} else {
+		return 0, 0, pricing.Price{}, fmt.Errorf("billing: downstream charge overflow")
+	}
+	toolTotal, err := toolChargesTotal(plan.ToolCharges)
+	if err != nil {
+		return 0, 0, pricing.Price{}, err
+	}
+	if total, ok := addMinor(charge, toolTotal); ok {
+		charge = total
+	} else {
+		return 0, 0, pricing.Price{}, fmt.Errorf("billing: downstream charge overflow")
+	}
+	return upstreamCost, charge, price, nil
+}
+
+// normalizeUsageStats validates the optional per-settlement usage object and
+// returns a defensive copy with the model trimmed. A nil object, or an
+// all-zero default object, means "no usage was reported": the field is omitted
+// so the settle wire shape stays backward compatible.
+func normalizeUsageStats(stats *UsageStats) (*UsageStats, error) {
+	if stats == nil {
+		return nil, nil
+	}
+	normalized := *stats
+	normalized.Model = strings.TrimSpace(stats.Model)
+	if usageStatsIsZero(&normalized) {
+		return nil, nil
+	}
+	if normalized.Model == "" {
+		return nil, fmt.Errorf("%w: usage.model is required", ErrInvalidPlan)
+	}
+	if utf8.RuneCountInString(normalized.Model) > usage.MaxUsageModelLength {
+		return nil, fmt.Errorf("%w: usage.model must be at most %d characters, got %d", ErrInvalidPlan, usage.MaxUsageModelLength, utf8.RuneCountInString(normalized.Model))
+	}
+	if normalized.Requests < 1 {
+		return nil, fmt.Errorf("%w: usage.requests must be at least 1, got %d", ErrInvalidPlan, normalized.Requests)
+	}
+	for _, field := range []struct {
+		name  string
+		value int64
+	}{
+		{"input_tokens", normalized.InputTokens},
+		{"output_tokens", normalized.OutputTokens},
+		{"cache_read_tokens", normalized.CacheReadTokens},
+		{"cache_write_tokens", normalized.CacheWriteTokens},
+	} {
+		if field.value < 0 {
+			return nil, fmt.Errorf("%w: usage.%s must be non-negative, got %d", ErrInvalidPlan, field.name, field.value)
+		}
+	}
+	if normalized.UpstreamCostMinor != nil {
+		if *normalized.UpstreamCostMinor < 0 {
+			return nil, fmt.Errorf("%w: usage.upstream_cost_minor must be non-negative, got %d", ErrInvalidPlan, *normalized.UpstreamCostMinor)
+		}
+		cost := *normalized.UpstreamCostMinor
+		normalized.UpstreamCostMinor = &cost
+	}
+	return &normalized, nil
+}
+
+// usageStatsIsZero reports whether an object carries no information at all, so
+// it can be omitted instead of serialised as a meaningless record.
+func usageStatsIsZero(stats *UsageStats) bool {
+	return stats.Model == "" &&
+		stats.Requests == 0 &&
+		stats.InputTokens == 0 &&
+		stats.OutputTokens == 0 &&
+		stats.CacheReadTokens == 0 &&
+		stats.CacheWriteTokens == 0 &&
+		stats.UpstreamCostMinor == nil
+}
+
+// compressionForSettle finalises the optional console compression object. It is
+// derived from the plan's compression audit plus the effective input price, so
+// the user-share value matches the same rate card tier/peak selection as the
+// charge. It returns nil when compression was not applied, which keeps the
+// settle request and outbox row byte-for-byte compatible with Phase 1.
+func compressionForSettle(plan SettlePlan, price pricing.Price) (*CompressionAccounting, error) {
+	if plan.Compression == nil || !plan.Compression.Applied {
+		return nil, nil
+	}
+	accounting := *plan.Compression
+	if accounting.OriginalInputTokens < 0 || accounting.CompressedInputTokens < 0 ||
+		accounting.SavedTokens < 0 || accounting.UserShareTokens < 0 || accounting.SummaryCostMinor < 0 {
+		return nil, fmt.Errorf("%w: compression token counts and summary cost must be non-negative", ErrInvalidPlan)
+	}
+	if accounting.OriginalInputTokens == 0 && plan.BillableUsage != nil {
+		accounting.OriginalInputTokens = plan.BillableUsage.Input
+	}
+	if accounting.CompressedInputTokens == 0 && plan.UpstreamUsage != nil {
+		accounting.CompressedInputTokens = plan.UpstreamUsage.Input
+	}
+	if accounting.SavedTokens == 0 && accounting.OriginalInputTokens > accounting.CompressedInputTokens {
+		accounting.SavedTokens = accounting.OriginalInputTokens - accounting.CompressedInputTokens
+	}
+	shareMinor, err := pricing.ComponentCost(accounting.UserShareTokens, price.Input)
+	if err != nil {
+		return nil, fmt.Errorf("billing: price compression user share: %w", err)
+	}
+	accounting.UserShareMinor = shareMinor
+	// The gateway passes the known preflight/summary cost through this field.
+	// It is already part of amount_minor and is never added again here.
+	accounting.SummaryCostMinor = plan.CompressionChargeMinor
+	return &accounting, nil
+}
+
+// toolChargesTotal validates and sums the tool breakdown. Only a successful
+// call is billable; amount_minor is already the per-line downstream charge, so
+// it is summed as-is. The token charge and the tool total are added once each.
+func toolChargesTotal(charges []ToolCharge) (int64, error) {
+	var total int64
+	for i, charge := range charges {
+		if strings.TrimSpace(charge.Tool) == "" {
+			return 0, fmt.Errorf("%w: tool_charges[%d].tool is required", ErrInvalidPlan, i)
+		}
+		if charge.Status != "succeeded" {
+			return 0, fmt.Errorf("%w: tool_charges[%d].status = %q, only succeeded calls are billable", ErrInvalidPlan, i, charge.Status)
+		}
+		switch charge.Unit {
+		case "call", "page", "second", "character":
+		default:
+			return 0, fmt.Errorf("%w: tool_charges[%d].unit = %q", ErrInvalidPlan, i, charge.Unit)
+		}
+		if charge.Quantity <= 0 {
+			return 0, fmt.Errorf("%w: tool_charges[%d].quantity must be > 0, got %d", ErrInvalidPlan, i, charge.Quantity)
+		}
+		if charge.UnitPriceMicro < 0 || charge.AmountMinor < 0 || charge.ProviderCostMicro < 0 {
+			return 0, fmt.Errorf("%w: tool_charges[%d] has a negative amount", ErrInvalidPlan, i)
+		}
+		sum, ok := addMinor(total, charge.AmountMinor)
+		if !ok {
+			return 0, fmt.Errorf("billing: tool charge total overflow")
+		}
+		total = sum
+	}
+	return total, nil
+}
+
+// addMinor adds two minor amounts, reporting false on int64 overflow.
+func addMinor(total, amount int64) (int64, bool) {
+	if amount > 0 && total > math.MaxInt64-amount {
+		return 0, false
+	}
+	if amount < 0 && total < math.MinInt64-amount {
+		return 0, false
+	}
+	return total + amount, true
+}
+
+// cloneToolCharges defensively copies a breakdown before persisting it.
+func cloneToolCharges(charges []ToolCharge) []ToolCharge {
+	if charges == nil {
+		return nil
+	}
+	return append([]ToolCharge(nil), charges...)
 }
 
 // Release enqueues a reservation release. It is allowed only when no attempt
@@ -619,6 +887,12 @@ func (s *service) PendingCounts(ctx context.Context) (usage.Counts, error) {
 }
 
 // --- helpers -------------------------------------------------------------
+
+// authCacheKey keeps raw API keys out of the cache map.
+func authCacheKey(apiKey string) string {
+	sum := sha256.Sum256([]byte(apiKey))
+	return hex.EncodeToString(sum[:])
+}
 
 func validateReservePlan(plan ReservePlan) error {
 	if plan.RequestID == "" {

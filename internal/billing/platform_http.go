@@ -47,6 +47,8 @@ const (
 type HTTPPlatformClient struct {
 	base           *url.URL
 	paths          config.PlatformPaths
+	serviceName    string
+	serviceToken   string
 	authTimeout    time.Duration
 	billingTimeout time.Duration
 	httpClient     *http.Client
@@ -59,6 +61,15 @@ var _ PlatformClient = (*HTTPPlatformClient)(nil)
 // PlatformClientOption customizes NewPlatformClient. It is intended for tests
 // and for the simulate mode.
 type PlatformClientOption func(*HTTPPlatformClient)
+
+// WithPlatformServiceAuth attaches the service identity the platform API
+// expects. The token is resolved from the secret reference at startup.
+func WithPlatformServiceAuth(service, token string) PlatformClientOption {
+	return func(c *HTTPPlatformClient) {
+		c.serviceName = service
+		c.serviceToken = token
+	}
+}
 
 // WithPlatformHTTPClient replaces the internal HTTP client.
 func WithPlatformHTTPClient(client *http.Client) PlatformClientOption {
@@ -237,6 +248,7 @@ func (c *HTTPPlatformClient) Introspect(ctx context.Context, apiKey string) (res
 	}
 	result = AuthResult{
 		SubjectRef:   response.SubjectRef,
+		UserID:       strings.TrimSpace(response.UserID),
 		BalanceMinor: *response.BalanceMinor,
 		Currency:     response.Currency,
 	}
@@ -325,6 +337,12 @@ func (c *HTTPPlatformClient) Settle(ctx context.Context, req SettleRequest) (res
 	if req.ReservationID == "" {
 		return OperationResult{}, fmt.Errorf("%w: settle requires reservation_id", ErrInvalidPlan)
 	}
+	// Normalise the optional usage object at the adapter boundary too: a direct
+	// caller cannot send an untrimmed/oversized model or a negative count.
+	usageStats, err := normalizeUsageStats(req.Usage)
+	if err != nil {
+		return OperationResult{}, err
+	}
 	endpoint, err := c.endpoint(c.paths.Settle, map[string]string{"reservation_id": req.ReservationID})
 	if err != nil {
 		return OperationResult{}, err
@@ -335,6 +353,9 @@ func (c *HTTPPlatformClient) Settle(ctx context.Context, req SettleRequest) (res
 		AmountMinor:    req.AmountMinor,
 		Currency:       req.Currency,
 		UsageStatus:    req.UsageStatus,
+		ToolCharges:    req.ToolCharges,
+		Compression:    req.Compression,
+		Usage:          usageStats,
 	}
 	status, data, err := c.call(ctx, http.MethodPost, endpoint, c.billingTimeout, payload)
 	if err != nil {
@@ -472,6 +493,12 @@ func (c *HTTPPlatformClient) call(ctx context.Context, method, endpoint string, 
 	request.Header.Set("Accept", "application/json")
 	if payload != nil {
 		request.Header.Set("Content-Type", "application/json")
+	}
+	if c.serviceName != "" {
+		request.Header.Set("X-Roost-Service", c.serviceName)
+	}
+	if c.serviceToken != "" {
+		request.Header.Set("X-Service-Token", c.serviceToken)
 	}
 
 	response, err := c.httpClient.Do(request)
@@ -677,7 +704,10 @@ type introspectCallRequest struct {
 }
 
 type introspectCallResponse struct {
-	SubjectRef   string `json:"subject_ref"`
+	SubjectRef string `json:"subject_ref"`
+	// UserID is optional: a platform that has not yet bound keys to users omits
+	// it (or sends ""), and legacy keys stay subject_ref-scoped.
+	UserID       string `json:"user_id"`
 	BalanceMinor *int64 `json:"balance_minor"`
 	Currency     string `json:"currency"`
 	AsOf         string `json:"as_of"`
@@ -705,6 +735,18 @@ type settleCallRequest struct {
 	AmountMinor    int64  `json:"amount_minor"`
 	Currency       string `json:"currency"`
 	UsageStatus    string `json:"usage_status"`
+	// ToolCharges is the shared Phase 2 breakdown. amount_minor above already
+	// includes it. The field is omitted when empty so token-only settlements
+	// keep their Phase 1 wire shape.
+	ToolCharges []ToolCharge `json:"tool_charges,omitempty"`
+	// Compression is the optional Phase 3 compression accounting object. It is
+	// omitted when the request was not compressed, so the wire shape stays
+	// backward compatible.
+	Compression *CompressionAccounting `json:"compression,omitempty"`
+	// Usage is the optional per-settlement usage object used by the console
+	// daily usage dashboard. It is omitted when no usage was reported, so the
+	// pre-usage-stats wire shape is unchanged. It never changes amount_minor.
+	Usage *UsageStats `json:"usage,omitempty"`
 }
 
 type releaseCallRequest struct {
