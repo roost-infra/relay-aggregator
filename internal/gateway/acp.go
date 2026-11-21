@@ -252,11 +252,12 @@ func (h *Handler) prepareACPTurn(
 		}
 	}
 	result, err := acp.TransformRelayBody(ctx, relayProtocol, parsed, &state, acp.RelayAdapterOptions{
-		Enabled:   true,
-		Config:    kernelConfig,
-		SessionID: key.SessionID,
-		Reconcile: h.acpReconcileHook(runtime.cfg, requestID, req.model),
-		Snapshot:  snapshotHook,
+		Enabled:     true,
+		Config:      kernelConfig,
+		SessionID:   key.SessionID,
+		UsageTokens: state.LastInputTokens,
+		Reconcile:   h.acpReconcileHook(runtime.cfg, requestID, req.model),
+		Snapshot:    snapshotHook,
 	})
 	if err != nil {
 		h.log(observability.LevelWarn, "acp transform failed", observability.Fields{
@@ -389,6 +390,7 @@ func (h *Handler) logACPTurn(turn *acpTurn) {
 		ACPReconcileKind:    turn.metadata.ReconcileKind,
 		ACPSnapshotRendered: turn.metadata.SnapshotRendered,
 		ACPSnapshotReason:   turn.metadata.SnapshotReason,
+		ACPTokenSource:      turn.metadata.TokenCountSource,
 		ACPBodyHash:         acpBodyHash(turn.body),
 		ACPDiffBytes:        int64(len(turn.body) - len(turn.original)),
 	}
@@ -427,6 +429,9 @@ func (h *Handler) finishACPTurn(turn *acpTurn, loop loopResult) {
 			ErrorCode: "acp_store_unversioned", ACPProtocol: string(turn.protocol),
 		})
 		return
+	}
+	if tokens := acceptedInputTokens(loop); tokens > 0 {
+		turn.state.LastInputTokens = tokens
 	}
 	if len(turn.inbound) > 0 && acpSnapshotMode(h.acp.cfg) != "off" {
 		turn.state = acpAppendTranscript(turn.state, turn.inbound)
@@ -594,11 +599,12 @@ func (h *Handler) refreshACPFolded(ctx context.Context, turn *acpTurn) ([]byte, 
 	}
 	snapshotHook := h.acpSnapshotHookQuiet(h.acp.cfg)
 	res, err := acp.TransformRelayBody(ctx, turn.protocol, parsed, turn.state, acp.RelayAdapterOptions{
-		Enabled:   true,
-		Config:    turn.config,
-		SessionID: turn.key.SessionID,
-		Reconcile: h.acpReconcileHook(h.acp.cfg, turn.requestID, turn.model),
-		Snapshot:  snapshotHook,
+		Enabled:     true,
+		Config:      turn.config,
+		SessionID:   turn.key.SessionID,
+		UsageTokens: turn.state.LastInputTokens,
+		Reconcile:   h.acpReconcileHook(h.acp.cfg, turn.requestID, turn.model),
+		Snapshot:    snapshotHook,
 	})
 	if err != nil {
 		h.log(observability.LevelWarn, "acp fold refresh failed", observability.Fields{
@@ -626,6 +632,18 @@ func (h *Handler) refreshACPFolded(ctx context.Context, turn *acpTurn) ([]byte, 
 		ACPTokensAfter:  int64(res.Metadata.TokensAfter),
 	})
 	return []byte(body), true
+}
+
+// acceptedInputTokens returns the usage-grade input token count of the accepted
+// upstream response, or 0 when the provider did not report usage.
+func acceptedInputTokens(loop loopResult) int64 {
+	if loop.Success != nil && loop.Success.UsagePresent && loop.Success.Usage.Input > 0 {
+		return int64(loop.Success.Usage.Input)
+	}
+	if loop.Stream != nil && loop.Stream.UsagePresent && loop.Stream.Usage.Input > 0 {
+		return int64(loop.Stream.Usage.Input)
+	}
+	return 0
 }
 
 func acpKeyFingerprint(apiKey string) (string, error) {

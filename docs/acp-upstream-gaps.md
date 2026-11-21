@@ -44,7 +44,17 @@
 - 回归：`TestACPCompressExecutesOnPreNudgeBody` 在旧路径上精确复现
   `m00005 ... no longer back any visible or folded message`，修复后通过。
 
-## 4. 迁移顺序与状态
+## 4. 另一处已修复的语义偏差：token 计数来源
+
+`fix(acp): use upstream-measured input tokens`：旧实现把**客户端原始 body 的
+估算**传给 kernel，估算偏大（12 轮场景 28k vs 实测 10k），导致 emergency
+truncate 在没有模型 fold 的情况下提前触发——这违反“压缩由模型决定”。
+
+现在 `CompressionState.lastInputTokens` 持久化上一轮 provider 实测输入，
+adapter 优先用它作为 `tokenCount`（metadata `tokenCountSource=usage`），
+只在没有样本时才回退估算。截断只在 provider 真实测量超限时保底。
+
+## 5. 迁移顺序与状态
 
 1. ~~`fold-reconcile.ts`~~：已完成（复用 `internal/context/core` 的 2088 行移植；
    `internal/gateway/acp_reconcile.go` 负责 ACP 类型适配；`acp.reconcile` 默认 repair）。

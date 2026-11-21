@@ -322,6 +322,7 @@ func addLogFields(record map[string]any, f Fields) {
 		record["acp_snapshot_rendered"] = true
 	}
 	addString(record, "acp_snapshot_reason", f.ACPSnapshotReason)
+	addString(record, "acp_token_source", f.ACPTokenSource)
 	addString(record, "acp_body_hash", f.ACPBodyHash)
 	if f.ACPDiffBytes != 0 {
 		record["acp_diff_bytes"] = f.ACPDiffBytes

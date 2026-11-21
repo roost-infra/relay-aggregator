@@ -1331,6 +1331,7 @@ func cloneState(state *CompressionState) *CompressionState {
 	if state.Transcript != nil {
 		clone.Transcript = append(json.RawMessage(nil), state.Transcript...)
 	}
+	clone.LastInputTokens = state.LastInputTokens
 	return clone
 }
 

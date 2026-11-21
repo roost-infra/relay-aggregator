@@ -137,6 +137,12 @@ type RelayAdapterOptions struct {
 	// the state to run the turn with and a content-free kind label for
 	// telemetry; a nil return keeps the incoming state.
 	Reconcile func(state *CompressionState, messages []CoreMessage) (*CompressionState, string)
+	// UsageTokens is the last upstream-measured input token count for this
+	// session (usage-grade). When > 0 it replaces the raw-body estimate as the
+	// turn's token count, so pressure and emergency-truncation decisions track
+	// what the provider actually saw. Zero means "no sample yet": the adapter
+	// falls back to the estimate, matching the kernel's estimate-hold path.
+	UsageTokens int64
 	// Snapshot, when set, may replace the decoded inbound messages with the
 	// host's server-authoritative view (upstream src/server/snapshot-render.ts,
 	// #3756). It runs after Reconcile and before the turn pipeline; a nil or
@@ -192,6 +198,9 @@ type RelayMetadata struct {
 	// ReconcileKind is the fold-reconciliation outcome label ("noop",
 	// "resend", "repair", "native-compaction", ...). Content-free.
 	ReconcileKind string `json:"reconcileKind,omitempty"`
+	// TokenCountSource is "usage" when the turn's token count came from the last
+	// upstream sample, "estimate" otherwise. Content-free.
+	TokenCountSource string `json:"tokenCountSource,omitempty"`
 	// SnapshotRendered reports that the server-authoritative view replaced the
 	// client messages for this turn; SnapshotReason names the degrade cause
 	// otherwise. Both content-free.
@@ -302,16 +311,23 @@ func TransformRelayBody(ctx context.Context, protocol RelayProtocol, body any, s
 	}
 	core := CreateCore(Ports{CountTokens: options.CountTokens, Now: options.Now})
 	blocksBefore := len(workingState.Blocks)
+	tokenCount := metadata.TokensBefore
+	tokenCountSource := "estimate"
+	if options.UsageTokens > 0 {
+		tokenCount = int(options.UsageTokens)
+		tokenCountSource = "usage"
+	}
+	metadata.TokenCountSource = tokenCountSource
 	if options.Preflight.Enabled {
-		workingState, metadata.Preflight = relayMaybePreflight(ctx, protocol, options, core, decoded, workingState, metadata.TokensBefore)
+		workingState, metadata.Preflight = relayMaybePreflight(ctx, protocol, options, core, decoded, workingState, tokenCount)
 	}
 
 	turn := core.ProcessTurn(ProcessTurnInput{
 		Messages:         decoded.messages,
 		State:            workingState,
 		Config:           options.Config,
-		TokenCount:       metadata.TokensBefore,
-		TokenCountSource: "estimate",
+		TokenCount:       tokenCount,
+		TokenCountSource: tokenCountSource,
 		RenderTags:       options.RenderTags,
 	})
 	if turn.State == nil {

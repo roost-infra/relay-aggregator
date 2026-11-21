@@ -244,6 +244,11 @@ type CompressionState struct {
 	LastPassIDs               []string                      `json:"lastPassIds,omitempty"`
 	NextBlockID               int                           `json:"nextBlockId"`
 	NextRunID                 int                           `json:"nextRunId"`
+	// LastInputTokens is the last upstream-measured input token count for this
+	// session (usage-grade). The host passes it back as the turn's token count
+	// so pressure/truncation decisions track what the provider actually saw
+	// instead of an estimate of the client's full resend. Zero means unknown.
+	LastInputTokens int64 `json:"lastInputTokens,omitempty"`
 	// Fold carries host-owned fold-reconciliation bookkeeping (the upstream
 	// proxy keeps it in its session record; the kernel never reads it). The
 	// gateway persists the legacy-core lineage here so a resent, re-serialized

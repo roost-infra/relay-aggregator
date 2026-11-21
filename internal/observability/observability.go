@@ -213,10 +213,13 @@ type Fields struct {
 	// render lane. Content-free.
 	ACPSnapshotRendered bool
 	ACPSnapshotReason   string
-	ACPBodyHash         string
-	ACPDiffBytes        int64
-	ACPVersion          int64
-	ACPDecision         string
+	// ACPTokenSource is "usage" when the turn's token count came from the last
+	// upstream sample and "estimate" otherwise. Content-free.
+	ACPTokenSource string
+	ACPBodyHash    string
+	ACPDiffBytes   int64
+	ACPVersion     int64
+	ACPDecision    string
 }
 
 // Logger writes structured request-scoped logs.
