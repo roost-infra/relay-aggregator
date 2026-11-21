@@ -250,6 +250,11 @@ type CompressionState struct {
 	// history can be re-anchored onto the existing blocks before the turn
 	// pipeline runs. Opaque to the kernel: absent means "no bookkeeping yet".
 	Fold json.RawMessage `json:"fold,omitempty"`
+	// Transcript carries the server-side canonical transcript (upstream
+	// session transcript, the snapshot-render authority). Opaque to the kernel:
+	// the host persists and renders it, the kernel only folds the view it
+	// receives. Absent means the snapshot lane degrades to the client view.
+	Transcript json.RawMessage `json:"transcript,omitempty"`
 }
 
 // MarshalJSON mirrors the property-presence rules of the TS state object:

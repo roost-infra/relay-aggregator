@@ -526,6 +526,11 @@ func (p *problems) validateACP(c *Config) {
 	default:
 		p.addf("acp.reconcile: must be one of \"off\", \"warn\", \"repair\", got %q", a.Reconcile)
 	}
+	switch a.Snapshot {
+	case "", "off", "shadow", "on":
+	default:
+		p.addf("acp.snapshot: must be one of \"off\", \"shadow\", \"on\", got %q", a.Snapshot)
+	}
 
 	o := a.ConfigOverrides
 	if o.ModelContextLimit != nil && *o.ModelContextLimit <= 0 {

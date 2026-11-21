@@ -481,6 +481,11 @@ type ACPConfig struct {
 	// messages), "warn" (records only) or "off". Mirrors upstream
 	// compress.reconcile (billion-context #1921).
 	Reconcile string `yaml:"reconcile" json:"reconcile"`
+	// Snapshot selects the server-authoritative transcript render lane:
+	// "off" (default), "shadow" (compute + log, forward the client view) or
+	// "on" (render from the transcript). Mirrors upstream snapshot-render
+	// rollout (#3756).
+	Snapshot string `yaml:"snapshot" json:"snapshot"`
 	// ConfigOverrides exposes a small, validated subset of
 	// acp.ConfigOverrides. Omitted fields keep acp.DefaultConfig values.
 	ConfigOverrides ACPConfigOverrides `yaml:"config_overrides" json:"config_overrides"`
@@ -510,6 +515,7 @@ func DefaultACPConfig() ACPConfig {
 		SessionHeader: "X-Roost-Session",
 		TTL:           time.Hour,
 		Reconcile:     "repair",
+		Snapshot:      "off",
 	}
 }
 

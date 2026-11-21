@@ -1328,6 +1328,9 @@ func cloneState(state *CompressionState) *CompressionState {
 	if state.Fold != nil {
 		clone.Fold = append(json.RawMessage(nil), state.Fold...)
 	}
+	if state.Transcript != nil {
+		clone.Transcript = append(json.RawMessage(nil), state.Transcript...)
+	}
 	return clone
 }
 

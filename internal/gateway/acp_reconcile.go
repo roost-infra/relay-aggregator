@@ -51,6 +51,9 @@ func acpReconcileFold(state *acp.CompressionState, messages []acp.CoreMessage, m
 	if encoded, err := json.Marshal(after.Lineage); err == nil {
 		next.Fold = encoded
 	}
+	if encoded, err := json.Marshal(after.Transcript); err == nil && after.Transcript != nil {
+		next.Transcript = encoded
+	}
 	return &next, result
 }
 
@@ -92,7 +95,7 @@ func acpStateToCore(state *acp.CompressionState, lineage core.Lineage) core.Stat
 			Active:              block.Active,
 		})
 	}
-	return core.State{
+	out := core.State{
 		Blocks: blocks,
 		Refs: core.RefMap{
 			ByRaw: acpCopyMap(state.MessageRefs.ByRaw),
@@ -100,6 +103,13 @@ func acpStateToCore(state *acp.CompressionState, lineage core.Lineage) core.Stat
 		},
 		Lineage: lineage,
 	}
+	if len(state.Transcript) > 0 {
+		var transcript core.Transcript
+		if json.Unmarshal(state.Transcript, &transcript) == nil {
+			out.Transcript = &transcript
+		}
+	}
+	return out
 }
 
 // acpBlocksFromCore copies the reconciled coverage back onto the original ACP

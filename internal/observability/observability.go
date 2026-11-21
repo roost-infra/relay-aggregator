@@ -209,6 +209,10 @@ type Fields struct {
 	ACPReconcileKind    string
 	ACPReconcileClaims  int64
 	ACPReconcileMissing int64
+	// ACPSnapshotRendered/Reason describe the server-authoritative snapshot
+	// render lane. Content-free.
+	ACPSnapshotRendered bool
+	ACPSnapshotReason   string
 	ACPBodyHash         string
 	ACPDiffBytes        int64
 	ACPVersion          int64

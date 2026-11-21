@@ -137,6 +137,21 @@ type RelayAdapterOptions struct {
 	// the state to run the turn with and a content-free kind label for
 	// telemetry; a nil return keeps the incoming state.
 	Reconcile func(state *CompressionState, messages []CoreMessage) (*CompressionState, string)
+	// Snapshot, when set, may replace the decoded inbound messages with the
+	// host's server-authoritative view (upstream src/server/snapshot-render.ts,
+	// #3756). It runs after Reconcile and before the turn pipeline; a nil or
+	// !Rendered result keeps the client messages. ok=false means "lane
+	// inactive": the adapter keeps the client messages and records nothing.
+	Snapshot func(state *CompressionState, messages []CoreMessage) (RelaySnapshotResult, bool)
+}
+
+// RelaySnapshotResult is one snapshot-render outcome. Messages is the view to
+// run the turn with when Rendered is true; Reason names the degrade cause
+// otherwise. Content-free.
+type RelaySnapshotResult struct {
+	Messages []CoreMessage
+	Rendered bool
+	Reason   string
 }
 
 // RelayPreflightMetadata reports whether the preflight hook ran and what it
@@ -176,16 +191,21 @@ type RelayMetadata struct {
 	NudgeVoice string `json:"nudgeVoice,omitempty"`
 	// ReconcileKind is the fold-reconciliation outcome label ("noop",
 	// "resend", "repair", "native-compaction", ...). Content-free.
-	ReconcileKind  string                  `json:"reconcileKind,omitempty"`
-	TokensBefore   int                     `json:"tokensBefore"`
-	TokensAfter    int                     `json:"tokensAfter"`
-	TokensSaved    int                     `json:"tokensSaved"`
-	Blocks         int                     `json:"blocks"`
-	ActiveBlocks   int                     `json:"activeBlocks"`
-	BlocksCreated  int                     `json:"blocksCreated"`
-	MessagesBefore int                     `json:"messagesBefore"`
-	MessagesAfter  int                     `json:"messagesAfter"`
-	Preflight      *RelayPreflightMetadata `json:"preflight,omitempty"`
+	ReconcileKind string `json:"reconcileKind,omitempty"`
+	// SnapshotRendered reports that the server-authoritative view replaced the
+	// client messages for this turn; SnapshotReason names the degrade cause
+	// otherwise. Both content-free.
+	SnapshotRendered bool                    `json:"snapshotRendered,omitempty"`
+	SnapshotReason   string                  `json:"snapshotReason,omitempty"`
+	TokensBefore     int                     `json:"tokensBefore"`
+	TokensAfter      int                     `json:"tokensAfter"`
+	TokensSaved      int                     `json:"tokensSaved"`
+	Blocks           int                     `json:"blocks"`
+	ActiveBlocks     int                     `json:"activeBlocks"`
+	BlocksCreated    int                     `json:"blocksCreated"`
+	MessagesBefore   int                     `json:"messagesBefore"`
+	MessagesAfter    int                     `json:"messagesAfter"`
+	Preflight        *RelayPreflightMetadata `json:"preflight,omitempty"`
 }
 
 // RelayResult is one transformed turn.
@@ -264,6 +284,16 @@ func TransformRelayBody(ctx context.Context, protocol RelayProtocol, body any, s
 		if reconciled, kind := options.Reconcile(workingState, decoded.messages); reconciled != nil {
 			workingState = reconciled
 			metadata.ReconcileKind = kind
+		}
+	}
+	if options.Snapshot != nil {
+		if view, ok := options.Snapshot(workingState, decoded.messages); ok {
+			metadata.SnapshotReason = view.Reason
+			if view.Rendered && len(view.Messages) > 0 {
+				decoded.messages = view.Messages
+				metadata.SnapshotRendered = true
+				metadata.SnapshotReason = ""
+			}
 		}
 	}
 	semanticBefore, err := relayMessagesJSON(decoded.messages)

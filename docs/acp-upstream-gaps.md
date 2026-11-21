@@ -26,8 +26,8 @@
 | `src/fold-reconcile.ts` | 2562 | 客户端重发历史导致 fold id 漂移时的对齐修复（#1921） | **已接入**：复用 `internal/context/core/reconcile.go` 的移植，经 `internal/gateway/acp_reconcile.go` 适配 ACP 类型 |
 | `src/loop/core.ts` + adapters | ~2700 | 模型调用 compress 后的多轮重请求与视图刷新 | 折叠后的 follow-up body 不复用上游的 refreshFolded |
 | `src/stream.ts` | 1896 | SSE 流式转发与折叠感知 | 流式场景未验证 |
-| `src/session.ts` | 2211 | 服务端 canonical transcript / fold 位置 / 持久化 | 没有服务端权威历史，只能靠客户端字节推导身份 |
-| `src/server/snapshot-render.ts` | 676 | 服务端权威视图渲染（#3756） | 每轮从客户端字节重推身份，任何重写都会 churn |
+| `src/session.ts` | 2211 | 服务端 canonical transcript / fold 位置 / 持久化 | **已接入 transcript 部分**：复用 `internal/context/core/transcript.go`，ACP state 以 `transcript` 字段持久化（窗口 512 行 / 512 KiB，受 acpstore 1 MiB state 上限约束） |
+| `src/server/snapshot-render.ts` | 676 | 服务端权威视图渲染（#3756） | **已接入**：复用 `internal/context/core/snapshot.go`，`acp.snapshot` 开关（off/shadow/on） |
 | `src/preflight.ts` | 3289 | 模型驱动的 preflight 压缩 | 我们的 preflight 是 legacy 引擎的，不是 ACP 原语 |
 | `src/plugin-render.ts` | 149 | 摘要 carrier 的锚点渲染 | 摘要位置在特殊视图下可能漂移 |
 
@@ -48,8 +48,8 @@
 
 1. ~~`fold-reconcile.ts`~~：已完成（复用 `internal/context/core` 的 2088 行移植；
    `internal/gateway/acp_reconcile.go` 负责 ACP 类型适配；`acp.reconcile` 默认 repair）。
-2. `snapshot-render.ts` + `session.ts` 的 transcript 部分：把身份权威从客户端字节
-   移到服务端 canonical transcript。
+2. ~~`snapshot-render.ts` + transcript~~：已完成（`internal/gateway/acp_snapshot.go`；
+   `acp.snapshot=off|shadow|on`，默认 off）。
 3. `loop/`：折叠后的重请求视图刷新（对应 `refreshFolded`）。
 4. `stream.ts`：流式 + 折叠。
 5. `preflight.ts`：最后做，依赖前四项。

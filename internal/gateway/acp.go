@@ -77,8 +77,11 @@ type acpTurn struct {
 	// body. This mirrors the upstream proxy (compressMessages =
 	// originalMessages); decoding the rendered body instead would re-derive
 	// content-addressed ids and strand the refs the model was told to use.
-	toolBody   []byte
-	body       []byte
+	toolBody []byte
+	body     []byte
+	// inbound is this turn's decoded client messages, captured for the
+	// transcript append after the upstream accepts the turn.
+	inbound    []acp.CoreMessage
 	state      *acp.CompressionState
 	metadata   acp.RelayMetadata
 	version    int64
@@ -212,11 +215,21 @@ func (h *Handler) prepareACPTurn(
 	}
 	kernelConfig := acp.DefaultConfig(acpContextLimit(modelCfg, runtime.cfg), acpConfigOverrides(runtime.cfg))
 	turn.config = kernelConfig
+	var snapshotHook func(*acp.CompressionState, []acp.CoreMessage) (acp.RelaySnapshotResult, bool)
+	if inner := h.acpSnapshotHook(runtime.cfg, requestID, req.model); inner != nil {
+		snapshotHook = func(current *acp.CompressionState, messages []acp.CoreMessage) (acp.RelaySnapshotResult, bool) {
+			// Capture the client's own messages before the view replaces them:
+			// the transcript records what the client said, not the render.
+			turn.inbound = append(turn.inbound[:0], messages...)
+			return inner(current, messages)
+		}
+	}
 	result, err := acp.TransformRelayBody(ctx, relayProtocol, parsed, &state, acp.RelayAdapterOptions{
 		Enabled:   true,
 		Config:    kernelConfig,
 		SessionID: key.SessionID,
 		Reconcile: h.acpReconcileHook(runtime.cfg, requestID, req.model),
+		Snapshot:  snapshotHook,
 	})
 	if err != nil {
 		h.log(observability.LevelWarn, "acp transform failed", observability.Fields{
@@ -336,19 +349,21 @@ func (h *Handler) logACPTurn(turn *acpTurn) {
 		return
 	}
 	fields := observability.Fields{
-		RequestID:        turn.requestID,
-		Model:            turn.model,
-		Status:           "shadow",
-		ACPProtocol:      string(turn.protocol),
-		ACPShadow:        turn.shadow,
-		ACPApplied:       turn.applied,
-		ACPTokensBefore:  int64(turn.metadata.TokensBefore),
-		ACPTokensAfter:   int64(turn.metadata.TokensAfter),
-		ACPTokensSaved:   int64(turn.metadata.TokensSaved),
-		ACPNudge:         turn.metadata.Nudge,
-		ACPReconcileKind: turn.metadata.ReconcileKind,
-		ACPBodyHash:      acpBodyHash(turn.body),
-		ACPDiffBytes:     int64(len(turn.body) - len(turn.original)),
+		RequestID:           turn.requestID,
+		Model:               turn.model,
+		Status:              "shadow",
+		ACPProtocol:         string(turn.protocol),
+		ACPShadow:           turn.shadow,
+		ACPApplied:          turn.applied,
+		ACPTokensBefore:     int64(turn.metadata.TokensBefore),
+		ACPTokensAfter:      int64(turn.metadata.TokensAfter),
+		ACPTokensSaved:      int64(turn.metadata.TokensSaved),
+		ACPNudge:            turn.metadata.Nudge,
+		ACPReconcileKind:    turn.metadata.ReconcileKind,
+		ACPSnapshotRendered: turn.metadata.SnapshotRendered,
+		ACPSnapshotReason:   turn.metadata.SnapshotReason,
+		ACPBodyHash:         acpBodyHash(turn.body),
+		ACPDiffBytes:        int64(len(turn.body) - len(turn.original)),
 	}
 	if turn.shadow {
 		h.log(observability.LevelInfo, "acp_shadow", fields)
@@ -385,6 +400,9 @@ func (h *Handler) finishACPTurn(turn *acpTurn, loop loopResult) {
 			ErrorCode: "acp_store_unversioned", ACPProtocol: string(turn.protocol),
 		})
 		return
+	}
+	if len(turn.inbound) > 0 && acpSnapshotMode(h.acp.cfg) != "off" {
+		turn.state = acpAppendTranscript(turn.state, turn.inbound)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), acpSaveTimeout)
 	defer cancel()
