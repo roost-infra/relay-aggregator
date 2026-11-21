@@ -1,0 +1,48 @@
+language: "zh-CN"
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches: ["main"]
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/*.lock"
+    - "!**/go.sum"
+    - "!configs/**"
+    - "!**/*.bak*"
+  path_instructions:
+    - path: "internal/gateway/**"
+      instructions: |
+        Go 网关核心。重点检查：
+        - SSE 转发是否逐字节透明、错误是否 fail-open、客户端中断是否释放资源
+        - 并发安全：共享 map/slice、goroutine 泄漏、context 取消
+        - 前缀缓存：请求体变换是否破坏稳定前缀（nudge/tool 注入位置）
+        - tool-call 参数必须原样透传，不能改写客户端要执行的参数
+        - 计费/usage 数值用整数，避免浮点误差
+    - path: "internal/billing/**"
+      instructions: |
+        计费与结算。重点检查：
+        - 金额单位（minor/credit）一致，整数运算，无浮点
+        - 幂等键、outbox 重放、事务边界
+        - 失败路径不能吞钱或重复扣费
+    - path: "internal/upstream/**"
+      instructions: |
+        上游协议适配。重点检查：
+        - 各协议的 usage 语义（OpenAI prompt_tokens 含缓存，Anthropic 不含）
+        - 流式解析的边界、错误码映射、重试安全
+    - path: "migrations/**"
+      instructions: |
+        数据库迁移必须可重复执行、向后兼容：add column if not exists、索引前缀、
+        RLS 与 roost_api 授权。
+    - path: "internal/acp/**"
+      instructions: |
+        ACP 移植层。重点检查与上游 TS 语义一致（fold/reconcile/snapshot），
+        状态字段在 clone/sync 时不丢失，错误路径不静默吞掉。
