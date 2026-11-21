@@ -216,6 +216,7 @@ func (h *Handler) prepareACPTurn(
 		Enabled:   true,
 		Config:    kernelConfig,
 		SessionID: key.SessionID,
+		Reconcile: h.acpReconcileHook(runtime.cfg, requestID, req.model),
 	})
 	if err != nil {
 		h.log(observability.LevelWarn, "acp transform failed", observability.Fields{
@@ -335,18 +336,19 @@ func (h *Handler) logACPTurn(turn *acpTurn) {
 		return
 	}
 	fields := observability.Fields{
-		RequestID:       turn.requestID,
-		Model:           turn.model,
-		Status:          "shadow",
-		ACPProtocol:     string(turn.protocol),
-		ACPShadow:       turn.shadow,
-		ACPApplied:      turn.applied,
-		ACPTokensBefore: int64(turn.metadata.TokensBefore),
-		ACPTokensAfter:  int64(turn.metadata.TokensAfter),
-		ACPTokensSaved:  int64(turn.metadata.TokensSaved),
-		ACPNudge:        turn.metadata.Nudge,
-		ACPBodyHash:     acpBodyHash(turn.body),
-		ACPDiffBytes:    int64(len(turn.body) - len(turn.original)),
+		RequestID:        turn.requestID,
+		Model:            turn.model,
+		Status:           "shadow",
+		ACPProtocol:      string(turn.protocol),
+		ACPShadow:        turn.shadow,
+		ACPApplied:       turn.applied,
+		ACPTokensBefore:  int64(turn.metadata.TokensBefore),
+		ACPTokensAfter:   int64(turn.metadata.TokensAfter),
+		ACPTokensSaved:   int64(turn.metadata.TokensSaved),
+		ACPNudge:         turn.metadata.Nudge,
+		ACPReconcileKind: turn.metadata.ReconcileKind,
+		ACPBodyHash:      acpBodyHash(turn.body),
+		ACPDiffBytes:     int64(len(turn.body) - len(turn.original)),
 	}
 	if turn.shadow {
 		h.log(observability.LevelInfo, "acp_shadow", fields)

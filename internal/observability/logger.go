@@ -311,6 +311,13 @@ func addLogFields(record map[string]any, f Fields) {
 	if f.ACPNudgeChars != 0 {
 		record["acp_nudge_chars"] = f.ACPNudgeChars
 	}
+	addString(record, "acp_reconcile_kind", f.ACPReconcileKind)
+	if f.ACPReconcileClaims != 0 {
+		record["acp_reconcile_claims"] = f.ACPReconcileClaims
+	}
+	if f.ACPReconcileMissing != 0 {
+		record["acp_reconcile_missing"] = f.ACPReconcileMissing
+	}
 	addString(record, "acp_body_hash", f.ACPBodyHash)
 	if f.ACPDiffBytes != 0 {
 		record["acp_diff_bytes"] = f.ACPDiffBytes

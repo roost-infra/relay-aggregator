@@ -23,7 +23,7 @@
 | 上游 | 行数 | 作用 | 不迁移的后果 |
 |---|---|---|---|
 | `src/server/relay.ts` | 3066 | 请求编排：prepare → 渲染 → 上游 → 压缩循环 → 持久化 | 我们的 tool loop 是简化版，轮次/视图/持久化语义不同 |
-| `src/fold-reconcile.ts` | 2562 | 客户端重发历史导致 fold id 漂移时的对齐修复（#1921） | 客户端重序列化/协议切换时 ref 失配 → 死亡螺旋 |
+| `src/fold-reconcile.ts` | 2562 | 客户端重发历史导致 fold id 漂移时的对齐修复（#1921） | **已接入**：复用 `internal/context/core/reconcile.go` 的移植，经 `internal/gateway/acp_reconcile.go` 适配 ACP 类型 |
 | `src/loop/core.ts` + adapters | ~2700 | 模型调用 compress 后的多轮重请求与视图刷新 | 折叠后的 follow-up body 不复用上游的 refreshFolded |
 | `src/stream.ts` | 1896 | SSE 流式转发与折叠感知 | 流式场景未验证 |
 | `src/session.ts` | 2211 | 服务端 canonical transcript / fold 位置 / 持久化 | 没有服务端权威历史，只能靠客户端字节推导身份 |
@@ -44,9 +44,10 @@
 - 回归：`TestACPCompressExecutesOnPreNudgeBody` 在旧路径上精确复现
   `m00005 ... no longer back any visible or folded message`，修复后通过。
 
-## 4. 建议的迁移顺序
+## 4. 迁移顺序与状态
 
-1. `fold-reconcile.ts`：多轮 relay 最高频故障源，可独立成 `internal/acp/fold_reconcile.go`。
+1. ~~`fold-reconcile.ts`~~：已完成（复用 `internal/context/core` 的 2088 行移植；
+   `internal/gateway/acp_reconcile.go` 负责 ACP 类型适配；`acp.reconcile` 默认 repair）。
 2. `snapshot-render.ts` + `session.ts` 的 transcript 部分：把身份权威从客户端字节
    移到服务端 canonical transcript。
 3. `loop/`：折叠后的重请求视图刷新（对应 `refreshFolded`）。

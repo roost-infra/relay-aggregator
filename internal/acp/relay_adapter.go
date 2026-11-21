@@ -131,6 +131,12 @@ type RelayAdapterOptions struct {
 	SessionID string
 	// Preflight is the optional over-threshold compression hook.
 	Preflight RelayPreflightOptions
+	// Reconcile, when set, runs on the decoded inbound messages before the
+	// turn pipeline. The host uses it to re-anchor fold blocks onto a history
+	// the client re-serialized (upstream src/fold-reconcile.ts). It returns
+	// the state to run the turn with and a content-free kind label for
+	// telemetry; a nil return keeps the incoming state.
+	Reconcile func(state *CompressionState, messages []CoreMessage) (*CompressionState, string)
 }
 
 // RelayPreflightMetadata reports whether the preflight hook ran and what it
@@ -167,7 +173,10 @@ type RelayMetadata struct {
 	NudgeText string `json:"nudgeText,omitempty"`
 	// NudgeVoice is RenderNudgeText's gentle/emergency classification. It is
 	// content-free and only set when NudgeText is.
-	NudgeVoice     string                  `json:"nudgeVoice,omitempty"`
+	NudgeVoice string `json:"nudgeVoice,omitempty"`
+	// ReconcileKind is the fold-reconciliation outcome label ("noop",
+	// "resend", "repair", "native-compaction", ...). Content-free.
+	ReconcileKind  string                  `json:"reconcileKind,omitempty"`
 	TokensBefore   int                     `json:"tokensBefore"`
 	TokensAfter    int                     `json:"tokensAfter"`
 	TokensSaved    int                     `json:"tokensSaved"`
@@ -251,6 +260,12 @@ func TransformRelayBody(ctx context.Context, protocol RelayProtocol, body any, s
 		return RelayResult{Body: cloned, State: workingState, Metadata: metadata}, nil
 	}
 
+	if options.Reconcile != nil {
+		if reconciled, kind := options.Reconcile(workingState, decoded.messages); reconciled != nil {
+			workingState = reconciled
+			metadata.ReconcileKind = kind
+		}
+	}
 	semanticBefore, err := relayMessagesJSON(decoded.messages)
 	if err != nil {
 		return RelayResult{}, err

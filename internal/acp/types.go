@@ -244,6 +244,12 @@ type CompressionState struct {
 	LastPassIDs               []string                      `json:"lastPassIds,omitempty"`
 	NextBlockID               int                           `json:"nextBlockId"`
 	NextRunID                 int                           `json:"nextRunId"`
+	// Fold carries host-owned fold-reconciliation bookkeeping (the upstream
+	// proxy keeps it in its session record; the kernel never reads it). The
+	// gateway persists the legacy-core lineage here so a resent, re-serialized
+	// history can be re-anchored onto the existing blocks before the turn
+	// pipeline runs. Opaque to the kernel: absent means "no bookkeeping yet".
+	Fold json.RawMessage `json:"fold,omitempty"`
 }
 
 // MarshalJSON mirrors the property-presence rules of the TS state object:

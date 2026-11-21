@@ -1,6 +1,7 @@
 package acp
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -1305,6 +1306,28 @@ func cloneState(state *CompressionState) *CompressionState {
 		clone.TimestampsHighWaterRefSeq = state.TimestampsHighWaterRefSeq
 	}
 	clone.SuppressMintingOnce = state.SuppressMintingOnce
+	// The remaining fields are additive state that a partial clone used to
+	// drop silently (the upstream uses structuredClone, so every field must
+	// survive). Losing ViewLatches/RenderDeferredRefs re-renders a latched
+	// view; losing EmergencyTruncateLatch restores history the provider
+	// already saw clipped; losing Fold discards the fold-reconciliation
+	// backbone.
+	if state.EmergencyTruncateLatch != nil {
+		clone.EmergencyTruncateLatch = append(make([]EmergencyTruncateLatchEntry, 0, len(state.EmergencyTruncateLatch)), state.EmergencyTruncateLatch...)
+	}
+	if state.RenderDeferredRefs != nil {
+		clone.RenderDeferredRefs = copyStringsKeepEmpty(state.RenderDeferredRefs)
+	}
+	if state.ViewLatches != nil {
+		clone.ViewLatches = make(map[string]ViewLatchEntry, len(state.ViewLatches))
+		for key, value := range state.ViewLatches {
+			clone.ViewLatches[key] = value
+		}
+	}
+	clone.ViewLatchConfigDigest = state.ViewLatchConfigDigest
+	if state.Fold != nil {
+		clone.Fold = append(json.RawMessage(nil), state.Fold...)
+	}
 	return clone
 }
 

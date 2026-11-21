@@ -521,6 +521,11 @@ func (p *problems) validateACP(c *Config) {
 	if a.TTL <= 0 {
 		p.addf("acp.ttl: must be > 0, got %s", a.TTL)
 	}
+	switch a.Reconcile {
+	case "", "off", "warn", "repair":
+	default:
+		p.addf("acp.reconcile: must be one of \"off\", \"warn\", \"repair\", got %q", a.Reconcile)
+	}
 
 	o := a.ConfigOverrides
 	if o.ModelContextLimit != nil && *o.ModelContextLimit <= 0 {

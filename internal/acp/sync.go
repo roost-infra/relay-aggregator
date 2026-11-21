@@ -1,5 +1,7 @@
 package acp
 
+import "encoding/json"
+
 // SyncResult mirrors SyncResult in kernel/src/sync.ts.
 type SyncResult struct {
 	State       *CompressionState `json:"state"`
@@ -110,6 +112,7 @@ func SyncBlocks(messages []CoreMessage, state *CompressionState) SyncResult {
 		TSStamps:                  copyInt64Map(state.TSStamps),
 		NextBlockID:               state.NextBlockID,
 		NextRunID:                 state.NextRunID,
+		Fold:                      append(json.RawMessage(nil), state.Fold...),
 	}
 
 	// Refs are additive (assignRefs never removes them from messageRefs), so

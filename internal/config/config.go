@@ -476,6 +476,11 @@ type ACPConfig struct {
 	SessionHeader string `yaml:"session_header" json:"session_header"`
 	// TTL is the idle window of one persisted session.
 	TTL time.Duration `yaml:"ttl" json:"ttl"`
+	// Reconcile selects the fold-state reconciliation mode for resent
+	// histories: "repair" (default, rewrites block ids onto re-serialized
+	// messages), "warn" (records only) or "off". Mirrors upstream
+	// compress.reconcile (billion-context #1921).
+	Reconcile string `yaml:"reconcile" json:"reconcile"`
 	// ConfigOverrides exposes a small, validated subset of
 	// acp.ConfigOverrides. Omitted fields keep acp.DefaultConfig values.
 	ConfigOverrides ACPConfigOverrides `yaml:"config_overrides" json:"config_overrides"`
@@ -504,6 +509,7 @@ func DefaultACPConfig() ACPConfig {
 		Store:         StorageBackendMemory,
 		SessionHeader: "X-Roost-Session",
 		TTL:           time.Hour,
+		Reconcile:     "repair",
 	}
 }
 

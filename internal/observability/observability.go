@@ -204,10 +204,15 @@ type Fields struct {
 	// labels and token counts) and the rendered note length, never its text.
 	ACPNudgeReason string
 	ACPNudgeChars  int64
-	ACPBodyHash    string
-	ACPDiffBytes   int64
-	ACPVersion     int64
-	ACPDecision    string
+	// ACPReconcileKind/Claims/Missing describe one fold-reconciliation pass
+	// over a resent history. Content-free: a stable label and counters.
+	ACPReconcileKind    string
+	ACPReconcileClaims  int64
+	ACPReconcileMissing int64
+	ACPBodyHash         string
+	ACPDiffBytes        int64
+	ACPVersion          int64
+	ACPDecision         string
 }
 
 // Logger writes structured request-scoped logs.
