@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/JingxuanC/relay-aggregator/internal/context/session"
 	"github.com/JingxuanC/relay-aggregator/internal/id"
 	"github.com/JingxuanC/relay-aggregator/internal/observability"
+	"github.com/JingxuanC/relay-aggregator/internal/pricing"
 	"github.com/JingxuanC/relay-aggregator/internal/router"
 	"github.com/JingxuanC/relay-aggregator/internal/upstream"
 	"github.com/JingxuanC/relay-aggregator/internal/usage"
@@ -240,6 +242,30 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 		h.markRequestError(ctx, requestID, apiErr.code)
 		h.fail(w, protocol, requestID, *apiErr, start, req.model)
 		return
+	}
+	// ACP tool rounds: a model-decided fold costs one extra upstream round and
+	// grows the final round's input by the tool exchange. Reservation is sized
+	// once and the platform rejects a settlement above it, so reserve one
+	// bounded round of input headroom for the final round. Output stays at the
+	// caller's cap because settlement charges the last round only.
+	if acpTurn != nil && !acpTurn.shadow && acpTurn.toolsOn && acpTurn.canFold() {
+		extraInput := inputEstimate / 4
+		if extraInput < 2048 {
+			extraInput = 2048
+		}
+		extra, extraErr := h.reservationAmount(modelCfg.PublicName, auth.Currency, mode, pricing.Usage{Input: extraInput}, start)
+		if extraErr != nil {
+			h.markRequestError(ctx, requestID, extraErr.code)
+			h.fail(w, protocol, requestID, *extraErr, start, req.model)
+			return
+		}
+		if reserveMinor > math.MaxInt64-extra {
+			h.markRequestError(ctx, requestID, CodeInternalError)
+			h.fail(w, protocol, requestID, apiError{status: http.StatusInternalServerError, code: CodeInternalError, message: "pricing arithmetic overflow"}, start, req.model)
+			return
+		}
+		reserveMinor += extra
+		acpTurn.reservedInputBasis = inputEstimate + extraInput
 	}
 	// Tool headroom: only a request whose registry actually advertises priced
 	// tools for this model reserves the worst-case tool budget. Disabled tools,

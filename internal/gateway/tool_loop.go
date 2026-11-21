@@ -265,12 +265,17 @@ func (h *Handler) runAttemptsWithTools(
 		if toolCtx.registry != nil {
 			offerTools = toolCtx.canExecuteMore()
 		}
-		// The follow-up must not re-advertise the compression tools: the engine
-		// owns their state and a call would be rendered from the pre-tool
-		// conversation, dropping the exchange we just appended.
+		// Re-advertise the compression tools only while the fold budget allows.
+		// They are removed once the budget is spent, the request is on its final
+		// round, or ACP is not driving this turn: a call rendered against the
+		// pre-tool conversation would drop the exchange we just appended.
+		keepCompression := offerTools && acpTurn != nil && !acpTurn.shadow &&
+			acpTurn.toolsOn && acpTurn.folds < acpTurn.maxFolds
 		remove := make(map[string]bool, len(toolCtx.injected)+4)
-		for _, name := range wire.CompressionToolNames() {
-			remove[name] = true
+		if !keepCompression {
+			for _, name := range wire.CompressionToolNames() {
+				remove[name] = true
+			}
 		}
 		if !offerTools {
 			for name := range toolCtx.injected {
@@ -294,6 +299,27 @@ func (h *Handler) runAttemptsWithTools(
 			})
 			return deliver(result)
 		}
+		// Per-round budget: the reservation covers one extra round of input
+		// headroom. A follow-up beyond that basis cannot be settled against the
+		// reservation, so stop advertising tools, make this the final round and
+		// record why. Fail-open: the client still gets the answer.
+		if acpTurn != nil && acpTurn.reservedInputBasis > 0 && estimateBodyTokens(followup) > acpTurn.reservedInputBasis {
+			h.log(observability.LevelWarn, "acp follow-up over reservation basis", observability.Fields{
+				RequestID: requestID, Model: req.model, Status: "final_round",
+				ErrorCode:      "acp_followup_over_basis",
+				ACPTokensAfter: estimateBodyTokens(followup),
+			})
+			finalRoundSent = true
+			for name := range toolCtx.injected {
+				remove[name] = true
+			}
+			for _, name := range wire.CompressionToolNames() {
+				remove[name] = true
+			}
+			if rebuilt, rebuildErr := tools.BuildFollowup(toolCtx.protocol, baseBody, calls, results, remove); rebuildErr == nil {
+				followup = rebuilt
+			}
+		}
 		currentBody = followup
 	}
 }
@@ -301,6 +327,12 @@ func (h *Handler) runAttemptsWithTools(
 // executeRoostToolCalls runs one round's calls in order. Every call produces a
 // tool_result; a provider failure never aborts the user request. Only a
 // successful call contributes to the usage counters.
+// estimateBodyTokens is the same conservative byte/4 estimate the pipeline uses
+// before the upstream reports authoritative usage.
+func estimateBodyTokens(body []byte) int64 {
+	return int64((len(body) + 3) / 4)
+}
+
 func classifyToolCalls(toolCtx *relayToolContext, turn *acpTurn, calls []wire.ToolCall) toolCallKind {
 	if len(calls) == 0 {
 		return toolCallsNone
@@ -325,6 +357,11 @@ func classifyToolCalls(toolCtx *relayToolContext, turn *acpTurn, calls []wire.To
 
 func toolCallOwned(toolCtx *relayToolContext, turn *acpTurn, name string) bool {
 	if turn != nil && turn.toolsOn && !turn.shadow && acp.IsGatewayTool(name) {
+		// Once the fold budget is spent the tool is no longer advertised; a
+		// late call is treated as a client-owned call and forwarded untouched.
+		if name == acp.CompressToolName && !turn.canFold() {
+			return false
+		}
 		return true
 	}
 	return toolCtx != nil && toolCtx.owns(name)
@@ -335,7 +372,7 @@ func (h *Handler) executeRoostToolCalls(ctx context.Context, toolCtx *relayToolC
 	for i, call := range calls {
 		started := h.now()
 		if acpTurn != nil && acp.IsGatewayTool(call.Name) {
-			results[i] = h.executeACPTool(acpTurn, call)
+			results[i] = h.executeACPTool(ctx, acpTurn, call)
 			toolCtx.callsExecuted++
 			continue
 		}

@@ -481,6 +481,12 @@ type ACPConfig struct {
 	// messages), "warn" (records only) or "off". Mirrors upstream
 	// compress.reconcile (billion-context #1921).
 	Reconcile string `yaml:"reconcile" json:"reconcile"`
+	// MaxFolds caps how many model-decided compression folds one client
+	// request may perform. The relay re-advertises the compression tools after
+	// a fold while the budget allows, so a long turn can fold, continue and
+	// fold again; each fold costs an extra upstream round. Zero disables
+	// re-advertising (one fold per request).
+	MaxFolds int `yaml:"max_folds" json:"max_folds"`
 	// Snapshot selects the server-authoritative transcript render lane:
 	// "off" (default), "shadow" (compute + log, forward the client view) or
 	// "on" (render from the transcript). Mirrors upstream snapshot-render
@@ -515,6 +521,7 @@ func DefaultACPConfig() ACPConfig {
 		SessionHeader: "X-Roost-Session",
 		TTL:           time.Hour,
 		Reconcile:     "repair",
+		MaxFolds:      2,
 		Snapshot:      "off",
 	}
 }

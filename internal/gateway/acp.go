@@ -81,16 +81,27 @@ type acpTurn struct {
 	body     []byte
 	// inbound is this turn's decoded client messages, captured for the
 	// transcript append after the upstream accepts the turn.
-	inbound    []acp.CoreMessage
-	state      *acp.CompressionState
-	metadata   acp.RelayMetadata
-	version    int64
-	toolsOn    bool
-	config     acp.Config
-	compacted  []byte
-	lock       func()
-	released   bool
-	releaseMux sync.Mutex
+	inbound []acp.CoreMessage
+	// folds counts successful model-decided compressions in this request;
+	// maxFolds caps them. failedFolds memoizes rejected compress arguments so
+	// an identical retry is answered without re-executing (and without
+	// mutating state) instead of burning another upstream round.
+	folds       int
+	maxFolds    int
+	failedFolds map[string][]byte
+	// reservedInputBasis is the largest input-token count the reservation was
+	// sized for (base estimate + one round of tool headroom). A follow-up body
+	// beyond it degrades to a final round.
+	reservedInputBasis int64
+	state              *acp.CompressionState
+	metadata           acp.RelayMetadata
+	version            int64
+	toolsOn            bool
+	config             acp.Config
+	compacted          []byte
+	lock               func()
+	released           bool
+	releaseMux         sync.Mutex
 }
 
 // recordStore is the fenced session store. A plain Store is not used for
@@ -99,6 +110,20 @@ type recordStore interface {
 	acpstore.Store
 	LoadRecord(ctx context.Context, key acpstore.SessionKey) (acpstore.StateRecord, bool, error)
 	SaveRecord(ctx context.Context, key acpstore.SessionKey, record acpstore.StateRecord, ttl time.Duration) (acpstore.StateRecord, error)
+}
+
+// canFold reports whether the model may still call compress in this request.
+// The first fold is always allowed (the tool surface is advertised from the
+// first round); maxFolds caps the total, and 0 is read as 1.
+func (turn *acpTurn) canFold() bool {
+	if turn == nil {
+		return false
+	}
+	limit := turn.maxFolds
+	if limit < 1 {
+		limit = 1
+	}
+	return turn.folds < limit
 }
 
 func (turn *acpTurn) release() {
@@ -169,13 +194,15 @@ func (h *Handler) prepareACPTurn(
 		return nil, true
 	}
 	turn := &acpTurn{
-		key:       key,
-		protocol:  relayProtocol,
-		requestID: requestID,
-		model:     req.model,
-		shadow:    runtime.cfg.Shadow,
-		original:  body,
-		lock:      release,
+		key:         key,
+		protocol:    relayProtocol,
+		requestID:   requestID,
+		model:       req.model,
+		shadow:      runtime.cfg.Shadow,
+		original:    body,
+		lock:        release,
+		maxFolds:    runtime.cfg.MaxFolds,
+		failedFolds: map[string][]byte{},
 	}
 
 	records, ok := runtime.store.(recordStore)
@@ -456,9 +483,17 @@ func acpSessionKey(orgID, userID, apiKey, headerValue string) (acpstore.SessionK
 	return acpstore.KeyFromHeader(orgID, user, headerValue)
 }
 
-func (h *Handler) executeACPTool(turn *acpTurn, call wire.ToolCall) []byte {
+func (h *Handler) executeACPTool(ctx context.Context, turn *acpTurn, call wire.ToolCall) []byte {
 	if turn == nil || turn.state == nil {
 		return tools.ErrorContent(call.Name, tools.ErrorCodeProviderError, "acp session is not active")
+	}
+	// A rejected compress is memoized by (name, arguments): an identical retry
+	// cannot succeed, so answering it from the cache avoids another upstream
+	// round, another state clone and another chance to burn the fold budget.
+	if call.Name == acp.CompressToolName {
+		if cached, ok := turn.failedFolds[call.Name+"|"+call.Arguments]; ok {
+			return cached
+		}
 	}
 	execBody := turn.toolBody
 	if len(execBody) == 0 {
@@ -489,19 +524,34 @@ func (h *Handler) executeACPTool(turn *acpTurn, call wire.ToolCall) []byte {
 		if outcome.Detail != "" {
 			message = outcome.Detail
 		}
-		return tools.ErrorContent(call.Name, outcome.ErrorCode, message)
+		rejected := tools.ErrorContent(call.Name, outcome.ErrorCode, message)
+		if call.Name == acp.CompressToolName {
+			if turn.failedFolds == nil {
+				turn.failedFolds = map[string][]byte{}
+			}
+			turn.failedFolds[call.Name+"|"+call.Arguments] = rejected
+		}
+		return rejected
 	}
 	if outcome.State != nil {
 		turn.state = outcome.State
 	}
 	if outcome.Body != nil {
-		if encoded := acp.StringifyWireJSON(outcome.Body); encoded != "" {
+		turn.folds++
+		// Round-2+ must be built from the REFRESHED view, not from the raw
+		// apply output: re-run transform → reconcile → snapshot → process on the
+		// still-undecorated client body with the post-fold state, then append
+		// the tool exchange. That keeps round-1/round-2 message shapes and the
+		// cached byte prefix consistent (upstream refreshFolded).
+		if refreshed, ok := h.refreshACPFolded(ctx, turn); ok {
+			turn.compacted = refreshed
+		} else if encoded := acp.StringifyWireJSON(outcome.Body); encoded != "" {
 			turn.compacted = []byte(encoded)
-			// The follow-up round is built from the compacted body. It keeps
-			// the tool surface (it was already injected) and drops the nudge
-			// note, which only asked for this call.
+		}
+		if len(turn.compacted) > 0 {
 			turn.body = turn.compacted
-			turn.toolBody = turn.compacted
+			// toolBody intentionally stays the original request body: kernel
+			// tools must keep resolving refs against the host's messages.
 		}
 	}
 	h.log(observability.LevelInfo, "acp tool applied", observability.Fields{
@@ -514,6 +564,68 @@ func (h *Handler) executeACPTool(turn *acpTurn, call wire.ToolCall) []byte {
 		return tools.ErrorContent(call.Name, tools.ErrorCodeProviderError, "acp tool produced no result")
 	}
 	return []byte(outcome.ModelText)
+}
+
+// acpEngineProtocol maps the relay dialect onto the wire codec protocol.
+func acpEngineProtocol(protocol acp.RelayProtocol) (wire.Protocol, bool) {
+	switch protocol {
+	case acp.RelayProtocolOpenAI:
+		return wire.ProtocolOpenAIChat, true
+	case acp.RelayProtocolAnthropic:
+		return wire.ProtocolAnthropic, true
+	case acp.RelayProtocolResponses:
+		return wire.ProtocolOpenAIResponses, true
+	}
+	return "", false
+}
+
+// refreshACPFolded rebuilds the follow-up body from the server view after a
+// successful fold. It re-runs the same pipeline the next client turn would run
+// (transform → reconcile → snapshot → process) against the undecorated request
+// body and the post-fold state, so round-2+ renders the folded view with stable
+// ids and byte-prefix, instead of forwarding the raw apply output.
+func (h *Handler) refreshACPFolded(ctx context.Context, turn *acpTurn) ([]byte, bool) {
+	if turn == nil || turn.state == nil || len(turn.original) == 0 || h.acp == nil {
+		return nil, false
+	}
+	parsed, ok := acp.ParseWireJSON(string(turn.original))
+	if !ok {
+		return nil, false
+	}
+	snapshotHook := h.acpSnapshotHookQuiet(h.acp.cfg)
+	res, err := acp.TransformRelayBody(ctx, turn.protocol, parsed, turn.state, acp.RelayAdapterOptions{
+		Enabled:   true,
+		Config:    turn.config,
+		SessionID: turn.key.SessionID,
+		Reconcile: h.acpReconcileHook(h.acp.cfg, turn.requestID, turn.model),
+		Snapshot:  snapshotHook,
+	})
+	if err != nil {
+		h.log(observability.LevelWarn, "acp fold refresh failed", observability.Fields{
+			RequestID: turn.requestID, Model: turn.model, Status: "fail_open",
+			ErrorCode: "acp_fold_refresh_failed", ACPProtocol: string(turn.protocol),
+		})
+		return nil, false
+	}
+	body := res.BodyJSON()
+	if len(body) == 0 {
+		return nil, false
+	}
+	// The refreshed body is built from the undecorated client request, so the
+	// compression tools the round-2 model needs are re-injected here; the tool
+	// loop strips them again when the fold budget is spent.
+	if engineProtocol, ok := acpEngineProtocol(turn.protocol); ok {
+		if injected, names, injectErr := tools.InjectTools([]byte(body), engineProtocol, wire.CompressionToolDefs()); injectErr == nil && len(names) > 0 {
+			body = string(injected)
+		}
+	}
+	h.log(observability.LevelInfo, "acp fold refreshed", observability.Fields{
+		RequestID: turn.requestID, Model: turn.model, Status: "refreshed",
+		ACPProtocol:     string(turn.protocol),
+		ACPTokensBefore: int64(res.Metadata.TokensBefore),
+		ACPTokensAfter:  int64(res.Metadata.TokensAfter),
+	})
+	return []byte(body), true
 }
 
 func acpKeyFingerprint(apiKey string) (string, error) {

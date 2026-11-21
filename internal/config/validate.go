@@ -531,6 +531,9 @@ func (p *problems) validateACP(c *Config) {
 	default:
 		p.addf("acp.snapshot: must be one of \"off\", \"shadow\", \"on\", got %q", a.Snapshot)
 	}
+	if a.MaxFolds < 0 || a.MaxFolds > 4 {
+		p.addf("acp.max_folds: must be within [0,4], got %d", a.MaxFolds)
+	}
 
 	o := a.ConfigOverrides
 	if o.ModelContextLimit != nil && *o.ModelContextLimit <= 0 {

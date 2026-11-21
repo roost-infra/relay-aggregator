@@ -24,7 +24,7 @@
 |---|---|---|---|
 | `src/server/relay.ts` | 3066 | 请求编排：prepare → 渲染 → 上游 → 压缩循环 → 持久化 | 我们的 tool loop 是简化版，轮次/视图/持久化语义不同 |
 | `src/fold-reconcile.ts` | 2562 | 客户端重发历史导致 fold id 漂移时的对齐修复（#1921） | **已接入**：复用 `internal/context/core/reconcile.go` 的移植，经 `internal/gateway/acp_reconcile.go` 适配 ACP 类型 |
-| `src/loop/core.ts` + adapters | ~2700 | 模型调用 compress 后的多轮重请求与视图刷新 | 折叠后的 follow-up body 不复用上游的 refreshFolded |
+| `src/loop/core.ts` + adapters | ~2700 | 模型调用 compress 后的多轮重请求与视图刷新 | **已接入云端需要的子集**：`refreshFolded`（`internal/gateway/acp.go`）、fold 轮次上限、失败签名去重、预留余量；宿主特性（absorb/rules/ccr/image/panel）不做 |
 | `src/stream.ts` | 1896 | SSE 流式转发与折叠感知 | 流式场景未验证 |
 | `src/session.ts` | 2211 | 服务端 canonical transcript / fold 位置 / 持久化 | **已接入 transcript 部分**：复用 `internal/context/core/transcript.go`，ACP state 以 `transcript` 字段持久化（窗口 512 行 / 512 KiB，受 acpstore 1 MiB state 上限约束） |
 | `src/server/snapshot-render.ts` | 676 | 服务端权威视图渲染（#3756） | **已接入**：复用 `internal/context/core/snapshot.go`，`acp.snapshot` 开关（off/shadow/on） |
@@ -50,7 +50,8 @@
    `internal/gateway/acp_reconcile.go` 负责 ACP 类型适配；`acp.reconcile` 默认 repair）。
 2. ~~`snapshot-render.ts` + transcript~~：已完成（`internal/gateway/acp_snapshot.go`；
    `acp.snapshot=off|shadow|on`，默认 off）。
-3. `loop/`：折叠后的重请求视图刷新（对应 `refreshFolded`）。
+3. ~~`loop/` 云端子集~~：已完成（refreshFolded + 轮次/预算 + 失败去重）。
+   宿主特性不做：absorb / rules / ccr / image rescale / panel / continuity judge。
 4. `stream.ts`：流式 + 折叠。
 5. `preflight.ts`：最后做，依赖前四项。
 

@@ -63,6 +63,16 @@ func acpSnapshotView(state *acp.CompressionState, messages []acp.CoreMessage) (c
 
 // acpSnapshotHook builds the adapter hook. It returns nil when the lane is off.
 func (h *Handler) acpSnapshotHook(cfg config.ACPConfig, requestID, model string) func(*acp.CompressionState, []acp.CoreMessage) (acp.RelaySnapshotResult, bool) {
+	return h.acpSnapshotHookWith(cfg, requestID, model, true)
+}
+
+// acpSnapshotHookQuiet is the refreshFold variant: it computes the same view but
+// does not emit a second set of snapshot events for the inner round.
+func (h *Handler) acpSnapshotHookQuiet(cfg config.ACPConfig) func(*acp.CompressionState, []acp.CoreMessage) (acp.RelaySnapshotResult, bool) {
+	return h.acpSnapshotHookWith(cfg, "", "", false)
+}
+
+func (h *Handler) acpSnapshotHookWith(cfg config.ACPConfig, requestID, model string, emit bool) func(*acp.CompressionState, []acp.CoreMessage) (acp.RelaySnapshotResult, bool) {
 	mode := acpSnapshotMode(cfg)
 	if mode == "off" {
 		return nil
@@ -83,11 +93,13 @@ func (h *Handler) acpSnapshotHook(cfg config.ACPConfig, requestID, model string)
 		}
 		if view.Rendered {
 			result.Messages = coreMessagesToACP(view.Messages)
-			h.log(observability.LevelInfo, "acp snapshot rendered", observability.Fields{
-				RequestID: requestID, Model: model, Status: mode,
-				ACPSnapshotRendered: true,
-			})
-		} else {
+			if emit {
+				h.log(observability.LevelInfo, "acp snapshot rendered", observability.Fields{
+					RequestID: requestID, Model: model, Status: mode,
+					ACPSnapshotRendered: true,
+				})
+			}
+		} else if emit {
 			h.log(observability.LevelDebug, "acp snapshot degraded", observability.Fields{
 				RequestID: requestID, Model: model, Status: mode,
 				ACPSnapshotReason: view.Reason,

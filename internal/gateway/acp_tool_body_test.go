@@ -89,7 +89,7 @@ func TestACPCompressExecutesOnPreNudgeBody(t *testing.T) {
 		body:      nudged,
 		version:   1,
 	}
-	content := h.executeACPTool(turn, wire.ToolCall{ID: "call_compress_1", Name: acp.CompressToolName, Arguments: string(args)})
+	content := h.executeACPTool(context.Background(), turn, wire.ToolCall{ID: "call_compress_1", Name: acp.CompressToolName, Arguments: string(args)})
 	if len(turn.state.Blocks) == 0 {
 		detail := string(content)
 		if len(detail) > 300 {
