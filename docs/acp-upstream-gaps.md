@@ -1,0 +1,60 @@
+# ACP 迁移缺口（对照上游 billion-context）
+
+上游仓库：`billion-context`（kernel 0.0.198+）。
+本文件只记录**尚未迁移**的部分，避免再把近似实现当成完整移植。
+
+## 1. kernel 层：基本完整
+
+`kernel/src/*.ts` 48 个模块里，`internal/acp` 已有对应 Go 实现
+（含 prune / sync / render-refs / truncate-tools / refold / handoff / view-latch 等）。
+
+仍缺：
+
+| 上游 | 作用 | 现状 |
+|---|---|---|
+| `transform-channel.ts` | 出站 body 的 wire 变换通道 | 由 `relay_adapter.go` 近似承担 |
+| `index.ts` | barrel 导出 | 不需要 |
+
+## 2. proxy / server 层：尚未迁移（关键缺口）
+
+这一层是我们用 `internal/gateway/acp.go` + `relay_adapter.go` 手写近似的地方，
+正因如此才会出现「compress 用错执行体」「ref 账本跨轮漂移」这类问题。
+
+| 上游 | 行数 | 作用 | 不迁移的后果 |
+|---|---|---|---|
+| `src/server/relay.ts` | 3066 | 请求编排：prepare → 渲染 → 上游 → 压缩循环 → 持久化 | 我们的 tool loop 是简化版，轮次/视图/持久化语义不同 |
+| `src/fold-reconcile.ts` | 2562 | 客户端重发历史导致 fold id 漂移时的对齐修复（#1921） | 客户端重序列化/协议切换时 ref 失配 → 死亡螺旋 |
+| `src/loop/core.ts` + adapters | ~2700 | 模型调用 compress 后的多轮重请求与视图刷新 | 折叠后的 follow-up body 不复用上游的 refreshFolded |
+| `src/stream.ts` | 1896 | SSE 流式转发与折叠感知 | 流式场景未验证 |
+| `src/session.ts` | 2211 | 服务端 canonical transcript / fold 位置 / 持久化 | 没有服务端权威历史，只能靠客户端字节推导身份 |
+| `src/server/snapshot-render.ts` | 676 | 服务端权威视图渲染（#3756） | 每轮从客户端字节重推身份，任何重写都会 churn |
+| `src/preflight.ts` | 3289 | 模型驱动的 preflight 压缩 | 我们的 preflight 是 legacy 引擎的，不是 ACP 原语 |
+| `src/plugin-render.ts` | 149 | 摘要 carrier 的锚点渲染 | 摘要位置在特殊视图下可能漂移 |
+
+## 3. 已修复的具体偏差
+
+`fix(acp): execute kernel tools on the host's original messages`（1640b8b）
+
+- 旧行为：compress/decompress/search 解码 `turn.body` —— 已被内核渲染 tag、
+  插入摘要、emergency truncate 改写过的 body。
+- 后果：重解码得到新的 content-addressed id，模型从 nudge 拿到的 range 端点
+  失配 → 内核标记 DEAD → 本会话后续 compress 全部被拒 → 退化为确定性截断。
+- 修复：内核工具在**未装饰的原始请求体**上执行（对齐上游
+  `compressMessages: originalMessages`）。
+- 回归：`TestACPCompressExecutesOnPreNudgeBody` 在旧路径上精确复现
+  `m00005 ... no longer back any visible or folded message`，修复后通过。
+
+## 4. 建议的迁移顺序
+
+1. `fold-reconcile.ts`：多轮 relay 最高频故障源，可独立成 `internal/acp/fold_reconcile.go`。
+2. `snapshot-render.ts` + `session.ts` 的 transcript 部分：把身份权威从客户端字节
+   移到服务端 canonical transcript。
+3. `loop/`：折叠后的重请求视图刷新（对应 `refreshFolded`）。
+4. `stream.ts`：流式 + 折叠。
+5. `preflight.ts`：最后做，依赖前四项。
+
+## 5. 当前开关状态
+
+- 生产：ACP `enabled=false` / shadow，legacy 压缩 shadow，memory 关闭。
+- 本地 ACP active 已验证：真实模型 12 轮 fold 7 次，prompt 230,544 → 108,114。
+- 在上述 2~3 迁移完成前，不建议生产打开 ACP active。
