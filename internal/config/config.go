@@ -877,6 +877,10 @@ type ServerConfig struct {
 	// MetricsListen, when non-empty, is a separate loopback listener serving
 	// /metrics. Empty disables the metrics endpoint.
 	MetricsListen string `yaml:"metrics_listen" json:"metrics_listen"`
+	// InternalServiceToken, when set, lets a trusted Roost product (dsalpha)
+	// call the relay with X-Roost-Internal-Token and skip relay credit
+	// reservation/settlement: that product meters and charges its own users.
+	InternalServiceToken string `yaml:"internal_service_token" json:"internal_service_token"`
 }
 
 // PlatformConfig describes the existing Kamer platform adapter. Every path is
