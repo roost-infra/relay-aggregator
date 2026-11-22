@@ -389,7 +389,7 @@ func buildStack(ctx context.Context, cfg *config.Config, logger observability.Lo
 		Health:    s.health,
 		Router:    router.NewDecider(),
 		Upstreams: upstreamClient,
-		Billing:   billingService,
+		Billing:   billing.WithInternalBilling(billingService),
 		Store:     s.store,
 		Logger:    logger,
 		Metrics:   metrics,

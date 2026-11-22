@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"math"
@@ -52,6 +53,10 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
+	if token := h.deps.Config.Server.InternalServiceToken; token != "" &&
+		subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Roost-Internal-Token")), []byte(token)) == 1 {
+		ctx = billing.WithInternal(ctx)
+	}
 
 	select {
 	case h.global <- struct{}{}:
