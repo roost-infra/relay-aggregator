@@ -258,18 +258,23 @@ func assertCompressionContract(t *testing.T, h *harness, plan billing.SettlePlan
 
 	// The outbox worker sends the same object to the platform. Settle is
 	// asynchronous, so wait for the call before inspecting the wire body.
-	h.waitFor("compression settle call", 2*time.Second, func() bool {
-		return h.platform.CallCount(platformmock.OpSettle) >= 1
-	})
 	var settleBody map[string]any
-	for _, call := range h.platform.Calls() {
-		if call.Operation != platformmock.OpSettle {
-			continue
+	h.waitFor("compression settle call", 2*time.Second, func() bool {
+		for _, call := range h.platform.Calls() {
+			if call.Operation != platformmock.OpSettle {
+				continue
+			}
+			var body map[string]any
+			if err := json.Unmarshal([]byte(call.Body), &body); err != nil {
+				t.Fatalf("decode settle body: %v", err)
+			}
+			if body["idempotency_key"] == "settle:"+plan.RequestID {
+				settleBody = body
+				return true
+			}
 		}
-		if err := json.Unmarshal([]byte(call.Body), &settleBody); err != nil {
-			t.Fatalf("decode settle body: %v", err)
-		}
-	}
+		return false
+	})
 	raw, ok := settleBody["compression"]
 	if !ok {
 		t.Fatalf("platform settle body lacks compression: %+v", settleBody)
