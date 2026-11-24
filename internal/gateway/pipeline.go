@@ -265,7 +265,8 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 		}
 	}
 	var contextPrepared *engine.Prepared
-	if prefs.compression && !acpActive && h.deps.ContextCompression != nil && h.deps.ContextCompression.Enabled() {
+	legacyAvailable := h.deps.RelayControl == nil || prefs.managedCompression || h.deps.Config.ContextCompression.Enabled
+	if prefs.compression && !acpActive && legacyAvailable && h.deps.ContextCompression != nil && h.deps.ContextCompression.Enabled() {
 		prepared, prepErr := h.deps.ContextCompression.Prepare(ctx, engine.PrepareInput{
 			Protocol:               engineProtocol(protocol),
 			APIKeyHash:             session.HashAPIKey(apiKey),

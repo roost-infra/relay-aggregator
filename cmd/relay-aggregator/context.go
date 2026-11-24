@@ -111,8 +111,8 @@ func engineConfigFrom(c config.ContextCompressionConfig) engine.ContextCompressi
 // initContextCompression wires the optional engine. A store failure is not
 // fatal: the process falls back to the in-memory store (with a warning) because
 // compression is additive to the relay's core function.
-func (s *stack) initContextCompression(ctx context.Context, cfg *config.Config, logger observability.Logger) {
-	if !cfg.ContextCompression.Enabled {
+func (s *stack) initContextCompression(ctx context.Context, cfg *config.Config, userPreferences bool, logger observability.Logger) {
+	if !cfg.ContextCompression.Enabled && !userPreferences {
 		return
 	}
 	var store session.Store
@@ -175,8 +175,10 @@ func (s *stack) initContextCompression(ctx context.Context, cfg *config.Config, 
 	if candidate, ok := store.(session.ChainStore); ok {
 		chains = candidate
 	}
+	engineConfig := engineConfigFrom(cfg.ContextCompression)
+	engineConfig.Enabled = true
 	compressionEngine, err := engine.New(engine.Deps{
-		Config:    engineConfigFrom(cfg.ContextCompression),
+		Config:    engineConfig,
 		Store:     store,
 		Chains:    chains,
 		Tokenizer: tokenizer,

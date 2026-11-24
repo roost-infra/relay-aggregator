@@ -39,6 +39,8 @@ func (h *Handler) requestPreferences(ctx context.Context, auth billing.AuthResul
 	result.managedCompression = prefs.CompressionEnabled != nil || prefs.CompressionPercent != nil
 	if prefs.CompressionEnabled != nil {
 		result.compression = *prefs.CompressionEnabled
+	} else if prefs.CompressionPercent != nil {
+		result.compression = h.deps.Config.ContextCompression.Enabled
 	}
 	result.percent = prefs.CompressionPercent
 	if result.percent != nil && (*result.percent <= 0 || *result.percent > 100) {
