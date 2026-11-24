@@ -94,7 +94,10 @@ func TestRelayControlChangesNextRequest(t *testing.T) {
 	send(body)
 
 	mains := up.requestsOf("main")
-	if len(mains) != 4 || mains[0].body != body || !strings.Contains(mains[1].body, "memory-test-sentinel") ||
+	if len(mains) != 4 {
+		t.Fatalf("main forwards = %d; want 4", len(mains))
+	}
+	if mains[0].body != body || !strings.Contains(mains[1].body, "memory-test-sentinel") ||
 		strings.Contains(mains[1].body, "Folded span") || mains[3].body != body {
 		t.Fatalf("unexpected main forwards: count=%d disabled=%v injected=%v folded_stream=%v disabled_again=%v", len(mains), mains[0].body == body, strings.Contains(mains[1].body, "memory-test-sentinel"), strings.Contains(mains[1].body, "Folded span"), mains[3].body == body)
 	}
