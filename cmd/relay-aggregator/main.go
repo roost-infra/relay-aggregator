@@ -376,7 +376,8 @@ func buildStack(ctx context.Context, cfg *config.Config, logger observability.Lo
 	}
 	s.billing = billingService
 
-	s.initContextCompression(ctx, cfg, logger)
+	userPreferences := cfg.Platform.RelayPreferences && opts.platformTLS == nil
+	s.initContextCompression(ctx, cfg, userPreferences, logger)
 	// Memory is wired before tools so the model-decided memory provider can be
 	// registered in the same tool registry as the other providers.
 	s.initMemory(ctx, cfg, logger)
@@ -395,6 +396,9 @@ func buildStack(ctx context.Context, cfg *config.Config, logger observability.Lo
 		Metrics:   metrics,
 		Clock:     clock.Real{},
 		ACPStore:  s.acpStore,
+	}
+	if userPreferences {
+		s.deps.RelayControl = platformClient
 	}
 	s.deps.ContextCompression = s.contextEngine
 	s.deps.Tools = s.tools

@@ -71,6 +71,10 @@ type harnessOptions struct {
 	logger observability.Logger
 	// memoryClient, when non-nil, installs the optional causal-memory adapter.
 	memoryClient *memory.Client
+	relayControl interface {
+		RelayPreferences(context.Context, string, string) (billing.RelayPreferenceSet, error)
+		PersonalMemory(context.Context, billing.PersonalMemoryCall) ([]billing.PersonalMemory, error)
+	}
 	// acpStore, when non-nil, installs the optional relay-side billion-context
 	// state store on the handler. acp.enabled still gates all behavior.
 	acpStore acpstore.Store
@@ -259,6 +263,7 @@ func newHarness(t *testing.T, opts harnessOptions) *harness {
 		ContextCompression: h.contextEngine,
 		Tools:              opts.toolsRegistry,
 		Memory:             opts.memoryClient,
+		RelayControl:       opts.relayControl,
 		ACPStore:           opts.acpStore,
 	})
 	if err != nil {

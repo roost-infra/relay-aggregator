@@ -895,6 +895,8 @@ type PlatformConfig struct {
 	// platform's service API. The token is a secret reference, never literal.
 	ServiceName           string `yaml:"service_name" json:"service_name"`
 	ServiceTokenSecretRef string `yaml:"service_token_secret_ref" json:"service_token_secret_ref"`
+
+	RelayPreferences bool `yaml:"relay_preferences" json:"relay_preferences"`
 }
 
 // PlatformPaths holds the proposed platform endpoint templates. Templates use

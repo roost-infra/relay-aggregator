@@ -27,13 +27,14 @@ import (
 // reading the attempt rows. The accounting is identical: it is cost only, never
 // a user charge.
 type preflightRun struct {
-	attempts  []usage.Attempt
-	calls     int
-	rounds    int
-	saved     int64
-	cost      int64
-	costKnown bool
-	costLost  bool
+	attempts    []usage.Attempt
+	calls       int
+	rounds      int
+	saved       int64
+	adoptedCost int64
+	cost        int64
+	costKnown   bool
+	costLost    bool
 
 	// External summary provider accounting (a known-cost component of the
 	// request's upstream cost; accounting only, never billed to the user).
@@ -129,6 +130,9 @@ func (h *Handler) applyPreflightCompression(
 		if applyErr != nil {
 			h.logPreflight(requestID, req.model, "preflight_skip", engine.PreflightReasonSummarizeFail, &run, "apply_failed")
 			break
+		}
+		if cost := run.attempts[len(run.attempts)-1].UpstreamCostMinor; cost != nil {
+			run.adoptedCost += *cost
 		}
 		run.rounds++
 		run.saved += outcome.SavedTokens
@@ -422,6 +426,7 @@ func (h *Handler) attachPreflight(loop loopResult, run preflightRun) loopResult 
 	if len(run.attempts) > 0 {
 		loop.Attempts = append(append([]usage.Attempt(nil), run.attempts...), loop.Attempts...)
 	}
+	loop.CompressionChargeMinor = run.adoptedCost
 	total := run.costTotal()
 	switch {
 	case total == nil:
@@ -432,7 +437,6 @@ func (h *Handler) attachPreflight(loop loopResult, run preflightRun) loopResult 
 			loop.Stream.UpstreamCostMinor = nil
 		}
 	default:
-		loop.CompressionChargeMinor = *total
 		addCost := func(base *int64) *int64 {
 			value := *total
 			if base != nil {

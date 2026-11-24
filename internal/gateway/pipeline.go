@@ -178,7 +178,14 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// before compression and reservation. A failure is fail-open: the original
 	// body is forwarded unchanged. The note is prepended to the latest user
 	// message, so the system/tools cache anchor stays byte-identical.
-	if h.memoryRetrieveEnabled() {
+	prefs := h.requestPreferences(ctx, auth, requestID)
+	req.skipLegacyMemory = !prefs.legacyMemory
+	req.personalMemory = prefs.personalMemory
+	if req.personalMemory != nil {
+		body, addedTokens := h.searchPersonalMemory(ctx, req, upstreamBody)
+		upstreamBody = body
+		inputEstimate += addedTokens
+	} else if prefs.legacyMemory && h.memoryRetrieveEnabled() {
 		injectedBody, memStats := h.retrieveMemory(ctx, requestID, protocol, req.model, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), upstreamBody)
 		if memStats.InjectedChars > 0 {
 			upstreamBody = injectedBody
@@ -200,7 +207,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	}
 	var toolCtx *relayToolContext
 	if h.deps.Tools != nil && h.deps.Tools.Enabled() {
-		preparedTools, prepErr := h.prepareToolContext(protocol, req.model, requestID, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), sessionPresent, upstreamBody)
+		preparedTools, prepErr := h.prepareToolContext(protocol, req.model, requestID, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), sessionPresent, req.skipLegacyMemory, upstreamBody)
 		if prepErr != nil {
 			h.log(observability.LevelWarn, "roost tool injection failed", observability.Fields{
 				RequestID: requestID, Model: req.model, Status: "fail_open", ErrorCode: "tool_inject_failed",
@@ -219,7 +226,11 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// load/transform failed: the legacy preflight/nudge lanes must then stay
 	// off, otherwise one request could be compressed twice. A blank session
 	// header is a pass-through and leaves the legacy path untouched.
-	acpTurn, acpActive := h.prepareACPTurn(ctx, r, protocol, requestID, req, modelCfg, auth.SubjectRef, auth.UserID, apiKey, upstreamBody)
+	var acpTurn *acpTurn
+	var acpActive bool
+	if prefs.compression && !prefs.managedCompression {
+		acpTurn, acpActive = h.prepareACPTurn(ctx, r, protocol, requestID, req, modelCfg, auth.SubjectRef, auth.UserID, apiKey, upstreamBody)
+	}
 	if acpTurn != nil {
 		defer acpTurn.release()
 		if !acpTurn.shadow && (acpTurn.applied || acpTurn.toolsOn) && len(acpTurn.body) > 0 {
@@ -238,15 +249,17 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 		}
 	}
 	var contextPrepared *engine.Prepared
-	if !acpActive && h.deps.ContextCompression != nil && h.deps.ContextCompression.Enabled() {
+	legacyAvailable := h.deps.RelayControl == nil || prefs.managedCompression || h.deps.Config.ContextCompression.Enabled
+	if prefs.compression && !acpActive && legacyAvailable && h.deps.ContextCompression != nil && h.deps.ContextCompression.Enabled() {
 		prepared, prepErr := h.deps.ContextCompression.Prepare(ctx, engine.PrepareInput{
-			Protocol:      engineProtocol(protocol),
-			APIKeyHash:    session.HashAPIKey(apiKey),
-			OrgID:         auth.SubjectRef,
-			RequestID:     requestID,
-			Body:          upstreamBody,
-			Headers:       r.Header,
-			ContextWindow: modelCfg.ContextWindow,
+			Protocol:               engineProtocol(protocol),
+			APIKeyHash:             session.HashAPIKey(apiKey),
+			OrgID:                  auth.SubjectRef,
+			RequestID:              requestID,
+			Body:                   upstreamBody,
+			Headers:                r.Header,
+			ContextWindow:          modelCfg.ContextWindow,
+			TargetReductionPercent: prefs.percent,
 		})
 		if prepErr != nil {
 			if !errors.Is(prepErr, engine.ErrNotEligible) && !errors.Is(prepErr, engine.ErrNoCompressionTools) {
@@ -376,6 +389,10 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	if contextPrepared != nil {
 		preflight = h.applyPreflightCompression(ctx, requestID, req, contextPrepared, decision, forwardHeaders)
 		upstreamBody = contextPrepared.Body
+		if prefs.percent != nil && !contextPrepared.Applied {
+			upstreamBody = originalUpstreamBody
+			contextPrepared.Body = originalUpstreamBody
+		}
 	}
 	// Two-phase nudge timing (billion-context #2228): when Prepare armed the
 	// model-decided flow, ask the model over a side channel before sending the
@@ -396,7 +413,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 			// echo the model writes back from prose fields.
 			sse.tagFilter = newACPTagEchoFilter(protocol)
 		}
-		if h.memoryWriteEnabled() {
+		if req.personalMemory != nil || (prefs.legacyMemory && h.memoryWriteEnabled()) {
 			sse.capture = newStreamTextCapture(maxMemoryResponseChars)
 		}
 	}

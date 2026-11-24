@@ -94,12 +94,12 @@ func (c *relayToolContext) canExecuteMore() bool {
 // Model-decided memory tools require an explicit session header (when
 // memory.require_session is true, the default); without one they are removed
 // from this request's advertised surface and cannot be executed.
-func (h *Handler) prepareToolContext(protocol upstream.Protocol, model, requestID, orgID, userID string, sessionPresent bool, body []byte) (*relayToolContext, error) {
+func (h *Handler) prepareToolContext(protocol upstream.Protocol, model, requestID, orgID, userID string, sessionPresent, skipMemory bool, body []byte) (*relayToolContext, error) {
 	registry := h.deps.Tools
 	if registry == nil || !registry.Enabled() || !registry.AllowsModel(model) {
 		return nil, nil
 	}
-	if h.memorySessionRequired() && !sessionPresent {
+	if skipMemory || (h.memorySessionRequired() && !sessionPresent) {
 		registry = registry.Without(memory.ToolNames()...)
 		if registry == nil || !registry.Enabled() {
 			return nil, nil

@@ -21,16 +21,17 @@ import (
 
 // Deps are the handler dependencies. They are wired once at process start.
 type Deps struct {
-	Config    *config.Config
-	Catalog   upstream.Catalog
-	Health    upstream.HealthTracker
-	Router    router.Decider
-	Upstreams upstream.Client
-	Billing   billing.Service
-	Store     usage.Store
-	Logger    observability.Logger
-	Metrics   observability.Metrics
-	Clock     clock.Clock
+	Config       *config.Config
+	Catalog      upstream.Catalog
+	Health       upstream.HealthTracker
+	Router       router.Decider
+	Upstreams    upstream.Client
+	Billing      billing.Service
+	RelayControl relayControl
+	Store        usage.Store
+	Logger       observability.Logger
+	Metrics      observability.Metrics
+	Clock        clock.Clock
 	// ContextCompression is optional. A nil (or disabled) engine keeps the
 	// gateway's original byte-for-byte path.
 	ContextCompression *engine.Engine
