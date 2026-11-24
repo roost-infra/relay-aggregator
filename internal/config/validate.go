@@ -85,6 +85,9 @@ func (p *problems) validateServer(c *Config) {
 func (p *problems) validatePlatform(c *Config) {
 	pl := c.Platform
 	validateHTTPSURL(p, "platform.base_url", pl.BaseURL)
+	if pl.RelayPreferences && pl.ServiceTokenSecretRef == "" {
+		p.addf("platform.service_token_secret_ref: required when relay_preferences is enabled")
+	}
 	if pl.AuthTimeout <= 0 {
 		p.addf("platform.auth_timeout: must be > 0, got %s", pl.AuthTimeout)
 	}
@@ -310,7 +313,7 @@ func (p *problems) validateContextCompression(c *Config) {
 	if cc.MaxRounds < 0 || cc.MaxRounds > 16 {
 		p.addf("context_compression.max_rounds: must be within [0, 16], got %d", cc.MaxRounds)
 	}
-	if cc.Enabled && !cc.Shadow && cc.MaxRounds < 1 {
+	if (cc.Enabled || c.Platform.RelayPreferences) && !cc.Shadow && cc.MaxRounds < 1 {
 		p.addf("context_compression.max_rounds: must be >= 1 when compression is enabled outside shadow mode")
 	}
 	seenModels := make(map[string]bool, len(cc.Models))
