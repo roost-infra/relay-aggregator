@@ -338,6 +338,8 @@ func (h *Handler) finalizeCompressionSettlement(
 	loop loopResult,
 	inputEstimate int64,
 ) loopResult {
+	summaryCost := loop.CompressionChargeMinor
+	loop.CompressionChargeMinor = 0
 	if h.deps.ContextCompression == nil || prepared == nil || prepared.Shadow || !h.deps.ContextCompression.Enabled() {
 		return loop
 	}
@@ -376,6 +378,15 @@ func (h *Handler) finalizeCompressionSettlement(
 	billable := pricing.Usage{Input: info.BillableUsage.Input, Output: info.BillableUsage.Output, CacheRead: info.BillableUsage.CacheRead, CacheWrite: info.BillableUsage.CacheWrite}
 	actual := pricing.Usage{Input: info.UpstreamUsage.Input, Output: info.UpstreamUsage.Output, CacheRead: info.UpstreamUsage.CacheRead, CacheWrite: info.UpstreamUsage.CacheWrite}
 	charge := pricing.Usage{Input: info.ChargeUsage.Input, Output: info.ChargeUsage.Output, CacheRead: info.ChargeUsage.CacheRead, CacheWrite: info.ChargeUsage.CacheWrite}
+	applied := info.Compression != nil && info.Compression.Applied && tokenUsage.Input > 0 && info.SavingsTokens > 0 &&
+		(loop.Stream == nil || (loop.Stream.UsagePresent && loop.LastPhase == upstream.PhaseCompleted))
+	if !applied {
+		return loop
+	}
+	loop.CompressionChargeMinor = summaryCost
+	if info.BillingMode == engine.BillingModeCompressed {
+		info.UserShareTokens = info.SavingsTokens
+	}
 	price := pricing.Price{}
 	if loop.Success != nil {
 		price = loop.Success.Price

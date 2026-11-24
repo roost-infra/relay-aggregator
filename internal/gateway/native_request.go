@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/JingxuanC/relay-aggregator/internal/billing"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
 	"github.com/JingxuanC/relay-aggregator/internal/upstream"
 )
@@ -21,7 +22,9 @@ type relayRequest struct {
 	inputEstimate       int64
 	// memoryPrincipal is the authenticated user, or a key fingerprint when the
 	// platform has not bound a user. It is never a raw API key.
-	memoryPrincipal string
+	memoryPrincipal  string
+	skipLegacyMemory bool
+	personalMemory   *billing.PersonalMemoryCall
 }
 
 // requestedOutputCap returns the client-requested output limit, or zero when

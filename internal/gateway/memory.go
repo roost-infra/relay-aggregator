@@ -260,7 +260,16 @@ func asMemoryError(err error, target **memory.Error) bool {
 // response and only runs for a successful, completed response. The goroutine has
 // its own timeout and logs a content-free status.
 func (h *Handler) maybeWriteMemory(requestID string, req *relayRequest, orgID string, requestBody []byte, assistantText string) {
-	if !h.memoryWriteEnabled() || req == nil || len(requestBody) == 0 {
+	if req == nil || len(requestBody) == 0 {
+		return
+	}
+	if req.personalMemory != nil {
+		user := controlText(extractLatestUserText(req.protocol, requestBody), 1600)
+		assistant := controlText(assistantText, 2200)
+		go h.writePersonalMemory(*req.personalMemory, user, assistant)
+		return
+	}
+	if req.skipLegacyMemory || !h.memoryWriteEnabled() {
 		return
 	}
 	mode := h.deps.Config.Memory.Write.Mode

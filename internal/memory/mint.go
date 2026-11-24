@@ -3,10 +3,6 @@ package memory
 import (
 	"bytes"
 	"context"
-	"crypto/hmac"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,6 +10,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/JingxuanC/relay-aggregator/internal/serviceauth"
 )
 
 // consoleTokenPath is the verified console token-mint path. It is appended to
@@ -228,26 +226,11 @@ func (m *ConsoleMinter) send(ctx context.Context, body []byte, path string) (int
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json")
 
-	timestamp := fmt.Sprintf("%d", m.now().UTC().Unix())
 	nonce, err := m.nonce()
 	if err != nil {
 		return 0, nil, newError("mint", ErrorCodeMintInvalid, 0, err)
 	}
-	digest := sha256.Sum256(body)
-	canonical := strings.Join([]string{
-		m.serviceName,
-		timestamp,
-		nonce,
-		http.MethodPost,
-		path,
-		hex.EncodeToString(digest[:]),
-	}, "\n")
-	mac := hmac.New(sha256.New, []byte(m.serviceSecret))
-	_, _ = mac.Write([]byte(canonical))
-	request.Header.Set("X-Roost-Service", m.serviceName)
-	request.Header.Set("X-Roost-Timestamp", timestamp)
-	request.Header.Set("X-Roost-Nonce", nonce)
-	request.Header.Set("X-Roost-Signature", hex.EncodeToString(mac.Sum(nil)))
+	serviceauth.Sign(request, body, m.serviceName, m.serviceSecret, path, nonce, m.now())
 
 	response, err := m.client.Do(request)
 	if err != nil {
@@ -292,9 +275,9 @@ func decodeMintedToken(data []byte, status int, orgID string) (MintedToken, erro
 
 // randomNonce returns a 128-bit random hex nonce.
 func randomNonce() (string, error) {
-	buf := make([]byte, 16)
-	if _, err := io.ReadFull(rand.Reader, buf); err != nil {
+	nonce, err := serviceauth.Nonce()
+	if err != nil {
 		return "", fmt.Errorf("%w: generate nonce", ErrInvalidConfig)
 	}
-	return hex.EncodeToString(buf), nil
+	return nonce, nil
 }
