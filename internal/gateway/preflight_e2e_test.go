@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/JingxuanC/relay-aggregator/internal/config"
 	"github.com/JingxuanC/relay-aggregator/internal/context/engine"
 	"github.com/JingxuanC/relay-aggregator/internal/usage"
 )
@@ -437,6 +438,11 @@ func TestPreflightE2EMultipleRounds(t *testing.T) {
 	h := newHarness(t, harnessOptions{
 		contextConfig:   cfg,
 		upstreamHandler: upstream,
+		mutateConfig: func(c *config.Config) {
+			// This test isolates the round loop; the counterfactual net-gain
+			// floor has its own gateway test.
+			c.ContextCompression.MinNetGainMinor = 0
+		},
 	})
 	resp, data := h.postJSON("/v1/chat/completions", preflightChatBody(false), nil)
 	if resp.StatusCode != http.StatusOK {

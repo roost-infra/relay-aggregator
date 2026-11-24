@@ -127,8 +127,8 @@ func TestSettleHighConfidenceChargesOriginal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Settle: %v", err)
 	}
-	if info.ChargeUsage.Input != 840 {
-		t.Fatalf("charge input = %d, want original 1000 + buffer - 30%% savings", info.ChargeUsage.Input)
+	if info.ChargeUsage.Input != 865 {
+		t.Fatalf("charge input = %d, want original 1000 + buffer - 25%% savings", info.ChargeUsage.Input)
 	}
 	if info.BillingMode != BillingModeOriginal {
 		t.Fatalf("billing mode = %q", info.BillingMode)
@@ -161,8 +161,8 @@ func TestSettleLowConfidenceChargesOriginalWithBuffer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Settle: %v", err)
 	}
-	if info.ChargeUsage.Input != 840 {
-		t.Fatalf("charge input = %d, want original 1000 + buffer - 30%% savings", info.ChargeUsage.Input)
+	if info.ChargeUsage.Input != 865 {
+		t.Fatalf("charge input = %d, want original 1000 + buffer - 25%% savings", info.ChargeUsage.Input)
 	}
 	if info.BillingFallback != "" {
 		t.Fatalf("billing fallback = %q, want empty", info.BillingFallback)
@@ -248,8 +248,8 @@ func TestSettleDefaultTokenizerKeepsOriginalBilling(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Settle: %v", err)
 	}
-	if info.ChargeUsage.Input != 840 {
-		t.Fatalf("charge input = %d, want original 1000 + buffer - 30%% savings", info.ChargeUsage.Input)
+	if info.ChargeUsage.Input != 865 {
+		t.Fatalf("charge input = %d, want original 1000 + buffer - 25%% savings", info.ChargeUsage.Input)
 	}
 	if info.BillingFallback != "" {
 		t.Fatalf("billing fallback = %q, want empty", info.BillingFallback)

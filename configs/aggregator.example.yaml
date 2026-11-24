@@ -252,7 +252,7 @@ context_compression:
   # 客户端按“原始估算 + 2% 缓冲”计费，再把节省的 input tokens 按该比例返还：
   # 3000 = 用户获得 30% 节省、平台保留 70%；0 = 平台保留全部；10000 = 全部返还，
   # 客户端只付压缩后的上游实际用量。范围 [0, 10000]。
-  savings_share_bps: 3000
+  savings_share_bps: 2500
   # 只约束非 shadow 的真实改写：0 = 0%（不命中任何会话），100 = 全量。
   # shadow 模式不受 canary 限制，便于先观察全量计划。
   canary_pct: 0

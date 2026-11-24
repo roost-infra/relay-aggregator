@@ -30,12 +30,12 @@ func TestEngineConfigFromMapsSessionAffinity(t *testing.T) {
 
 func TestEngineConfigFromMapsSavingsShare(t *testing.T) {
 	in := config.DefaultContextCompressionConfig()
-	if in.SavingsShareBPS != 3000 {
-		t.Fatalf("config default savings share = %d, want 3000", in.SavingsShareBPS)
+	if in.SavingsShareBPS != 2500 {
+		t.Fatalf("config default savings share = %d, want 2500", in.SavingsShareBPS)
 	}
 	out := engineConfigFrom(in)
-	if out.SavingsShareBPS == nil || *out.SavingsShareBPS != 3000 {
-		t.Fatalf("mapped default savings share = %v, want 3000", out.SavingsShareBPS)
+	if out.SavingsShareBPS == nil || *out.SavingsShareBPS != 2500 {
+		t.Fatalf("mapped default savings share = %v, want 2500", out.SavingsShareBPS)
 	}
 
 	in.SavingsShareBPS = 5000

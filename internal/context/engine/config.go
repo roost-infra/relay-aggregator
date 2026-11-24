@@ -116,6 +116,9 @@ const (
 	DefaultPreflightMinGainTokens = 4096
 	DefaultPreflightMaxRounds     = 4
 	DefaultPreflightTimeout       = 60 * time.Second
+	// DefaultPreflightLatencyBudget bounds the proactive preflight lane so it
+	// cannot delay the user's request indefinitely (billing V2 plan §7.2).
+	DefaultPreflightLatencyBudget = 3 * time.Second
 	// MaxPreflightBatchRanges bounds preflight.batch_ranges.
 	MaxPreflightBatchRanges = 32
 	// MaxPreflightRounds bounds preflight.max_rounds.
@@ -293,6 +296,10 @@ type PreflightConfig struct {
 	// Timeout bounds ONE summary attempt (default 60s). The gateway derives the
 	// per-attempt deadline from it.
 	Timeout time.Duration
+	// LatencyBudget bounds the whole preflight lane's wall time (default 3s).
+	// The gateway stops compressing when it is exhausted and records
+	// compression_skipped_latency; 0 disables the budget.
+	LatencyBudget time.Duration
 	// SummaryProvider optionally routes preflight summary calls to an external
 	// provider with its own base URL, wire protocol, model and API key. It is
 	// disabled by default: the summary call then keeps using the main upstream.
@@ -405,6 +412,7 @@ func DefaultPreflightConfig() PreflightConfig {
 		MinGainTokens:   DefaultPreflightMinGainTokens,
 		MaxRounds:       DefaultPreflightMaxRounds,
 		Timeout:         DefaultPreflightTimeout,
+		LatencyBudget:   DefaultPreflightLatencyBudget,
 		SummaryProvider: DefaultSummaryProviderConfig(),
 	}
 }

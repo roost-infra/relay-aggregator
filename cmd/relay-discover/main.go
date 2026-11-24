@@ -21,16 +21,17 @@ import (
 
 func main() {
 	var (
-		seedsPath    = flag.String("seeds", "", "path to the seed YAML file (required)")
-		outPath      = flag.String("out", "", "write the generated configuration fragment to this file")
-		pricesPath   = flag.String("prices", "", "path to the operator price table (required with -out)")
-		currency     = flag.String("currency", "CREDIT", "currency for the generated upstream prices")
-		multiplierBP = flag.Int64("multiplier-bps", 12_000, "downstream multiplier basis points in the generated models catalog")
-		timeout      = flag.Duration("timeout", 10*time.Second, "per-request discovery timeout")
-		pricing      = flag.Bool("pricing", true, "probe the station /api/pricing metadata endpoint")
-		testChat     = flag.Bool("test-chat", false, "send one small chat completion to verify each station")
-		testModel    = flag.String("test-model", "", "model used by -test-chat (default: first discovered model)")
-		verbose      = flag.Bool("v", false, "print every discovered model")
+		seedsPath      = flag.String("seeds", "", "path to the seed YAML file (required)")
+		outPath        = flag.String("out", "", "write the generated configuration fragment to this file")
+		pricesPath     = flag.String("prices", "", "path to the operator price table (alternative to -price-book)")
+		priceBookPath  = flag.String("price-book", "", "console internal price book, as an http(s) URL or a file path (billing V2: retail + cost)")
+		priceBookToken = flag.String("price-book-token", "", "service token for -price-book HTTP fetches (default: $"+discovery.PriceBookTokenEnv+")")
+		currency       = flag.String("currency", "CREDIT", "currency for the generated upstream prices")
+		timeout        = flag.Duration("timeout", 10*time.Second, "per-request discovery timeout")
+		pricing        = flag.Bool("pricing", true, "probe the station /api/pricing metadata endpoint")
+		testChat       = flag.Bool("test-chat", false, "send one small chat completion to verify each station")
+		testModel      = flag.String("test-model", "", "model used by -test-chat (default: first discovered model)")
+		verbose        = flag.Bool("v", false, "print every discovered model")
 	)
 	flag.Parse()
 	if strings.TrimSpace(*seedsPath) == "" {
@@ -38,8 +39,12 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if *outPath != "" && strings.TrimSpace(*pricesPath) == "" {
-		fmt.Fprintln(os.Stderr, "relay-discover: -out requires -prices (prices are never taken from the station)")
+	if strings.TrimSpace(*pricesPath) != "" && strings.TrimSpace(*priceBookPath) != "" {
+		fmt.Fprintln(os.Stderr, "relay-discover: -prices and -price-book are mutually exclusive")
+		os.Exit(2)
+	}
+	if *outPath != "" && strings.TrimSpace(*pricesPath) == "" && strings.TrimSpace(*priceBookPath) == "" {
+		fmt.Fprintln(os.Stderr, "relay-discover: -out requires -prices or -price-book (prices are never taken from the station)")
 		os.Exit(2)
 	}
 
@@ -53,6 +58,14 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
+	}
+	var priceBook *discovery.PriceBook
+	if *priceBookPath != "" {
+		priceBook, err = discovery.LoadPriceBook(*priceBookPath, *priceBookToken)
+		if err != nil {
+			fail(err)
+		}
+		fmt.Printf("price book: version=%q models=%d source=%s\n", priceBook.Version, len(priceBook.Models), *priceBookPath)
 	}
 	prober, err := discovery.NewProber(discovery.ProberOptions{Timeout: *timeout})
 	if err != nil {
@@ -76,18 +89,27 @@ func main() {
 	printReports(reports, *verbose)
 
 	if *outPath != "" {
-		rendered, err := discovery.RenderConfig(reports, priceTable, discovery.RenderOptions{
-			Currency:      *currency,
-			Timeout:       *timeout,
-			MultiplierBPS: *multiplierBP,
-		})
-		if err != nil {
-			fail(err)
+		opts := discovery.RenderOptions{
+			Currency: *currency,
+			Timeout:  *timeout,
+		}
+		var rendered discovery.RenderResult
+		var renderErr error
+		if priceBook != nil {
+			rendered, renderErr = discovery.RenderConfigFromBook(reports, priceBook, opts)
+		} else {
+			rendered, renderErr = discovery.RenderConfig(reports, priceTable, opts)
+		}
+		if renderErr != nil {
+			fail(renderErr)
 		}
 		if err := os.WriteFile(*outPath, []byte(rendered.YAML), 0o644); err != nil {
 			fail(fmt.Errorf("write %s: %w", *outPath, err))
 		}
 		fmt.Printf("\nwrote %d upstreams / %d models to %s\n", rendered.Upstreams, rendered.Models, *outPath)
+		if rendered.PriceVersion != "" {
+			fmt.Printf("  price book version: %s\n", rendered.PriceVersion)
+		}
 		for _, warning := range rendered.Warnings {
 			fmt.Println("  note:", warning)
 		}

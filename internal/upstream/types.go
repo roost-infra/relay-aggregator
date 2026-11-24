@@ -58,9 +58,13 @@ type PricingPolicy struct {
 
 // ModelPrice is one public model's configured price at one upstream.
 //
-// Input, Output, CacheRead and CacheWrite are the flat configured price. Policy
-// carries the downstream model's optional tiers and peak windows; a nil policy
-// preserves the flat-price behavior.
+// Input, Output, CacheRead and CacheWrite are the flat configured retail price
+// (what the client is charged). CostInput ... CostCacheWrite are the optional
+// CNY cost prices used only for upstream_cost_minor and the compression net
+// gain; when CostConfigured is false they default to the retail price, which
+// preserves the pre-V2 single-price behavior. Policy carries the downstream
+// model's optional tiers and peak windows; a nil policy preserves the
+// flat-price behavior.
 type ModelPrice struct {
 	PublicName string
 	Currency   string
@@ -68,7 +72,18 @@ type ModelPrice struct {
 	Output     int64
 	CacheRead  int64
 	CacheWrite int64
-	Policy     *PricingPolicy
+
+	// Cost* are the cost prices; they are only authoritative when
+	// CostConfigured is true.
+	CostInput      int64
+	CostOutput     int64
+	CostCacheRead  int64
+	CostCacheWrite int64
+	// CostConfigured reports whether the operator supplied explicit cost
+	// prices. False means "cost = retail".
+	CostConfigured bool
+
+	Policy *PricingPolicy
 }
 
 // RateCard returns the effective rate card for this price: the flat configured
@@ -90,11 +105,52 @@ func (p ModelPrice) RateCard() pricing.RateCard {
 	return card
 }
 
-// PriceFor selects the tier and peak-adjusted price for promptTokens at at.
-// It is the routing/billing entry point; ModelPrice keeps the flat fields for
-// callers that only need the configured comparison price.
+// PriceFor selects the tier and peak-adjusted retail price for promptTokens at
+// at. It is the routing/billing entry point; ModelPrice keeps the flat fields
+// for callers that only need the configured comparison price.
 func (p ModelPrice) PriceFor(promptTokens int64, at time.Time) (pricing.Price, error) {
 	return p.RateCard().PriceFor(promptTokens, at)
+}
+
+// CostPrice returns the flat CNY cost price of this model: the explicit cost
+// fields when configured, otherwise the retail price (cost defaults to retail).
+func (p ModelPrice) CostPrice() pricing.Price {
+	price := pricing.Price{
+		Currency:   p.Currency,
+		Input:      p.Input,
+		Output:     p.Output,
+		CacheRead:  p.CacheRead,
+		CacheWrite: p.CacheWrite,
+	}
+	if p.CostConfigured {
+		price.Input = p.CostInput
+		price.Output = p.CostOutput
+		price.CacheRead = p.CostCacheRead
+		price.CacheWrite = p.CostCacheWrite
+	}
+	return price
+}
+
+// CostRateCard returns the rate card used to price the upstream's own cost.
+//
+// Without explicit cost columns the cost defaults to retail, so the cost card is
+// the retail card and keeps its long-context tiers. When the operator did supply
+// cost prices, only the flat cost price applies: the price book's cost column is
+// per component, not per tier, so a retail tier must not be applied to the cost.
+func (p ModelPrice) CostRateCard() pricing.RateCard {
+	if !p.CostConfigured {
+		return p.RateCard()
+	}
+	card := pricing.RateCard{Base: p.CostPrice()}
+	if p.Policy != nil {
+		card.Peak = p.Policy.PeakWindows
+	}
+	return card
+}
+
+// CostFor selects the peak-adjusted cost price for promptTokens at at.
+func (p ModelPrice) CostFor(promptTokens int64, at time.Time) (pricing.Price, error) {
+	return p.CostRateCard().PriceFor(promptTokens, at)
 }
 
 // Upstream is one immutable upstream entry.

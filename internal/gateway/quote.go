@@ -37,6 +37,9 @@ func (h *Handler) pricingModeFor(model config.ModelConfig) (pricing.Mode, error)
 		}, nil
 	case config.PricingModeCommission:
 		return pricing.Mode{Kind: pricing.ModeCommission, CommissionBPS: model.CommissionBPS}, nil
+	case config.PricingModeRetail:
+		// Billing V2: the configured upstream price is the retail price.
+		return pricing.Mode{Kind: pricing.ModeRetail}, nil
 	default:
 		return pricing.Mode{}, fmt.Errorf("gateway: unknown pricing mode %q", kind)
 	}

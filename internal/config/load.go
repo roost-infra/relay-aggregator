@@ -214,6 +214,7 @@ func applyContextCompressionDefaults(c *Config, root *yaml.Node) {
 	setInt64(&cc.ContextWindow, "context_window", defaults.ContextWindow)
 	setString(&cc.BillingMode, "billing_mode", defaults.BillingMode)
 	setInt64(&cc.SavingsShareBPS, "savings_share_bps", defaults.SavingsShareBPS)
+	setInt64(&cc.MinNetGainMinor, "min_net_gain_minor", defaults.MinNetGainMinor)
 	setInt(&cc.CanaryPct, "canary_pct", defaults.CanaryPct)
 	setString(&cc.SessionHeader, "session_header", defaults.SessionHeader)
 	setString(&cc.RedisSecretRef, "redis_secret_ref", defaults.RedisSecretRef)
@@ -325,6 +326,9 @@ func applyContextCompressionDefaults(c *Config, root *yaml.Node) {
 	}
 	if !hasPath(root, "context_compression", "preflight", "batch_ranges") {
 		pf.BatchRanges = defaults.Preflight.BatchRanges
+	}
+	if !hasPath(root, "context_compression", "preflight", "latency_budget") {
+		pf.LatencyBudget = defaults.Preflight.LatencyBudget
 	}
 	if !hasPath(root, "context_compression", "preflight", "min_gain_tokens") {
 		pf.MinGainTokens = defaults.Preflight.MinGainTokens

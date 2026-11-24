@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -207,6 +208,13 @@ func TestCompressionToolLoopAllProtocols(t *testing.T) {
 				t.Fatalf("compression accounting = %+v", plan.Compression)
 			}
 			assertCompressionContract(t, h, plan)
+			if !tc.stream {
+				// The non-stream finalize path exposes the counterfactual net
+				// gain to the client as a content-free header.
+				if got, want := resp.Header.Get("X-Roost-Net-Gain-Minor"), strconv.FormatInt(plan.Compression.NetGainMinor, 10); got != want {
+					t.Fatalf("X-Roost-Net-Gain-Minor = %q, want %q", got, want)
+				}
+			}
 		})
 	}
 }
@@ -227,14 +235,17 @@ func assertCompressionContract(t *testing.T, h *harness, plan billing.SettlePlan
 	if accounting.CompressedInputTokens != plan.UpstreamUsage.Input {
 		t.Fatalf("compressed_input_tokens = %d, want upstream %d", accounting.CompressedInputTokens, plan.UpstreamUsage.Input)
 	}
-	wantSaved := plan.BillableUsage.Input - plan.UpstreamUsage.Input
+	// Billing V2 contract §6: the saving is measured against the buffered
+	// original input (before_b = before + ceil(before × 200 / 10000)).
+	buffered := plan.BillableUsage.Input + (plan.BillableUsage.Input*200+9999)/10000
+	wantSaved := buffered - plan.UpstreamUsage.Input
 	if wantSaved < 0 {
 		wantSaved = 0
 	}
 	if accounting.SavedTokens != wantSaved {
 		t.Fatalf("saved_tokens = %d, want %d", accounting.SavedTokens, wantSaved)
 	}
-	wantShare := wantSaved * 3000 / 10000
+	wantShare := wantSaved * 2500 / 10000
 	if accounting.UserShareTokens != wantShare {
 		t.Fatalf("user_share_tokens = %d, want %d", accounting.UserShareTokens, wantShare)
 	}
@@ -277,8 +288,10 @@ func assertCompressionContract(t *testing.T, h *harness, plan billing.SettlePlan
 		t.Fatalf("platform compression = %+v, want %+v", wire, accounting)
 	}
 
-	// The per-settlement usage object is sent on compressed settlements too,
-	// using the same charge usage that priced the settlement.
+	// The per-settlement usage object is sent on compressed settlements too.
+	// Settle v2 keeps that legacy statistics object under "usage_stats" and
+	// sends the contract token usage under "usage": the pre-compression input
+	// plus the actual output/cache components.
 	if plan.UsageStats == nil {
 		t.Fatal("compressed settle plan lacks usage stats")
 	}
@@ -297,11 +310,30 @@ func assertCompressionContract(t *testing.T, h *harness, plan billing.SettlePlan
 	if !ok {
 		t.Fatalf("platform usage = %T, want an object", usageRaw)
 	}
-	if usageWire["model"] != "placeholder-chat" ||
-		usageWire["requests"] != float64(1) ||
-		usageWire["input_tokens"] != float64(plan.Usage.Input) ||
-		usageWire["output_tokens"] != float64(plan.Usage.Output) {
-		t.Fatalf("platform usage = %+v, want stats %+v", usageWire, plan.UsageStats)
+	// Contract v2 usage: input is the pre-compression input the console
+	// re-prices with basis, output/cache are the actual upstream meter.
+	if plan.BillableUsage == nil {
+		t.Fatal("compressed settle plan lacks billable usage")
+	}
+	if usageWire["input"] != float64(plan.BillableUsage.Input) ||
+		usageWire["output"] != float64(plan.UpstreamUsage.Output) ||
+		usageWire["cache_read"] != float64(plan.UpstreamUsage.CacheRead) ||
+		usageWire["cache_write"] != float64(plan.UpstreamUsage.CacheWrite) {
+		t.Fatalf("platform usage = %+v, want contract token usage from %+v/%+v", usageWire, plan.BillableUsage, plan.UpstreamUsage)
+	}
+	statsRaw, ok := settleBody["usage_stats"]
+	if !ok {
+		t.Fatalf("platform settle body lacks usage_stats: %+v", settleBody)
+	}
+	statsWire, ok := statsRaw.(map[string]any)
+	if !ok {
+		t.Fatalf("platform usage_stats = %T, want an object", statsRaw)
+	}
+	if statsWire["model"] != "placeholder-chat" ||
+		statsWire["requests"] != float64(1) ||
+		statsWire["input_tokens"] != float64(plan.Usage.Input) ||
+		statsWire["output_tokens"] != float64(plan.Usage.Output) {
+		t.Fatalf("platform usage_stats = %+v, want stats %+v", statsWire, plan.UsageStats)
 	}
 }
 

@@ -57,6 +57,10 @@ func NewStrictIPPolicy() IPPolicy
 
 `UsagePresent` 区分「usage 缺失」与「usage 为 0」：仅当 2xx 响应 JSON 中确有 `usage` 对象时为 true；`prompt_tokens_details.cached_tokens` 映射为 cache read，cache write 无字段可读，保持 0，不伪造收费。
 
+## 价格与成本（Billing V2）
+
+`ModelPrice` 同时携带 retail（`Input`/`Output`/`CacheRead`/`CacheWrite`）与可选 CNY cost（`CostInput`…`CostCacheWrite`，`CostConfigured` 标记是否配置）。`PriceFor`/`RateCard` 返回 retail（含长上下文档位与峰谷）；`CostPrice`/`CostFor`/`CostRateCard` 返回 cost：未配置 cost 时**缺省等于 retail（含档位）**，配置了 cost 时只应用平铺 cost + 峰谷（价格书的 cost 列按 component，不分档）。路由与计费用 retail；`upstream_cost_minor` 与压缩净增益用 cost。
+
 ## 依赖方向
 
 允许依赖 `internal/config`、`internal/clock`、`internal/observability`；不依赖 gateway、router、billing、usage。

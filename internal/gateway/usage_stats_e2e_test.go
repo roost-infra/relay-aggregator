@@ -31,13 +31,19 @@ func (h *harness) settleUsageFromPlatform(t *testing.T) map[string]any {
 	if payload["amount_minor"] != float64(2400) || payload["usage_status"] != "known" {
 		t.Fatalf("settle body changed existing fields: %s", body)
 	}
-	raw, ok := payload["usage"]
+	// Settle v2 sends the contract token usage under "usage" and keeps the
+	// legacy per-settlement statistics under "usage_stats"; a legacy payload
+	// still carries the statistics object in "usage".
+	rawStats, ok := payload["usage_stats"]
 	if !ok {
-		t.Fatalf("settle body lacks usage: %s", body)
+		rawStats, ok = payload["usage"]
+		if !ok {
+			t.Fatalf("settle body lacks usage_stats/usage: %s", body)
+		}
 	}
-	stats, ok := raw.(map[string]any)
+	stats, ok := rawStats.(map[string]any)
 	if !ok {
-		t.Fatalf("usage = %T, want a JSON object", raw)
+		t.Fatalf("usage_stats = %T, want a JSON object", rawStats)
 	}
 	return stats
 }

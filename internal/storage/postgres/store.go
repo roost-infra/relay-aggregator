@@ -278,7 +278,8 @@ func (s *Store) Counts(ctx context.Context) (usage.Counts, error) {
 const requestColumns = `request_id, client_idempotency_key, subject_ref, model, config_version,
 	state, currency, reservation_id, reserved_amount_minor, reserved_at,
 	reservation_expires_at, downstream_revenue_minor, upstream_cost_minor,
-	margin_status, charge_status, error_code, created_at, updated_at, deadline`
+	margin_status, charge_status, error_code, created_at, updated_at, deadline,
+	price_version, settings_version, reservation_generation`
 
 const selectRequestSQL = `SELECT ` + requestColumns + ` FROM requests WHERE request_id = $1`
 
@@ -288,7 +289,8 @@ const selectRequestByClientKeySQL = `SELECT ` + requestColumns + `
 	FROM requests WHERE subject_ref = $1 AND client_idempotency_key = $2`
 
 const insertRequestSQL = `INSERT INTO requests (` + requestColumns + `) VALUES (
-	$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+	$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19,
+	$20, $21, $22
 )`
 
 const updateRequestSQL = `UPDATE requests SET
@@ -309,7 +311,10 @@ const updateRequestSQL = `UPDATE requests SET
 	error_code = $16,
 	created_at = $17,
 	updated_at = $18,
-	deadline = $19
+	deadline = $19,
+	price_version = $20,
+	settings_version = $21,
+	reservation_generation = $22
 WHERE request_id = $1`
 
 const attemptColumns = `attempt_id, request_id, upstream_id, model, phase, http_status,
@@ -331,10 +336,10 @@ const insertSettlementSQL = `INSERT INTO settlements (
 
 const outboxColumns = `idempotency_key, request_id, op, reservation_id, settlement_id,
 	amount_minor, currency, state, attempts, last_error, next_attempt_at,
-	created_at, updated_at, tool_charges, compression, "usage"`
+	created_at, updated_at, tool_charges, compression, "usage", settle_v2`
 
 const insertOutboxSQL = `INSERT INTO outbox (` + outboxColumns + `) VALUES (
-	$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
+	$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
 )`
 
 const selectPendingOutboxSQL = `SELECT ` + outboxColumns + `
@@ -384,6 +389,9 @@ func scanRequest(row rowScanner) (usage.Request, error) {
 		&r.CreatedAt,
 		&r.UpdatedAt,
 		&deadline,
+		&r.PriceVersion,
+		&r.SettingsVersion,
+		&r.ReservationGeneration,
 	); err != nil {
 		return usage.Request{}, err
 	}
@@ -437,6 +445,7 @@ func scanOutbox(row rowScanner) (usage.OutboxItem, error) {
 		toolCharges []byte
 		compression []byte
 		usageStats  []byte
+		settleV2    []byte
 	)
 	if err := row.Scan(
 		&item.IdempotencyKey,
@@ -455,6 +464,7 @@ func scanOutbox(row rowScanner) (usage.OutboxItem, error) {
 		&toolCharges,
 		&compression,
 		&usageStats,
+		&settleV2,
 	); err != nil {
 		return usage.OutboxItem{}, err
 	}
@@ -476,6 +486,13 @@ func scanOutbox(row rowScanner) (usage.OutboxItem, error) {
 			return usage.OutboxItem{}, fmt.Errorf("postgres: decode outbox usage: %w", err)
 		}
 		item.Usage = &stats
+	}
+	if len(settleV2) > 0 {
+		var payload usage.SettleV2
+		if err := json.Unmarshal(settleV2, &payload); err != nil {
+			return usage.OutboxItem{}, fmt.Errorf("postgres: decode outbox settle_v2: %w", err)
+		}
+		item.SettleV2 = &payload
 	}
 	return item, nil
 }
@@ -507,6 +524,19 @@ func encodeUsageStats(stats *usage.UsageStats) []byte {
 	if err != nil {
 		// UsageStats is a flat scalar struct; marshal cannot fail for a valid
 		// value. Fall back to NULL rather than invalid JSONB.
+		return nil
+	}
+	return encoded
+}
+
+// encodeSettleV2 serialises the optional settle v2 payload for a nullable JSONB
+// column. Nil keeps the legacy settle wire shape on a retry.
+func encodeSettleV2(payload *usage.SettleV2) []byte {
+	if payload == nil {
+		return nil
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
 		return nil
 	}
 	return encoded
@@ -549,6 +579,9 @@ func requestArgs(r usage.Request) []any {
 		writeTime(r.CreatedAt),
 		writeTime(r.UpdatedAt),
 		argTime(r.Deadline),
+		r.PriceVersion,
+		r.SettingsVersion,
+		r.ReservationGeneration,
 	}
 }
 

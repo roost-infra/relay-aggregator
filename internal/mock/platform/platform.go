@@ -324,14 +324,23 @@ type reserveRequest struct {
 	Currency       string `json:"currency"`
 	TTLSeconds     int64  `json:"ttl_seconds"`
 	Reason         string `json:"reason"`
+	// PriceVersion is the optional billing V2 lease version. The mock echoes it
+	// (or a fixed default) so the relay records versions in simulate mode.
+	PriceVersion string `json:"price_version"`
 }
 
 type reserveResponse struct {
-	ReservationID string    `json:"reservation_id"`
-	ExpiresAt     time.Time `json:"expires_at"`
-	AmountMinor   int64     `json:"amount_minor"`
-	Currency      string    `json:"currency"`
+	ReservationID   string    `json:"reservation_id"`
+	ExpiresAt       time.Time `json:"expires_at"`
+	AmountMinor     int64     `json:"amount_minor"`
+	Currency        string    `json:"currency"`
+	PriceVersion    string    `json:"price_version,omitempty"`
+	SettingsVersion string    `json:"settings_version,omitempty"`
 }
+
+// mockSettingsVersion is the fixed settings version the simulated console
+// reports back on every lease.
+const mockSettingsVersion = "mock-settings"
 
 func (p *Platform) handleReserve(w http.ResponseWriter, r *http.Request) {
 	body := readBody(r)
@@ -354,10 +363,12 @@ func (p *Platform) handleReserve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, reserveResponse{
-			ReservationID: existing.id,
-			ExpiresAt:     existing.expiresAt,
-			AmountMinor:   existing.amountMinor,
-			Currency:      existing.currency,
+			ReservationID:   existing.id,
+			ExpiresAt:       existing.expiresAt,
+			AmountMinor:     existing.amountMinor,
+			Currency:        existing.currency,
+			PriceVersion:    req.PriceVersion,
+			SettingsVersion: mockSettingsVersion,
 		})
 		return
 	}
@@ -390,10 +401,12 @@ func (p *Platform) handleReserve(w http.ResponseWriter, r *http.Request) {
 	p.resByKey[req.IdempotencyKey] = res
 	p.resByID[res.id] = res
 	writeJSON(w, http.StatusOK, reserveResponse{
-		ReservationID: res.id,
-		ExpiresAt:     res.expiresAt,
-		AmountMinor:   res.amountMinor,
-		Currency:      res.currency,
+		ReservationID:   res.id,
+		ExpiresAt:       res.expiresAt,
+		AmountMinor:     res.amountMinor,
+		Currency:        res.currency,
+		PriceVersion:    req.PriceVersion,
+		SettingsVersion: mockSettingsVersion,
 	})
 }
 

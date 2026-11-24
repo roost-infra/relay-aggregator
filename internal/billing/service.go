@@ -199,21 +199,63 @@ func (s *service) Reserve(ctx context.Context, plan ReservePlan) (Reservation, e
 		return Reservation{}, fmt.Errorf("%w: request %s", usage.ErrNotFound, plan.RequestID)
 	}
 	if request.State == usage.RequestReserved {
-		return reservationFromRequest(request, plan), nil
+		if !reservationExpired(request, s.clock.Now()) {
+			return reservationFromRequest(request, plan), nil
+		}
+		// The local lease expired. The platform lease may have expired too (and
+		// the console must not refuse a re-reservation of the same run_ref with
+		// a unique-key conflict). Re-reserve under the next generation key: the
+		// generation becomes part of the reserve idempotency key, so the new
+		// lease is a fresh console run_ref and can never collide with the
+		// expired one. The previous local reservation is replaced on success.
+		return s.reserveGeneration(ctx, plan, request, request.ReservationGeneration+1)
 	}
 
-	reservation, err := s.reserveOnPlatform(ctx, plan, request)
+	// Any earlier local reservation (of any state) still bounds the generation:
+	// a retry after an expired lease keeps counting up.
+	generation := request.ReservationGeneration
+	reservation, err := s.reserveOnPlatform(ctx, plan, request, generation)
 	if err != nil {
+		// Defensive fallback for consoles that still reject a re-reservation of
+		// the same run_ref with a conflict (the historical 23505 -> conflict):
+		// when the previous lease is expired, retry once under the next
+		// generation key.
+		if IsKind(err, PlatformKindConflict) && reservationExpired(request, s.clock.Now()) {
+			return s.reserveGeneration(ctx, plan, request, generation+1)
+		}
 		return Reservation{}, err
 	}
-	if err := s.recordReservation(ctx, plan, reservation); err != nil {
+	if err := s.recordReservation(ctx, plan, reservation, generation); err != nil {
 		return Reservation{}, err
 	}
 	return reservation, nil
 }
 
-func (s *service) reserveOnPlatform(ctx context.Context, plan ReservePlan, request usage.Request) (Reservation, error) {
-	key := IdempotencyKeyReserve(plan.RequestID)
+// reservationExpired reports whether the request's recorded lease has expired.
+// A request without a recorded expiry is never considered expired: an unknown
+// expiry must not trigger an unbounded re-reservation loop.
+func reservationExpired(request usage.Request, now time.Time) bool {
+	if request.ReservationExpiresAt == nil {
+		return false
+	}
+	return !now.Before(*request.ReservationExpiresAt)
+}
+
+// reserveGeneration performs a re-reservation under an explicit generation and
+// records the new lease on the local request.
+func (s *service) reserveGeneration(ctx context.Context, plan ReservePlan, request usage.Request, generation int) (Reservation, error) {
+	reservation, err := s.reserveOnPlatform(ctx, plan, request, generation)
+	if err != nil {
+		return Reservation{}, err
+	}
+	if err := s.recordReservation(ctx, plan, reservation, generation); err != nil {
+		return Reservation{}, err
+	}
+	return reservation, nil
+}
+
+func (s *service) reserveOnPlatform(ctx context.Context, plan ReservePlan, request usage.Request, generation int) (Reservation, error) {
+	key := IdempotencyKeyReserveGeneration(plan.RequestID, generation)
 
 	// A previous result was unknown: the operation query comes first, no second
 	// reserve call is issued before the query resolves.
@@ -237,6 +279,7 @@ func (s *service) reserveOnPlatform(ctx context.Context, plan ReservePlan, reque
 		Currency:       plan.Currency,
 		TTL:            s.reservationTTL,
 		Reason:         plan.Reason,
+		PriceVersion:   plan.PriceVersion,
 	})
 	if err == nil {
 		return normalizeReservation(reservation, plan, s.clock.Now(), s.reservationTTL)
@@ -258,7 +301,7 @@ func (s *service) reserveOnPlatform(ctx context.Context, plan ReservePlan, reque
 	return normalizeReservation(reservation, plan, s.clock.Now(), s.reservationTTL)
 }
 
-func (s *service) recordReservation(ctx context.Context, plan ReservePlan, reservation Reservation) error {
+func (s *service) recordReservation(ctx context.Context, plan ReservePlan, reservation Reservation, generation int) error {
 	now := s.clock.Now()
 	// The gateway is expected to transition received -> reserve_pending before
 	// calling Reserve. Tolerate a caller that skipped it so a successful
@@ -282,10 +325,11 @@ func (s *service) recordReservation(ctx context.Context, plan ReservePlan, reser
 		}
 	}
 	_, err = s.store.UpdateRequest(ctx, plan.RequestID, func(r *usage.Request) error {
-		if r.State == usage.RequestReserved {
-			return nil
-		}
-		if !usage.CanTransition(r.State, usage.RequestReserved) {
+		// A request already in "reserved" is a re-reservation after an expired
+		// lease (a plain replay returns before this point): replace the local
+		// lease facts and advance the generation. Any other state must be a
+		// legal transition into reserved.
+		if r.State != usage.RequestReserved && !usage.CanTransition(r.State, usage.RequestReserved) {
 			return fmt.Errorf("%w: %s -> reserved", usage.ErrInvalidTransition, r.State)
 		}
 		amount := reservation.AmountMinor
@@ -296,8 +340,15 @@ func (s *service) recordReservation(ctx context.Context, plan ReservePlan, reser
 		r.ReservedAmountMinor = &amount
 		r.ReservedAt = &reservedAt
 		r.ReservationExpiresAt = &expires
+		r.ReservationGeneration = generation
 		if reservation.Currency != "" {
 			r.Currency = reservation.Currency
+		}
+		if reservation.PriceVersion != "" {
+			r.PriceVersion = reservation.PriceVersion
+		}
+		if reservation.SettingsVersion != "" {
+			r.SettingsVersion = reservation.SettingsVersion
 		}
 		r.ErrorCode = ""
 		return nil
@@ -365,6 +416,12 @@ func (s *service) prepareSettle(ctx context.Context, plan SettlePlan) (SettlePla
 		// is the durable fallback so a crash/retry path still evaluates peak
 		// windows at request start rather than at settle time.
 		plan.RequestStartedAt = request.CreatedAt
+	}
+	if plan.Model == "" {
+		plan.Model = request.Model
+	}
+	if plan.PriceVersion == "" {
+		plan.PriceVersion = request.PriceVersion
 	}
 	return plan, request, nil
 }
@@ -466,6 +523,7 @@ func (s *service) commitSettlement(ctx context.Context, plan SettlePlan, request
 		ToolCharges:    cloneToolCharges(plan.ToolCharges),
 		Compression:    compression,
 		Usage:          usageStats,
+		SettleV2:       settleV2Payload(plan, compression),
 		State:          usage.OutboxStatePending,
 		CreatedAt:      now,
 		NextAttemptAt:  now,
@@ -561,9 +619,17 @@ func (s *service) logSettlementPricing(ctx context.Context, plan SettlePlan) {
 func computeAmounts(plan SettlePlan) (upstreamCost, charge int64, price pricing.Price, err error) {
 	price = plan.Price
 	if plan.RateCard != nil {
-		// Tier selection uses the actual prompt tokens; peak matching uses the
+		// Tier selection uses the input the console re-prices: the contract's
+		// usage.input. For a compressed request that is the pre-compression
+		// billable input (the console applies the basis itself), not the charged
+		// input; picking the tier from the charged value could cross a tier
+		// boundary and disagree with the console. Peak matching always uses the
 		// original request start, never the settle instant.
-		selected, selectErr := plan.RateCard.PriceFor(plan.Usage.Input, plan.RequestStartedAt)
+		tierInput := plan.Usage.Input
+		if plan.Compression != nil && plan.Compression.Applied && plan.BillableUsage != nil {
+			tierInput = plan.BillableUsage.Input
+		}
+		selected, selectErr := plan.RateCard.PriceFor(tierInput, plan.RequestStartedAt)
 		if selectErr != nil {
 			return 0, 0, pricing.Price{}, fmt.Errorf("billing: select tier/peak price: %w", selectErr)
 		}
@@ -573,12 +639,27 @@ func computeAmounts(plan SettlePlan) (upstreamCost, charge int64, price pricing.
 		upstreamCost = *plan.UpstreamCostMinor
 	} else {
 		// Dual accounting: the cost is always computed from the actual upstream
-		// usage, never from the billable (possibly pre-compression) view.
+		// usage, never from the billable (possibly pre-compression) view. The
+		// cost price is the CNY cost column (billing V2 §4), defaulting to the
+		// retail price so a single-price configuration keeps the old margin.
 		costUsage := plan.Usage
 		if plan.UpstreamUsage != nil {
 			costUsage = *plan.UpstreamUsage
 		}
-		costs, costErr := pricing.UpstreamCost(costUsage, price)
+		costPrice := plan.CostPrice
+		if plan.CostRateCard != nil {
+			selected, selectErr := plan.CostRateCard.PriceFor(costUsage.Input, plan.RequestStartedAt)
+			if selectErr != nil {
+				return 0, 0, pricing.Price{}, fmt.Errorf("billing: select cost tier/peak price: %w", selectErr)
+			}
+			costPrice = selected
+		}
+		if plan.CostPrice == (pricing.Price{}) && plan.CostRateCard == nil {
+			// Callers that do not know the cost price keep the retail price as
+			// the cost (cost defaults to retail).
+			costPrice = price
+		}
+		costs, costErr := pricing.UpstreamCost(costUsage, costPrice)
 		if costErr != nil {
 			return 0, 0, pricing.Price{}, fmt.Errorf("billing: compute upstream cost: %w", costErr)
 		}
@@ -595,11 +676,10 @@ func computeAmounts(plan SettlePlan) (upstreamCost, charge int64, price pricing.
 	if plan.CompressionChargeMinor < 0 {
 		return 0, 0, pricing.Price{}, fmt.Errorf("%w: compression_charge_minor must be non-negative, got %d", ErrInvalidPlan, plan.CompressionChargeMinor)
 	}
-	if total, ok := addMinor(charge, plan.CompressionChargeMinor); ok {
-		charge = total
-	} else {
-		return 0, 0, pricing.Price{}, fmt.Errorf("billing: downstream charge overflow")
-	}
+	// Billing V2 contract §6 totals the per-component charge and tool charges
+	// only: the compression summary cost is an upstream cost (it lowers the
+	// counterfactual net gain and the margin) and is NOT added to the user
+	// amount. It is still reported in basis.summary_cost_minor.
 	toolTotal, err := toolChargesTotal(plan.ToolCharges)
 	if err != nil {
 		return 0, 0, pricing.Price{}, err
@@ -704,7 +784,61 @@ func compressionForSettle(plan SettlePlan, price pricing.Price) (*CompressionAcc
 	// The gateway passes the known preflight/summary cost through this field.
 	// It is already part of amount_minor and is never added again here.
 	accounting.SummaryCostMinor = plan.CompressionChargeMinor
+	if plan.CacheLossMinor < 0 {
+		return nil, fmt.Errorf("%w: cache_loss_minor must be non-negative, got %d", ErrInvalidPlan, plan.CacheLossMinor)
+	}
+	accounting.CacheLossMinor = plan.CacheLossMinor
 	return &accounting, nil
+}
+
+// settleV2Payload builds the additive settle v2 contract object from the
+// settled plan. It is nil only when the request carries no v2 facts at all; a
+// normal settlement always has a model and a start instant, so callers get the
+// token usage and (when compression applied) the basis object.
+func settleV2Payload(plan SettlePlan, compression *CompressionAccounting) *usage.SettleV2 {
+	settleUsage := plan.Usage
+	if plan.SettleUsage != nil {
+		settleUsage = *plan.SettleUsage
+	}
+	payload := &usage.SettleV2{
+		Model:        plan.Model,
+		UpstreamID:   plan.UpstreamID,
+		StartedAt:    plan.RequestStartedAt,
+		PriceVersion: plan.PriceVersion,
+		Usage: usage.SettleUsage{
+			Input:      settleUsage.Input,
+			Output:     settleUsage.Output,
+			CacheRead:  settleUsage.CacheRead,
+			CacheWrite: settleUsage.CacheWrite,
+		},
+	}
+	if compression != nil && compression.Applied {
+		before := compression.OriginalInputTokens
+		if plan.BillableUsage != nil {
+			before = plan.BillableUsage.Input
+		}
+		after := compression.CompressedInputTokens
+		if after <= 0 && plan.UpstreamUsage != nil {
+			after = plan.UpstreamUsage.Input
+		}
+		// Contract section 3: usage is the pre-compression input the console re-prices
+		// with basis; basis carries before/after/summary/cache loss.
+		if before > 0 {
+			payload.Usage.Input = before
+		}
+		mode := compression.BillingMode
+		if mode == "" {
+			mode = "original"
+		}
+		payload.Basis = &usage.CompressionBasis{
+			Mode:              mode,
+			BeforeInputTokens: before,
+			AfterInputTokens:  after,
+			SummaryCostMinor:  compression.SummaryCostMinor,
+			CacheLossMinor:    compression.CacheLossMinor,
+		}
+	}
+	return payload
 }
 
 // toolChargesTotal validates and sums the tool breakdown. Only a successful

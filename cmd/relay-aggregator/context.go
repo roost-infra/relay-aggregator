@@ -88,6 +88,7 @@ func engineConfigFrom(c config.ContextCompressionConfig) engine.ContextCompressi
 			MinGainTokens: c.Preflight.MinGainTokens,
 			MaxRounds:     c.Preflight.MaxRounds,
 			Timeout:       c.Preflight.Timeout,
+			LatencyBudget: c.Preflight.LatencyBudget,
 			SummaryProvider: engine.SummaryProviderConfig{
 				Enabled:        c.Preflight.SummaryProvider.Enabled,
 				Protocol:       c.Preflight.SummaryProvider.Protocol,

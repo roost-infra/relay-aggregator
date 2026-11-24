@@ -12,8 +12,8 @@ func int64Pointer(value int64) *int64 { return &value }
 func TestDefaultSavingsShareBPS(t *testing.T) {
 	t.Parallel()
 	cfg := DefaultConfig()
-	if got := cfg.savingsShareBPS(); got != 3000 {
-		t.Fatalf("default savings share = %d, want 3000", got)
+	if got := cfg.savingsShareBPS(); got != 2500 {
+		t.Fatalf("default savings share = %d, want 2500", got)
 	}
 
 	// A programmatic config that never touched the field resolves the same
@@ -61,11 +61,12 @@ func TestValidateSavingsShareBPS(t *testing.T) {
 	}
 }
 
-// TestSettleCompressionChargeFollowsConfiguredShare pins the documented charge
-// examples: billable 1000 input tokens, compressed upstream 400 (600 saved).
-// The original estimate carries the 2% buffer, so the default share charges
-// 1020 - 30%*600 = 840. A full share is a pure pass-through at the upstream
-// meter; 100% and 0% bound the policy.
+// TestSettleCompressionChargeFollowsConfiguredShare pins the billing V2
+// contract's compression charge examples: billable 1000 input tokens,
+// compressed upstream 400. The saving is measured against the buffered original
+// input (1020 - 400 = 620), so a 25% share charges 1020 - 155 = 865. A full
+// share is a pure pass-through at the upstream meter; 100% and 0% bound the
+// policy.
 func TestSettleCompressionChargeFollowsConfiguredShare(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -74,9 +75,9 @@ func TestSettleCompressionChargeFollowsConfiguredShare(t *testing.T) {
 		wantCharge    int64
 		wantUserShare int64
 	}{
-		{name: "default 30%", bps: 3000, wantCharge: 840, wantUserShare: 180},
-		{name: "50%", bps: 5000, wantCharge: 720, wantUserShare: 300},
-		{name: "100% floor at upstream", bps: 10000, wantCharge: 400, wantUserShare: 600},
+		{name: "default 25%", bps: 2500, wantCharge: 865, wantUserShare: 155},
+		{name: "50%", bps: 5000, wantCharge: 710, wantUserShare: 310},
+		{name: "100% floor at upstream", bps: 10000, wantCharge: 400, wantUserShare: 620},
 		{name: "0% keeps entire saving", bps: 0, wantCharge: 1020, wantUserShare: 0},
 	}
 	for _, tc := range cases {
@@ -96,8 +97,8 @@ func TestSettleCompressionChargeFollowsConfiguredShare(t *testing.T) {
 			if info.UserShareTokens != tc.wantUserShare {
 				t.Fatalf("user share tokens = %d, want %d", info.UserShareTokens, tc.wantUserShare)
 			}
-			if info.SavingsTokens != 600 {
-				t.Fatalf("saved tokens = %d, want 600", info.SavingsTokens)
+			if info.SavingsTokens != 620 {
+				t.Fatalf("saved tokens = %d, want 620", info.SavingsTokens)
 			}
 			if info.ChargeUsage.Input < info.UpstreamUsage.Input {
 				t.Fatalf("charge %d is below the upstream meter %d", info.ChargeUsage.Input, info.UpstreamUsage.Input)
@@ -119,7 +120,7 @@ func TestSettleNilSavingsShareUsesDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Settle: %v", err)
 	}
-	if info.ChargeUsage.Input != 840 {
-		t.Fatalf("charge input = %d, want the 30%% default 840", info.ChargeUsage.Input)
+	if info.ChargeUsage.Input != 865 {
+		t.Fatalf("charge input = %d, want the 25%% default 865", info.ChargeUsage.Input)
 	}
 }

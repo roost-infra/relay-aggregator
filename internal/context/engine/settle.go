@@ -77,6 +77,11 @@ type SettleInfo struct {
 	// vouch for the estimate, so ChargeUsage was forced to the compressed
 	// upstream usage. Empty when billing charged the requested mode.
 	BillingFallback string
+	// CacheLossTokens is the measured invalidation premium of the fold in
+	// input-token-equivalent units (the cached prefix re-read at the input
+	// price). It is priced into basis.cache_loss_minor and subtracted from the
+	// compression net gain.
+	CacheLossTokens int64
 }
 
 // Settle finalizes accounting for a prepared request. It fills the pending
@@ -92,10 +97,11 @@ type SettleInfo struct {
 // applied to uncompressed requests (there the upstream usage is authoritative).
 const DefaultOriginalBufferBPS int64 = 200 // 2%
 
-// DefaultSavingsShareBPS is the user's share of the compression savings: 3000
-// means the user receives 30% of the saved original-input charge and the
-// platform keeps 70%. The share is expressed in input tokens before pricing.
-const DefaultSavingsShareBPS int64 = 3000
+// DefaultSavingsShareBPS is the user's share of the compression savings.
+// Billing V2 contract §1 settings ships compression.user_share_bps = 2500
+// (25%), which keeps the counterfactual net gain positive for every launch
+// model. The share is expressed in input tokens before pricing.
+const DefaultSavingsShareBPS int64 = 2500
 
 // applyOriginalBuffer rounds the original estimate up by the buffer and keeps
 // overflow safe.
@@ -112,13 +118,24 @@ func applyOriginalBuffer(input int64) int64 {
 
 // savingsShare computes the saved input tokens and the user's share of them.
 // bps is the configured share (0..10000).
+//
+// Billing V2 contract §6 defines the saving against the buffered original
+// input: before_b = before + ceil(before × 200 / 10000), saved = max(0,
+// before_b − after). The buffer protects against a low tokenizer estimate, so it
+// is part of the counterfactual saving and not only of the charge.
 func savingsShare(billable, upstream Usage, bps int64) (saved, userShare int64) {
-	saved = billable.Input - upstream.Input
+	saved = applyOriginalBuffer(billable.Input) - upstream.Input
 	if saved < 0 {
 		saved = 0
 	}
 	if saved == 0 {
 		return 0, 0
+	}
+	if bps < 0 {
+		bps = 0
+	}
+	if bps > 10000 {
+		bps = 10000
 	}
 	userShare = saved * bps / 10000
 	if userShare < 0 {
@@ -239,6 +256,9 @@ func (e *Engine) Settle(ctx context.Context, p *Prepared, upstream Usage) (info 
 		TokenizerFactor:     factor,
 		TokenizerSamples:    samples,
 		BillingFallback:     billingFallback,
+	}
+	if compressionApplied {
+		info.CacheLossTokens = p.CacheLossTokens
 	}
 	if !p.FailedOpen && (p.Applied || len(p.Compressions) > 0) {
 		info.Compression = &CompressionSummary{
@@ -380,7 +400,7 @@ func (e *Engine) settleInfo(p *Prepared, upstream Usage) *SettleInfo {
 	if !compressionApplied {
 		savedTokens, userShareTokens = 0, 0
 	}
-	return &SettleInfo{
+	info := &SettleInfo{
 		BillableUsage:       billable,
 		UpstreamUsage:       upstream,
 		ChargeUsage:         charge,
@@ -393,6 +413,10 @@ func (e *Engine) settleInfo(p *Prepared, upstream Usage) *SettleInfo {
 		TokenizerSamples:    samples,
 		BillingFallback:     fallback,
 	}
+	if compressionApplied {
+		info.CacheLossTokens = p.CacheLossTokens
+	}
+	return info
 }
 
 // recordUpstreamUsage stores the upstream-reported input_tokens (and cache

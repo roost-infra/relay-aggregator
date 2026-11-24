@@ -85,17 +85,17 @@
 
 幂等：`tool_charges` 与 `amount_minor` 属于同一个 `settle:{request_id}` 结算。平台按键重放时返回第一次结果；中转层 outbox 重试发送完全相同的明细，不会二次计费。没有工具费用时该字段省略（与 Phase 1 的请求形状一致）。
 
-`compression` 是可选的压缩节省分成对象。启用上下文压缩且本轮确实生效（`applied=true`）时出现；未压缩、shadow 模式或压缩失败 fail-open 时**整个字段省略**，与压缩功能上线前的 settle 形状完全兼容。`amount_minor` 已经包含压缩摘要调用成本（`summary_cost_minor`），平台不得再次相加。字段约定：
+`compression` 是可选的压缩节省分成对象。启用上下文压缩且本轮确实生效（`applied=true`）时出现；未压缩、shadow 模式或压缩失败 fail-open 时**整个字段省略**，与压缩功能上线前的 settle 形状完全兼容。`amount_minor` 不包含压缩摘要调用成本（`summary_cost_minor`，billing V2 契约 §6 的 total 只含 token 与工具），该成本在净增益与毛利中体现。字段约定：
 
 | 字段 | 含义 |
 | --- | --- |
 | `applied` | 本轮是否真的压缩了上下文；只有 true 才会出现该对象 |
 | `original_input_tokens` | 压缩前的原始 input token 估算（计费口径） |
 | `compressed_input_tokens` | 最终上游实际收到的压缩后 input token |
-| `saved_tokens` | `max(original_input_tokens - compressed_input_tokens, 0)` |
-| `user_share_tokens` | 按 `context_compression.savings_share_bps` 返还给用户的节省 token（默认 3000 = 30%） |
+| `saved_tokens` | billing V2 反事实口径：`max(before_b - compressed_input_tokens, 0)`，其中 `before_b = original_input_tokens + ceil(original_input_tokens × 2%)` |
+| `user_share_tokens` | 按 `context_compression.savings_share_bps` 返还给用户的节省 token（默认 2500 = 25%） |
 | `user_share_minor` | `user_share_tokens` 按有效 input 单价（rate card 的长上下文档位/峰谷价，否则平铺价）折算的 minor 金额 |
-| `summary_cost_minor` | 压缩摘要调用的透传成本（minor），已包含在 `amount_minor` 中；无摘要调用时为 0 |
+| `summary_cost_minor` | 压缩摘要调用成本（minor）。billing V2 起它是上游成本（计入净增益与毛利），**不再加进 `amount_minor`**；无摘要调用时为 0 |
 
 示例（压缩生效：原始 1000、压缩后 400、用户分成 30%，input 单价 1 minor/token，摘要成本 7 minor）：
 
@@ -113,9 +113,11 @@
 }
 ```
 
-`context_compression.savings_share_bps` 是唯一 canonical 配置键（`billing_mode=original` 时生效），范围 `[0, 10000]`：`0` = 平台保留全部节省；`3000` = 默认，用户 30%；`10000` = 全部返还，客户端按压缩后的上游实际用量计费（此时不再叠加 2% 原始估算缓冲）。该对象同时写入 outbox 的 `compression` JSONB 列，崩溃/重试时原样重放，不会因重新计算而漂移。
+`context_compression.savings_share_bps` 是唯一 canonical 配置键（`billing_mode=original` 时生效），范围 `[0, 10000]`：`0` = 平台保留全部节省；`2500` = 默认（billing V2 首发），用户 25%；`10000` = 全部返还，客户端按压缩后的上游实际用量计费（此时不再叠加 2% 原始估算缓冲）。该对象同时写入 outbox 的 `compression` JSONB 列，崩溃/重试时原样重放，不会因重新计算而漂移。
 
-`usage` 是可选的按结算用量统计对象，供控制台构建按日用量看板。每次成功结算（压缩或未压缩）都会出现，token 数值使用结算金额实际采用的那一份用量；`upstream_cost_minor` 只在成本已知时出现，未知成本用省略表示，绝不写 0。该字段只用于用量展示/统计，平台不得据此二次扣费，也不改变 `amount_minor`。字段约定：
+> Billing V2 起：含 `model`/`price_version`/`started_at`/`basis` 或 v2 token `usage` 的请求按 v2 结算。v2 请求的 `usage` 是契约 token 形状 `{input,output,cache_read,cache_write}`（`input` 为压缩前 input，供平台用 `basis` 重算），旧统计对象改发 `usage_stats`（平台兼容旧 `usage` 承载统计对象）。`amount_minor` 同时发送仅用于比对；平台重算不一致返回 `409 amount_mismatch`，`price_version` 与 lease 不一致返回 `409 price_version_mismatch`，两者都不扣款。无压缩时 `compression` 可省略/为 null，响应中的 `compression.net_gain_minor` 即下文反事实净增益。
+
+`usage` / `usage_stats` 是可选的按结算用量统计对象，供控制台构建按日用量看板。每次成功结算（压缩或未压缩）都会出现，token 数值使用结算金额实际采用的那一份用量；`upstream_cost_minor` 只在成本已知时出现，未知成本用省略表示，绝不写 0。该字段只用于用量展示/统计，平台不得据此二次扣费，也不改变 `amount_minor`。字段约定：
 
 | 字段 | 含义 |
 | --- | --- |

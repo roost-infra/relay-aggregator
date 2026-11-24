@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/JingxuanC/relay-aggregator/internal/context/core"
 	"github.com/JingxuanC/relay-aggregator/internal/context/engine"
 	"github.com/JingxuanC/relay-aggregator/internal/id"
 	"github.com/JingxuanC/relay-aggregator/internal/observability"
+	"github.com/JingxuanC/relay-aggregator/internal/pricing"
 	"github.com/JingxuanC/relay-aggregator/internal/router"
 	"github.com/JingxuanC/relay-aggregator/internal/summary"
 	"github.com/JingxuanC/relay-aggregator/internal/upstream"
@@ -111,21 +113,65 @@ func (h *Handler) applyPreflightCompression(
 	if maxRounds < 1 {
 		maxRounds = 1
 	}
+	// Latency budget (billing V2 plan §7.2): preflight is proactive spend that
+	// must never delay the user's request beyond the operator budget. The budget
+	// covers the whole preflight lane, including summary round trips.
+	budgetDeadline := time.Time{}
+	if policy.LatencyBudget > 0 {
+		budgetDeadline = h.now().Add(policy.LatencyBudget)
+	}
 	for run.rounds < maxRounds {
+		if !budgetDeadline.IsZero() && !h.now().Before(budgetDeadline) {
+			h.logPreflight(requestID, req.model, "preflight_skip", "compression_skipped_latency", &run, "latency_budget_exhausted")
+			break
+		}
 		plan := compression.PreflightPlan(prepared)
 		if plan == nil {
 			break
+		}
+		// Counterfactual net-gain gate (billing V2 plan §6.2): a fold that does
+		// not clear compression.min_net_gain_minor is not worth its cache and
+		// summary cost. The estimate uses this round's expected saving and the
+		// routed upstream's retail/cost price.
+		if gain, ok := h.preflightNetGain(up, req.model, plan); ok {
+			minGain := h.deps.Config.ContextCompression.MinNetGainMinor
+			if minGain > 0 && gain < minGain {
+				h.logPreflight(requestID, req.model, "preflight_skip", "compression_skipped_net_gain", &run,
+					fmt.Sprintf("estimated_net_gain_minor=%d below min=%d", gain, minGain))
+				break
+			}
 		}
 		body, err := compression.PreflightRequestBody(prepared, plan)
 		if err != nil {
 			h.logPreflight(requestID, req.model, "preflight_skip", engine.PreflightReasonSummarizeFail, &run, "render_failed")
 			break
 		}
-		summaries, ok := h.preflightSummaries(ctx, requestID, req, up, prepared, plan, body, forwardHeaders, policy, &run)
+		roundCtx := ctx
+		var roundCancel context.CancelFunc
+		if !budgetDeadline.IsZero() {
+			remaining := budgetDeadline.Sub(h.now())
+			if remaining <= 0 {
+				h.logPreflight(requestID, req.model, "preflight_skip", "compression_skipped_latency", &run, "latency_budget_exhausted")
+				break
+			}
+			roundCtx, roundCancel = context.WithTimeout(ctx, remaining)
+		}
+		summaries, ok := h.preflightSummaries(roundCtx, requestID, req, up, prepared, plan, body, forwardHeaders, policy, &run)
 		if !ok {
+			if roundCancel != nil {
+				roundCancel()
+			}
+			// A round cut short by the latency budget is recorded as a
+			// budget skip, not as a generic summary failure.
+			if !budgetDeadline.IsZero() && !h.now().Before(budgetDeadline) {
+				h.logPreflight(requestID, req.model, "preflight_skip", "compression_skipped_latency", &run, "latency_budget_exhausted")
+			}
 			break
 		}
 		outcome, applyErr := compression.ApplyPreflight(ctx, prepared, plan, summaries)
+		if roundCancel != nil {
+			roundCancel()
+		}
 		if applyErr != nil {
 			h.logPreflight(requestID, req.model, "preflight_skip", engine.PreflightReasonSummarizeFail, &run, "apply_failed")
 			break
@@ -176,6 +222,62 @@ func (h *Handler) applyPreflightCompression(
 		})
 	}
 	return run
+}
+
+// preflightNetGain estimates the counterfactual net gain of one preflight round
+// before it spends summary tokens:
+//
+//	expected_saved×cost_input − share×retail_input − summary_cost − cache_loss
+//
+// The preview uses the routed upstream's price book entry (retail and CNY cost),
+// the configured user share, the round's summary output budget and the
+// invalidated cached prefix. It returns ok=false when the upstream has no price,
+// in which case the gate stays out of the way (fail-open).
+func (h *Handler) preflightNetGain(up upstream.Upstream, model string, plan *engine.PreflightPlan) (int64, bool) {
+	if plan == nil {
+		return 0, false
+	}
+	mp, ok := up.Models[model]
+	if !ok {
+		return 0, false
+	}
+	retail, err := mp.PriceFor(plan.PayloadTokens, h.now())
+	if err != nil {
+		return 0, false
+	}
+	cost, err := mp.CostFor(plan.PayloadTokens, h.now())
+	if err != nil {
+		return 0, false
+	}
+	if cost.Input <= 0 {
+		cost = retail
+	}
+	saved := plan.ExpectedSavingTokens
+	if saved < 0 {
+		saved = 0
+	}
+	shareBPS := h.deps.Config.ContextCompression.SavingsShareBPS
+	share := pricing.CompressionUserShareTokens(saved, shareBPS)
+	summaryCost, err := pricing.ComponentCost(plan.SummaryMaxTokens, cost.Output)
+	if err != nil {
+		return 0, false
+	}
+	cacheLoss := int64(0)
+	if plan.InvalidatedTokens > 0 {
+		premium := cost.Input - cost.CacheRead
+		if premium > 0 {
+			loss, lossErr := pricing.ComponentCost(plan.InvalidatedTokens, premium)
+			if lossErr != nil {
+				return 0, false
+			}
+			cacheLoss = loss
+		}
+	}
+	gain, err := pricing.ComputeCompressionNetGain(saved, share, retail.Input, cost.Input, summaryCost, cacheLoss)
+	if err != nil {
+		return 0, false
+	}
+	return gain.NetGainMinor, true
 }
 
 // preflightSummaries obtains one round's summaries. When an external provider
@@ -351,7 +453,7 @@ func (h *Handler) mainSummaryCall(
 	// The summary call is real upstream spend even when it fails after the
 	// request was sent: record it as its own attempt row.
 	rec := h.attemptRecord(requestID, id.NewAttemptID(), up, req.model, out, started, finished)
-	_, _, cost := h.attemptPriceAndCost(up, req.model, out, started)
+	_, _, _, _, cost := h.attemptPriceAndCost(up, req.model, out, started)
 	if cost != nil {
 		rec.UpstreamCostMinor = cost
 		rec.CostStatus = usage.CostKnown

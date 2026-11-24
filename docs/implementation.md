@@ -241,6 +241,7 @@ go run ./cmd/relay-aggregator --simulate --config configs/aggregator.example.yam
 - 可选 `GET {origin}/api/pricing`：只报告 NewAPI/OneAPI 风格的 `model_ratio`/`completion_ratio` 等原始元数据，**不**把 ratio 自动换算成计费价。
 - 可选 `--test-chat`：发一条 `max_tokens` 很小的 chat completion，验证站点真实可用并记录延迟/token。
 - `--prices` 运营方价格表 + `--out`：生成只包含「已定价模型」的 `upstreams`/`models` YAML 片段；未定价模型只在警告里出现，不会以 0 价格进入路由。
+- `--price-book <url|file>`（billing V2）：直接读取控制台内部价格书（JSON/YAML，含 retail 与 CNY cost；HTTP 可用 `--price-book-token` 或 `ROOST_PRICE_BOOK_TOKEN` 认证）。组件对象形状（`{retail_minor_per_million, cost_minor_per_million, cost_currency}`）与公开投影的数字形状都接受。生成规则：`*_minor_per_million` = retail、`cost_*_minor_per_million` = cost（仅输出配置过的组件，缺省 = retail）、`currency: CREDIT`、`pricing_mode: retail` 且**不生成** `downstream_multiplier_bps`；价格书的 tiers/peak 写入 `models[]` 的 `tiers`/`peak_windows`。片段注释带 price book version/hash，并提示在 `billing.price_version` 写入同一版本。
 
 安全：探测使用与 upstream 客户端相同的 https/SSRF/DNS rebinding 防护，不跟随重定向，错误信息会截断并脱敏 `sk-`/`Bearer`；密钥只从环境变量读取。
 
@@ -261,7 +262,7 @@ go run ./cmd/relay-aggregator --simulate --config configs/aggregator.example.yam
 
 ## 压缩节省分成与控制台结算对象（Phase 3）
 
-- **唯一配置键**：`context_compression.savings_share_bps`（basis points，默认 `3000`，范围 `[0,10000]`）。`billing_mode=original` 时，客户端按原始 input 估算 +2% 缓冲计费，再按该比例把节省的 input tokens 返还给用户；`0` = 平台保留全部，`10000` = 全部返还，客户端只付压缩后的上游实际用量（此时 2% 原始估算缓冲不再叠加）。
+- **唯一配置键**：`context_compression.savings_share_bps`（basis points，默认 `2500`，范围 `[0,10000]`）。`billing_mode=original` 时，客户端按原始 input 估算 +2% 缓冲计费，节省按契约反事实口径 `before_b − after` 计算，再按该比例把节省的 input tokens 返还给用户；`0` = 平台保留全部，`10000` = 全部返还，客户端只付压缩后的上游实际用量（此时 2% 原始估算缓冲不再叠加）。
 - **传播**：`internal/config` → `cmd/relay-aggregator` 的 `engineConfigFrom` → `engine.ContextCompressionConfig.SavingsShareBPS`。引擎用指针区分「未配置 = 默认 3000」与显式 `0`；`Settle`/`settleInfo` 都读取同一个解析值，不再使用硬编码常量。
 - **自动结算对象**：`internal/billing` 在写入 outbox 前，用与 charge 完全相同的有效 input 单价（rate card 长上下文档位/峰谷价，否则 flat price）计算 `user_share_minor`，并从 `SettlePlan.CompressionChargeMinor` 取 `summary_cost_minor`。`SettleRequest`/`platform_http` 的可选 `compression` 对象包含 `applied`、`original_input_tokens`、`compressed_input_tokens`、`saved_tokens`、`user_share_tokens`、`user_share_minor`、`summary_cost_minor`；无压缩时整体省略，保持旧 wire shape。
 - **outbox 重试**：`migrations/0006_compression_accounting.sql` 给 outbox 增加可空 `compression` JSONB 列；行内保存最终对象，重试原样重放，不会因为重新计算而漂移。内存 store 深拷贝同一指针字段。

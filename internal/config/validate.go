@@ -298,6 +298,9 @@ func (p *problems) validateContextCompression(c *Config) {
 	if cc.SavingsShareBPS < 0 || cc.SavingsShareBPS > 10000 {
 		p.addf("context_compression.savings_share_bps: must be within [0, 10000], got %d", cc.SavingsShareBPS)
 	}
+	if cc.MinNetGainMinor < 0 {
+		p.addf("context_compression.min_net_gain_minor: must be >= 0, got %d", cc.MinNetGainMinor)
+	}
 	if cc.CanaryPct < 0 || cc.CanaryPct > 100 {
 		p.addf("context_compression.canary_pct: must be within [0, 100], got %d", cc.CanaryPct)
 	}
@@ -464,6 +467,9 @@ func (p *problems) validateContextCompression(c *Config) {
 	}
 	if pf.Timeout > 10*time.Minute {
 		p.addf("context_compression.preflight.timeout: must be <= 10m, got %s", pf.Timeout)
+	}
+	if pf.LatencyBudget < 0 {
+		p.addf("context_compression.preflight.latency_budget: must be >= 0, got %s", pf.LatencyBudget)
 	}
 	sp := pf.SummaryProvider
 	switch sp.Protocol {
@@ -810,6 +816,10 @@ func (p *problems) validateUpstreams(c *Config) {
 			validateNonNegative(p, mfield+".output_minor_per_million", m.OutputMinorPerMillion)
 			validateNonNegative(p, mfield+".cache_read_minor_per_million", m.CacheReadMinorPerMillion)
 			validateNonNegative(p, mfield+".cache_write_minor_per_million", m.CacheWriteMinorPerMillion)
+			validateNonNegativePtr(p, mfield+".cost_input_minor_per_million", m.CostInputMinorPerMillion)
+			validateNonNegativePtr(p, mfield+".cost_output_minor_per_million", m.CostOutputMinorPerMillion)
+			validateNonNegativePtr(p, mfield+".cost_cache_read_minor_per_million", m.CostCacheReadMinorPerMillion)
+			validateNonNegativePtr(p, mfield+".cost_cache_write_minor_per_million", m.CostCacheWriteMinorPerMillion)
 		}
 		if u.HealthCheck.Enabled {
 			p.validateHealthCheck(field+".health_check", &u.HealthCheck)
@@ -920,9 +930,16 @@ func (p *problems) validateModelPricing(field string, m *ModelConfig) {
 			p.addf("%s.commission_bps: must be >= 0 when pricing_mode is %q, got %d",
 				field, PricingModeCommission, m.CommissionBPS)
 		}
+	case PricingModeRetail:
+		// The configured upstream price is the retail price; no policy fields
+		// are required and downstream_multiplier_bps must stay unset.
+		if m.DownstreamMultiplierBPS != 0 {
+			p.addf("%s.downstream_multiplier_bps: must be omitted when pricing_mode is %q, got %d",
+				field, PricingModeRetail, m.DownstreamMultiplierBPS)
+		}
 	default:
-		p.addf("%s.pricing_mode: must be one of %q, %q, %q, got %q",
-			field, PricingModeMultiplier, PricingModeSpread, PricingModeCommission, m.PricingMode)
+		p.addf("%s.pricing_mode: must be one of %q, %q, %q, %q, got %q",
+			field, PricingModeMultiplier, PricingModeSpread, PricingModeCommission, PricingModeRetail, m.PricingMode)
 	}
 }
 
@@ -1123,6 +1140,14 @@ func validateSecretRef(p *problems, field, ref string) {
 func validateNonNegative(p *problems, field string, value int64) {
 	if value < 0 {
 		p.addf("%s: must be >= 0, got %d", field, value)
+	}
+}
+
+// validateNonNegativePtr validates an optional numeric override. A nil pointer
+// means "not configured"; only an explicit negative value is rejected.
+func validateNonNegativePtr(p *problems, field string, value *int64) {
+	if value != nil && *value < 0 {
+		p.addf("%s: must be >= 0, got %d", field, *value)
 	}
 }
 

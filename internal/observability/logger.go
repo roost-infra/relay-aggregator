@@ -116,6 +116,12 @@ func addLogFields(record map[string]any, f Fields) {
 	if f.CompressionSavedTokens != 0 {
 		record["compression_saved_tokens"] = f.CompressionSavedTokens
 	}
+	if f.CompressionNetGainMinor != 0 {
+		record["compression_net_gain_minor"] = f.CompressionNetGainMinor
+	}
+	if f.CompressionCacheLossMinor != 0 {
+		record["compression_cache_loss_minor"] = f.CompressionCacheLossMinor
+	}
 	addString(record, "billing_mode", f.BillingMode)
 	addString(record, "compression_status", f.CompressionStatus)
 	addString(record, "tokenizer_source", f.TokenizerSource)

@@ -44,6 +44,13 @@ type compressionSettlement struct {
 	UserShareTokens  int64
 	UserShareMinor   int64
 	SummaryCostMinor int64
+	// CacheLossMinor is the priced cache-invalidation premium of the fold
+	// (billing V2 contract basis.cache_loss_minor). It is subtracted from the
+	// net gain and never charged to the user.
+	CacheLossMinor int64
+	// NetGainMinor is the counterfactual net gain:
+	// saved×cost − share×retail − summary − cache_loss.
+	NetGainMinor int64
 	// Tokenizer provenance and the degradation reason. Log/reconciliation only;
 	// they never reach the console platform.
 	TokenizerSource     string
@@ -377,17 +384,21 @@ func (h *Handler) finalizeCompressionSettlement(
 	actual := pricing.Usage{Input: info.UpstreamUsage.Input, Output: info.UpstreamUsage.Output, CacheRead: info.UpstreamUsage.CacheRead, CacheWrite: info.UpstreamUsage.CacheWrite}
 	charge := pricing.Usage{Input: info.ChargeUsage.Input, Output: info.ChargeUsage.Output, CacheRead: info.ChargeUsage.CacheRead, CacheWrite: info.ChargeUsage.CacheWrite}
 	price := pricing.Price{}
+	// Billing selects the tier from the pre-compression billable input (the
+	// contract's usage.input the console re-prices), so mirror that selection
+	// here; the user-share value must use the same tier price.
+	tierInput := charge.Input
+	if billable.Input > 0 {
+		tierInput = billable.Input
+	}
 	if loop.Success != nil {
 		price = loop.Success.Price
-		// Billing re-selects the effective price from the rate card using the
-		// charged prompt tokens. Mirror that selection so the header value and
-		// the settle object cannot diverge at a tier/peak boundary.
-		if selected, selectErr := loop.Success.RateCard.PriceFor(charge.Input, loop.Success.RequestStartedAt); selectErr == nil && selected.Input > 0 {
+		if selected, selectErr := loop.Success.RateCard.PriceFor(tierInput, loop.Success.RequestStartedAt); selectErr == nil && selected.Input > 0 {
 			price = selected
 		}
 	} else if loop.Stream != nil {
 		price = loop.Stream.Price
-		if selected, selectErr := loop.Stream.RateCard.PriceFor(charge.Input, loop.Stream.RequestStartedAt); selectErr == nil && selected.Input > 0 {
+		if selected, selectErr := loop.Stream.RateCard.PriceFor(tierInput, loop.Stream.RequestStartedAt); selectErr == nil && selected.Input > 0 {
 			price = selected
 		}
 	}
@@ -401,6 +412,11 @@ func (h *Handler) finalizeCompressionSettlement(
 		})
 		userShareMinor = 0
 	}
+	costPrice := loopCostPrice(loop)
+	if costPrice.Input <= 0 {
+		costPrice = price
+	}
+	cacheLossMinor, netGainMinor := h.compressionNetGain(prepared, info, price, costPrice, loop.CompressionChargeMinor)
 	settlement := &compressionSettlement{
 		Billable:            &billable,
 		Upstream:            &actual,
@@ -413,6 +429,8 @@ func (h *Handler) finalizeCompressionSettlement(
 		UserShareTokens:     info.UserShareTokens,
 		UserShareMinor:      userShareMinor,
 		SummaryCostMinor:    loop.CompressionChargeMinor,
+		CacheLossMinor:      cacheLossMinor,
+		NetGainMinor:        netGainMinor,
 	}
 	status := "not_applied"
 	if prepared.Applied {
@@ -434,6 +452,8 @@ func (h *Handler) finalizeCompressionSettlement(
 			UserShareTokens:       info.UserShareTokens,
 			UserShareMinor:        userShareMinor,
 			SummaryCostMinor:      loop.CompressionChargeMinor,
+			CacheLossMinor:        cacheLossMinor,
+			NetGainMinor:          netGainMinor,
 			UpstreamOutputTokens:  info.Compression.UpstreamOutputTokens,
 			CacheReadTokens:       info.Compression.CacheReadTokens,
 		}
@@ -445,23 +465,69 @@ func (h *Handler) finalizeCompressionSettlement(
 		saved = 0
 	}
 	h.log(observability.LevelInfo, "context compression accounting", observability.Fields{
-		RequestID:              prepared.RequestID,
-		Model:                  prepared.Model,
-		Status:                 status,
-		BillableInputTokens:    billable.Input,
-		UpstreamInputTokens:    actual.Input,
-		CompressionRounds:      prepared.Rounds,
-		CompressionSavedTokens: saved,
-		BillingMode:            info.BillingMode,
-		CompressionStatus:      status,
-		TokenizerSource:        settlement.TokenizerSource,
-		TokenizerConfidence:    settlement.TokenizerConfidence,
-		TokenizerFactor:        settlement.TokenizerFactor,
-		BillingFallback:        settlement.BillingFallback,
-		PreflightRound:         prepared.PreflightRounds,
-		PreflightSavedTokens:   prepared.PreflightSavedTokens,
+		RequestID:                 prepared.RequestID,
+		Model:                     prepared.Model,
+		Status:                    status,
+		BillableInputTokens:       billable.Input,
+		UpstreamInputTokens:       actual.Input,
+		CompressionRounds:         prepared.Rounds,
+		CompressionSavedTokens:    saved,
+		BillingMode:               info.BillingMode,
+		CompressionStatus:         status,
+		TokenizerSource:           settlement.TokenizerSource,
+		TokenizerConfidence:       settlement.TokenizerConfidence,
+		TokenizerFactor:           settlement.TokenizerFactor,
+		BillingFallback:           settlement.BillingFallback,
+		PreflightRound:            prepared.PreflightRounds,
+		PreflightSavedTokens:      prepared.PreflightSavedTokens,
+		CompressionNetGainMinor:   netGainMinor,
+		CompressionCacheLossMinor: cacheLossMinor,
 	})
 	return loop
+}
+
+// compressionNetGain prices the counterfactual net gain of one compressed
+// request (billing V2 contract §6.2 / plan §4.3):
+//
+//	saved×cost_input − share×retail_input − summary_cost − cache_loss
+//
+// The saved cost uses the model's CNY cost input price; the user share uses the
+// retail input price. A failed pricing step degrades to 0/0 and is logged, never
+// failing the request.
+func (h *Handler) compressionNetGain(prepared *engine.Prepared, info *engine.SettleInfo, retailPrice, costPrice pricing.Price, summaryCostMinor int64) (cacheLossMinor, netGainMinor int64) {
+	if info == nil {
+		return 0, 0
+	}
+	if info.CacheLossTokens > 0 && costPrice.Input > 0 {
+		loss, err := pricing.ComponentCost(info.CacheLossTokens, costPrice.Input)
+		if err == nil {
+			cacheLossMinor = loss
+		}
+	}
+	gain, err := pricing.ComputeCompressionNetGain(info.SavingsTokens, info.UserShareTokens, retailPrice.Input, costPrice.Input, summaryCostMinor, cacheLossMinor)
+	if err != nil {
+		h.log(observability.LevelWarn, "context compression net gain pricing failed", observability.Fields{
+			RequestID: prepared.RequestID,
+			Model:     prepared.Model,
+			Status:    "compression_net_gain_failed",
+			ErrorCode: "pricing_error",
+		})
+		return cacheLossMinor, 0
+	}
+	return cacheLossMinor, gain.NetGainMinor
+}
+
+// loopCostPrice returns the CNY cost price selected for the loop's final
+// attempt. A zero price means the caller must fall back to the retail price
+// (cost defaults to retail).
+func loopCostPrice(loop loopResult) pricing.Price {
+	if loop.Success != nil {
+		return loop.Success.CostPrice
+	}
+	if loop.Stream != nil {
+		return loop.Stream.CostPrice
+	}
+	return pricing.Price{}
 }
 
 // applyCompressionSettlement copies dual-accounting fields into a settle plan.
@@ -482,4 +548,5 @@ func applyCompressionSettlement(plan *billing.SettlePlan, settlement *compressio
 	plan.TokenizerConfidence = settlement.TokenizerConfidence
 	plan.TokenizerFactor = settlement.TokenizerFactor
 	plan.BillingFallback = settlement.BillingFallback
+	plan.CacheLossMinor = settlement.CacheLossMinor
 }

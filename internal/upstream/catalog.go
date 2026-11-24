@@ -108,15 +108,7 @@ func NewCatalog(cfg *config.Config, opts ...CatalogOption) (Catalog, error) {
 			if _, dup := models[mc.PublicName]; dup {
 				return nil, fmt.Errorf("upstream: NewCatalog: upstream %q lists model %q twice", uc.ID, mc.PublicName)
 			}
-			models[mc.PublicName] = ModelPrice{
-				PublicName: mc.PublicName,
-				Currency:   mc.Currency,
-				Input:      mc.InputMinorPerMillion,
-				Output:     mc.OutputMinorPerMillion,
-				CacheRead:  mc.CacheReadMinorPerMillion,
-				CacheWrite: mc.CacheWriteMinorPerMillion,
-				Policy:     policies[mc.PublicName],
-			}
+			models[mc.PublicName] = modelPriceFromConfig(mc, policies[mc.PublicName])
 		}
 		u := Upstream{
 			ID:          uc.ID,
@@ -135,6 +127,40 @@ func NewCatalog(cfg *config.Config, opts ...CatalogOption) (Catalog, error) {
 		snapshot: Snapshot{Version: o.version, AsOf: asOf, Upstreams: ups},
 		byID:     byID,
 	}, nil
+}
+
+// modelPriceFromConfig copies one configured upstream model into the immutable
+// catalog value. The cost columns are optional: a nil pointer means "cost =
+// retail", so a configuration that never splits cost from retail keeps the
+// pre-V2 economics exactly.
+func modelPriceFromConfig(mc config.UpstreamModelConfig, policy *PricingPolicy) ModelPrice {
+	price := ModelPrice{
+		PublicName: mc.PublicName,
+		Currency:   mc.Currency,
+		Input:      mc.InputMinorPerMillion,
+		Output:     mc.OutputMinorPerMillion,
+		CacheRead:  mc.CacheReadMinorPerMillion,
+		CacheWrite: mc.CacheWriteMinorPerMillion,
+		Policy:     policy,
+	}
+	if mc.CostInputMinorPerMillion != nil || mc.CostOutputMinorPerMillion != nil ||
+		mc.CostCacheReadMinorPerMillion != nil || mc.CostCacheWriteMinorPerMillion != nil {
+		price.CostConfigured = true
+		price.CostInput = optionalPrice(mc.CostInputMinorPerMillion, mc.InputMinorPerMillion)
+		price.CostOutput = optionalPrice(mc.CostOutputMinorPerMillion, mc.OutputMinorPerMillion)
+		price.CostCacheRead = optionalPrice(mc.CostCacheReadMinorPerMillion, mc.CacheReadMinorPerMillion)
+		price.CostCacheWrite = optionalPrice(mc.CostCacheWriteMinorPerMillion, mc.CacheWriteMinorPerMillion)
+	}
+	return price
+}
+
+// optionalPrice resolves one optional cost component: an explicit value wins,
+// a missing one falls back to the retail price of the same component.
+func optionalPrice(cost *int64, retail int64) int64 {
+	if cost == nil {
+		return retail
+	}
+	return *cost
 }
 
 // Snapshot returns the immutable catalog snapshot. Callers must treat the

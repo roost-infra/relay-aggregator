@@ -72,6 +72,7 @@ func (s *service) processSettleItem(ctx context.Context, item usage.OutboxItem) 
 		ToolCharges:    item.ToolCharges,
 		Compression:    item.Compression,
 		Usage:          item.Usage,
+		V2:             item.SettleV2,
 	}
 	if item.AmountMinor != nil {
 		request.AmountMinor = *item.AmountMinor
@@ -115,6 +116,15 @@ func terminalOutboxFailure(err error) (bool, string) {
 	perr, ok := asPlatformError(err)
 	if !ok {
 		return false, ""
+	}
+	// Billing V2 transition-period mismatches are terminal and get their own
+	// reconciliation kind: the row must not be re-forwarded with the same key
+	// (the console rolled the transaction back and did not charge).
+	switch perr.Code {
+	case CodeAmountMismatch:
+		return true, usage.ReconcileAmountMismatch
+	case CodePriceVersionMismatch:
+		return true, usage.ReconcilePriceVersionMismatch
 	}
 	switch perr.Kind {
 	case PlatformKindRejected:

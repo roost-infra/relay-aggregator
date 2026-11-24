@@ -23,12 +23,17 @@ type attemptSuccess struct {
 	Usage             upstream.TokenUsage
 	UsagePresent      bool
 	Price             pricing.Price
+	CostPrice         pricing.Price
 	Mode              pricing.Mode
 	UpstreamCostMinor *int64
-	// RateCard is the selected upstream's effective rate card. Settlement
+	// RateCard is the selected upstream's effective retail rate card. Settlement
 	// re-selects from it using the actual prompt tokens and the request start
 	// time, so a request that started in a peak window stays peak.
-	RateCard         pricing.RateCard
+	RateCard pricing.RateCard
+	// CostRateCard is the same selection against the upstream's CNY cost price
+	// (billing V2 contract §7). It has no long-context tiers: the price book's
+	// cost column is per component, not per tier.
+	CostRateCard     pricing.RateCard
 	RequestStartedAt time.Time
 	// Stream marks an SSE attempt. Body is empty and CompletionChars carries
 	// the accumulated delta content used for the fallback token estimate.
@@ -47,9 +52,11 @@ type streamOutcome struct {
 	SawData           bool
 	SawDone           bool
 	Price             pricing.Price
+	CostPrice         pricing.Price
 	Mode              pricing.Mode
 	UpstreamCostMinor *int64
 	RateCard          pricing.RateCard
+	CostRateCard      pricing.RateCard
 	RequestStartedAt  time.Time
 }
 
@@ -201,7 +208,7 @@ func (h *Handler) runAttempts(
 		// Resolve the tier and peak price from the actual prompt tokens and the
 		// original request start. Both the recorded upstream cost and the
 		// settlement plan use this price.
-		price, card, cost := h.attemptPriceAndCost(up, req.model, out, requestStart)
+		price, card, costPrice, costCard, cost := h.attemptPriceAndCost(up, req.model, out, requestStart)
 		if cost != nil {
 			rec.UpstreamCostMinor = cost
 			rec.CostStatus = usage.CostKnown
@@ -229,9 +236,11 @@ func (h *Handler) runAttempts(
 			SawData:           out.SawData,
 			SawDone:           out.SawDone,
 			Price:             price,
+			CostPrice:         costPrice,
 			Mode:              mode,
 			UpstreamCostMinor: upstreamCost,
 			RateCard:          card,
+			CostRateCard:      costCard,
 			RequestStartedAt:  requestStart,
 		}
 
@@ -246,9 +255,11 @@ func (h *Handler) runAttempts(
 				Usage:             out.Usage,
 				UsagePresent:      out.UsagePresent,
 				Price:             price,
+				CostPrice:         costPrice,
 				Mode:              mode,
 				UpstreamCostMinor: upstreamCost,
 				RateCard:          card,
+				CostRateCard:      costCard,
 				RequestStartedAt:  requestStart,
 				Stream:            req.stream,
 				CompletionChars:   out.CompletionChars,
@@ -292,14 +303,20 @@ func sumKnownAttemptCosts(attempts []usage.Attempt) *int64 {
 	return &total
 }
 
-// attemptPriceAndCost resolves the effective price/card for one attempt and the
-// minor-unit upstream cost when the response carried usage. It is shared by the
-// main attempt loop and the preflight summary side call so both record and
-// settle the same way; an errored pricing card falls back to the flat price so
-// a completed upstream call is still forwardable.
-func (h *Handler) attemptPriceAndCost(up upstream.Upstream, model string, out upstream.AttemptResult, priceAt time.Time) (pricing.Price, pricing.RateCard, *int64) {
+// attemptPriceAndCost resolves the effective retail price/card, the cost
+// price/card and the minor-unit upstream cost when the response carried usage.
+// It is shared by the main attempt loop and the preflight summary side call so
+// both record and settle the same way; an errored pricing card falls back to the
+// flat price so a completed upstream call is still forwardable.
+//
+// The retail price is what the client is charged. The upstream cost is always
+// computed from the CNY cost price (billing V2 contract §7), which defaults to
+// the retail price when the operator did not configure a cost column.
+func (h *Handler) attemptPriceAndCost(up upstream.Upstream, model string, out upstream.AttemptResult, priceAt time.Time) (pricing.Price, pricing.RateCard, pricing.Price, pricing.RateCard, *int64) {
 	card := pricing.RateCard{}
+	costCard := pricing.RateCard{}
 	price := pricing.Price{}
+	costPrice := pricing.Price{}
 	if mp, ok := up.Models[model]; ok {
 		card = mp.RateCard()
 		selected, err := mp.PriceFor(out.Usage.Input, priceAt)
@@ -307,19 +324,25 @@ func (h *Handler) attemptPriceAndCost(up upstream.Upstream, model string, out up
 			selected = priceOf(mp)
 		}
 		price = selected
+		costCard = mp.CostRateCard()
+		costSelected, costErr := mp.CostFor(out.Usage.Input, priceAt)
+		if costErr != nil {
+			costSelected = mp.CostPrice()
+		}
+		costPrice = costSelected
 	}
 	if !out.UsagePresent {
-		return price, card, nil
+		return price, card, costPrice, costCard, nil
 	}
-	costs, err := pricing.UpstreamCost(usageOf(out.Usage), price)
+	costs, err := pricing.UpstreamCost(usageOf(out.Usage), costPrice)
 	if err != nil {
-		return price, card, nil
+		return price, card, costPrice, costCard, nil
 	}
 	total, err := costs.Total()
 	if err != nil {
-		return price, card, nil
+		return price, card, costPrice, costCard, nil
 	}
-	return price, card, &total
+	return price, card, costPrice, costCard, &total
 }
 
 func (h *Handler) attemptRecord(requestID, attemptID string, up upstream.Upstream, model string, out upstream.AttemptResult, started, finished time.Time) usage.Attempt {

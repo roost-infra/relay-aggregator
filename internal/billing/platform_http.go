@@ -38,6 +38,13 @@ const (
 	platformResultOK = "ok"
 )
 
+// Console settle v2 mismatch codes. They are terminal: the outbox row is parked
+// for reconciliation and never re-forwarded with the same key.
+const (
+	CodeAmountMismatch       = "amount_mismatch"
+	CodePriceVersionMismatch = "price_version_mismatch"
+)
+
 // HTTPPlatformClient is the stdlib HTTP implementation of PlatformClient.
 //
 // It sends exactly the proposed shapes from docs/integration-contract.md: the
@@ -290,6 +297,7 @@ func (c *HTTPPlatformClient) Reserve(ctx context.Context, req ReserveRequest) (r
 		Currency:       req.Currency,
 		TTLSeconds:     int64((req.TTL + time.Second - 1) / time.Second),
 		Reason:         req.Reason,
+		PriceVersion:   req.PriceVersion,
 	}
 	status, data, err := c.call(ctx, http.MethodPost, endpoint, c.billingTimeout, payload)
 	if err != nil {
@@ -307,9 +315,11 @@ func (c *HTTPPlatformClient) Reserve(ctx context.Context, req ReserveRequest) (r
 		return Reservation{}, invalidPlatformResult("reserve returned an empty reservation_id")
 	}
 	result = Reservation{
-		ReservationID: response.ReservationID,
-		AmountMinor:   req.AmountMinor,
-		Currency:      req.Currency,
+		ReservationID:   response.ReservationID,
+		AmountMinor:     req.AmountMinor,
+		Currency:        req.Currency,
+		PriceVersion:    strings.TrimSpace(response.PriceVersion),
+		SettingsVersion: strings.TrimSpace(response.SettingsVersion),
 	}
 	if response.AmountMinor != nil {
 		if *response.AmountMinor < 0 {
@@ -356,6 +366,32 @@ func (c *HTTPPlatformClient) Settle(ctx context.Context, req SettleRequest) (res
 		ToolCharges:    req.ToolCharges,
 		Compression:    req.Compression,
 		Usage:          usageStats,
+	}
+	if req.V2 != nil {
+		// Settle v2: the contract token usage object replaces the legacy
+		// usage-stats object in "usage"; the stats object moves to the additive
+		// "usage_stats" field so the console daily dashboard keeps working.
+		payload.Model = req.V2.Model
+		payload.UpstreamID = req.V2.UpstreamID
+		payload.StartedAt = formatPlatformTime(req.V2.StartedAt)
+		payload.PriceVersion = req.V2.PriceVersion
+		payload.UsageToken = &settleUsagePayload{
+			Input:      req.V2.Usage.Input,
+			Output:     req.V2.Usage.Output,
+			CacheRead:  req.V2.Usage.CacheRead,
+			CacheWrite: req.V2.Usage.CacheWrite,
+		}
+		payload.UsageStats = usageStats
+		payload.Usage = nil
+		if req.V2.Basis != nil && req.V2.Basis.Mode != "" {
+			payload.Basis = &settleBasisPayload{
+				Mode:              req.V2.Basis.Mode,
+				BeforeInputTokens: req.V2.Basis.BeforeInputTokens,
+				AfterInputTokens:  req.V2.Basis.AfterInputTokens,
+				SummaryCostMinor:  req.V2.Basis.SummaryCostMinor,
+				CacheLossMinor:    req.V2.Basis.CacheLossMinor,
+			}
+		}
 	}
 	status, data, err := c.call(ctx, http.MethodPost, endpoint, c.billingTimeout, payload)
 	if err != nil {
@@ -445,6 +481,15 @@ func (c *HTTPPlatformClient) GetOperation(ctx context.Context, idempotencyKey st
 
 // --- internals -----------------------------------------------------------
 
+// formatPlatformTime renders a settlement start instant on the wire. The zero
+// value is omitted by the caller (omitempty) rather than sent as year 1.
+func formatPlatformTime(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
 func (c *HTTPPlatformClient) endpoint(template string, vars map[string]string) (string, error) {
 	rendered := template
 	for name, value := range vars {
@@ -532,6 +577,13 @@ func (c *HTTPPlatformClient) observe(op string, err error) {
 		result = "local_error"
 		if perr, ok := asPlatformError(err); ok {
 			result = string(perr.Kind)
+			// Billing V2 mismatch codes get their own metric labels so a
+			// transition-period drift is visible without grepping reconciliation
+			// rows (contract §3 and §8).
+			switch perr.Code {
+			case CodeAmountMismatch, CodePriceVersionMismatch:
+				result = perr.Code
+			}
 		}
 	}
 	c.metrics.PlatformCall(op, result)
@@ -600,10 +652,11 @@ func classifyPlatformStatus(status int, data []byte) *PlatformError {
 	}
 
 	switch {
-	case strings.Contains(lowerCode, "expired"):
+	case strings.Contains(lowerCode, "expired"), strings.Contains(lowerCode, "lease_expired"):
 		perr.Kind = PlatformKindExpired
 		return perr
-	case strings.Contains(lowerCode, "conflict"), strings.Contains(lowerCode, "already_exists"), strings.Contains(lowerCode, "amount_mismatch"):
+	case strings.Contains(lowerCode, "amount_mismatch"), strings.Contains(lowerCode, "price_version_mismatch"),
+		strings.Contains(lowerCode, "conflict"), strings.Contains(lowerCode, "already_exists"):
 		perr.Kind = PlatformKindConflict
 		return perr
 	case strings.Contains(lowerCode, "insufficient"), strings.Contains(lowerCode, "balance"), strings.Contains(lowerCode, "declined"):
@@ -721,19 +774,25 @@ type reserveCallRequest struct {
 	Currency       string `json:"currency"`
 	TTLSeconds     int64  `json:"ttl_seconds"`
 	Reason         string `json:"reason,omitempty"`
+	// PriceVersion is optional (billing V2 contract §4): when omitted the
+	// console pins the lease to its current version.
+	PriceVersion string `json:"price_version,omitempty"`
 }
 
 type reserveCallResponse struct {
-	ReservationID string `json:"reservation_id"`
-	ExpiresAt     string `json:"expires_at"`
-	AmountMinor   *int64 `json:"amount_minor"`
+	ReservationID   string `json:"reservation_id"`
+	ExpiresAt       string `json:"expires_at"`
+	AmountMinor     *int64 `json:"amount_minor"`
+	AmountCredits   *int64 `json:"amount_credits"`
+	PriceVersion    string `json:"price_version"`
+	SettingsVersion string `json:"settings_version"`
 }
 
 type settleCallRequest struct {
 	SettlementID   string `json:"settlement_id"`
 	IdempotencyKey string `json:"idempotency_key"`
 	AmountMinor    int64  `json:"amount_minor"`
-	Currency       string `json:"currency"`
+	Currency       string `json:"currency,omitempty"`
 	UsageStatus    string `json:"usage_status"`
 	// ToolCharges is the shared Phase 2 breakdown. amount_minor above already
 	// includes it. The field is omitted when empty so token-only settlements
@@ -743,10 +802,56 @@ type settleCallRequest struct {
 	// omitted when the request was not compressed, so the wire shape stays
 	// backward compatible.
 	Compression *CompressionAccounting `json:"compression,omitempty"`
-	// Usage is the optional per-settlement usage object used by the console
-	// daily usage dashboard. It is omitted when no usage was reported, so the
-	// pre-usage-stats wire shape is unchanged. It never changes amount_minor.
+	// Usage is either the legacy usage-stats object or, on the settle v2 path,
+	// the contract token usage object. The adapter never sets both: UsageToken
+	// wins and the stats object is sent as UsageStats.
 	Usage *UsageStats `json:"usage,omitempty"`
+	// UsageToken is the settle v2 contract usage object. It is a pointer so an
+	// all-zero but meaningful object could still be sent; the service only sets
+	// it when a v2 payload exists.
+	UsageToken *settleUsagePayload `json:"-"`
+	// UsageStats is the additive usage-stats object on the settle v2 path.
+	UsageStats *UsageStats `json:"usage_stats,omitempty"`
+	// Settle v2 identity/price fields (contract §3).
+	Model        string `json:"model,omitempty"`
+	UpstreamID   string `json:"upstream_id,omitempty"`
+	StartedAt    string `json:"started_at,omitempty"`
+	PriceVersion string `json:"price_version,omitempty"`
+	// Basis is the optional compression basis object.
+	Basis *settleBasisPayload `json:"basis,omitempty"`
+}
+
+type settleUsagePayload struct {
+	Input      int64 `json:"input"`
+	Output     int64 `json:"output"`
+	CacheRead  int64 `json:"cache_read"`
+	CacheWrite int64 `json:"cache_write"`
+}
+
+type settleBasisPayload struct {
+	Mode              string `json:"mode"`
+	BeforeInputTokens int64  `json:"before_input_tokens"`
+	AfterInputTokens  int64  `json:"after_input_tokens"`
+	SummaryCostMinor  int64  `json:"summary_cost_minor"`
+	CacheLossMinor    int64  `json:"cache_loss_minor"`
+}
+
+// MarshalJSON resolves the two possible "usage" shapes: the settle v2 token
+// object wins, otherwise the legacy usage-stats object is emitted under the same
+// key. Everything else is the plain struct encoding.
+func (r settleCallRequest) MarshalJSON() ([]byte, error) {
+	type wire settleCallRequest
+	payload := struct {
+		wire
+		Usage any `json:"usage,omitempty"`
+	}{wire: wire(r)}
+	switch {
+	case r.UsageToken != nil:
+		payload.Usage = r.UsageToken
+	case r.Usage != nil:
+		payload.Usage = r.Usage
+	}
+	return json.Marshal(payload)
 }
 
 type releaseCallRequest struct {

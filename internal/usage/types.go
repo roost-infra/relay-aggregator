@@ -99,6 +99,13 @@ const (
 	ReconcileAmountConflict     = "amount_conflict"
 	ReconcileLateSettlement     = "late_settlement"
 	ReconcileProbeCost          = "probe_cost"
+	// ReconcileAmountMismatch is the relay's local amount_minor disagreeing
+	// with the console's recomputation (409 amount_mismatch). The settlement is
+	// never retried with the same key: the row is parked for a human.
+	ReconcileAmountMismatch = "amount_mismatch"
+	// ReconcilePriceVersionMismatch is a settle whose price_version does not
+	// match the lease (409 price_version_mismatch). Also never retried.
+	ReconcilePriceVersionMismatch = "price_version_mismatch"
 )
 
 // Sentinel store errors.
@@ -129,6 +136,15 @@ type Request struct {
 	MarginStatus           MarginStatus
 	ChargeStatus           ChargeStatus
 	ErrorCode              string
+	// PriceVersion and SettingsVersion are the console lease versions recorded
+	// by reserve (billing V2 contract §4). Settle echoes PriceVersion so the
+	// console can reject a mismatch with 409 instead of silently repricing.
+	PriceVersion string
+	// ReservationGeneration counts re-reservations after an expired lease. The
+	// generation is part of the reserve idempotency key, so a re-reservation
+	// never collides with the expired one.
+	ReservationGeneration int
+	SettingsVersion       string
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -192,6 +208,16 @@ type CompressionAccounting struct {
 	// (already included in amount_minor, never added twice).
 	SummaryCostMinor int64 `json:"summary_cost_minor"`
 
+	// CacheLossMinor is the measured invalidation premium of the fold in minor
+	// units (billing V2 contract basis.cache_loss_minor). It is subtracted from
+	// the compression net gain.
+	CacheLossMinor int64 `json:"cache_loss_minor,omitempty"`
+	// NetGainMinor is the counterfactual net gain attribution of this fold
+	// (saved×cost − share×retail − summary − cache_loss). It is reporting only:
+	// the revenue is already booked on the token charge, so it is never added to
+	// the settlement amount again.
+	NetGainMinor int64 `json:"net_gain_minor,omitempty"`
+
 	// Local audit fields, excluded from the console JSON.
 	BillingMode          string `json:"-"`
 	Rounds               int    `json:"-"`
@@ -232,6 +258,38 @@ type UsageStats struct {
 	UpstreamCostMinor *int64 `json:"upstream_cost_minor,omitempty"`
 }
 
+// SettleUsage is the console settle v2 token usage object (contract §3). It is
+// the usage the console re-prices, not a precomputed amount.
+type SettleUsage struct {
+	Input      int64 `json:"input"`
+	Output     int64 `json:"output"`
+	CacheRead  int64 `json:"cache_read"`
+	CacheWrite int64 `json:"cache_write"`
+}
+
+// CompressionBasis is the console settle v2 compression basis object (contract
+// §3). It is only sent when compression applied; the user share is computed by
+// the console from its settings, never from a client value.
+type CompressionBasis struct {
+	Mode              string `json:"mode"`
+	BeforeInputTokens int64  `json:"before_input_tokens"`
+	AfterInputTokens  int64  `json:"after_input_tokens"`
+	SummaryCostMinor  int64  `json:"summary_cost_minor"`
+	CacheLossMinor    int64  `json:"cache_loss_minor"`
+}
+
+// SettleV2 is the additive settle v2 payload carried from the settlement
+// commit to the outbox replay. AmountMinor stays alongside it for the
+// transition-period comparison (409 amount_mismatch).
+type SettleV2 struct {
+	Model        string            `json:"model"`
+	UpstreamID   string            `json:"upstream_id,omitempty"`
+	StartedAt    time.Time         `json:"started_at"`
+	PriceVersion string            `json:"price_version,omitempty"`
+	Usage        SettleUsage       `json:"usage"`
+	Basis        *CompressionBasis `json:"basis,omitempty"`
+}
+
 // Settlement is one downstream settlement record. It is separate from attempt
 // cost rows.
 type Settlement struct {
@@ -267,7 +325,11 @@ type OutboxItem struct {
 	// Usage is the optional per-settlement usage object replayed to the console
 	// settle endpoint. Nil means the caller did not report usage and the field
 	// is omitted.
-	Usage         *UsageStats
+	Usage *UsageStats
+	// SettleV2 is the additive settle v2 payload replayed to the console. Nil
+	// means the request did not carry the v2 facts and the legacy wire shape is
+	// kept.
+	SettleV2      *SettleV2
 	State         OutboxState
 	Attempts      int
 	LastError     string

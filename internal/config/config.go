@@ -29,6 +29,11 @@ const (
 	PricingModeMultiplier = "multiplier"
 	PricingModeSpread     = "spread"
 	PricingModeCommission = "commission"
+	// PricingModeRetail charges the upstream configured price as-is. Billing V2
+	// makes the configured price the retail (user-paid) price, so no multiplier
+	// applies; generated configurations use this mode and omit
+	// downstream_multiplier_bps.
+	PricingModeRetail = "retail"
 
 	StrategyCheapest     = "cheapest"
 	StrategyPriority     = "priority"
@@ -50,9 +55,11 @@ const (
 	ContextCompressionBillingCompressed = "compressed"
 
 	// DefaultCompressionSavingsShareBPS is the documented default user share
-	// of compression savings under billing_mode=original (30%). It must match
-	// engine.DefaultSavingsShareBPS.
-	DefaultCompressionSavingsShareBPS int64 = 3000
+	// of compression savings under billing_mode=original. Billing V2 contract
+	// §1 settings ships compression.user_share_bps = 2500 (25%), which keeps the
+	// counterfactual net gain positive for every model at the launch retail
+	// multiples. It must match engine.DefaultSavingsShareBPS.
+	DefaultCompressionSavingsShareBPS int64 = 2500
 )
 
 // Protocol identifies one downstream/upstream native API shape. It selects the
@@ -140,6 +147,11 @@ type ContextCompressionConfig struct {
 	// platform retains 70%. 0 retains every saving for the platform; 10000
 	// passes all savings through and charges the compressed upstream meter.
 	SavingsShareBPS int64 `yaml:"savings_share_bps" json:"savings_share_bps"`
+	// MinNetGainMinor is the minimum counterfactual net gain (in minor units)
+	// a compression round must be expected to clear before the relay keeps
+	// compressing (billing V2 plan §6.2). It mirrors the console setting
+	// compression.min_net_gain_credits (default 1 credit = 1000 minor).
+	MinNetGainMinor int64 `yaml:"min_net_gain_minor" json:"min_net_gain_minor"`
 	// CanaryPct is a deterministic rollout percentage in [0, 100]. Zero
 	// selects no session; 100 selects every session.
 	CanaryPct int `yaml:"canary_pct" json:"canary_pct"`
@@ -238,6 +250,11 @@ type PreflightConfig struct {
 	MaxRounds int `yaml:"max_rounds" json:"max_rounds"`
 	// Timeout bounds one summary attempt (default 60s).
 	Timeout time.Duration `yaml:"timeout" json:"timeout"`
+	// LatencyBudget bounds the wall time the whole preflight lane may spend
+	// before forwarding (default 3s). When the budget is exhausted the relay
+	// stops compressing, forwards the best-effort body and records
+	// compression_skipped_latency (billing V2 plan §7.2).
+	LatencyBudget time.Duration `yaml:"latency_budget" json:"latency_budget"`
 	// SummaryProvider optionally routes the summary calls to an external
 	// provider (for example official DeepSeek) instead of the main upstream.
 	// It is disabled by default: the summary call then keeps using the same
@@ -390,6 +407,7 @@ func DefaultContextCompressionConfig() ContextCompressionConfig {
 		Models:                   nil,
 		BillingMode:              ContextCompressionBillingOriginal,
 		SavingsShareBPS:          DefaultCompressionSavingsShareBPS,
+		MinNetGainMinor:          1000,
 		CanaryPct:                0,
 		SessionHeader:            "X-Roost-Session",
 		StoreTTL:                 time.Hour,
@@ -438,6 +456,7 @@ func DefaultContextCompressionConfig() ContextCompressionConfig {
 			WallPct:         0.95,
 			BatchRanges:     8,
 			MinGainTokens:   4096,
+			LatencyBudget:   3 * time.Second,
 			MaxRounds:       4,
 			Timeout:         60 * time.Second,
 			SummaryProvider: DefaultSummaryProviderConfig(),
@@ -917,6 +936,11 @@ type BillingConfig struct {
 	ReservationTTL             time.Duration `yaml:"reservation_ttl" json:"reservation_ttl"`
 	AllowDegradedBalanceDeduct bool          `yaml:"allow_degraded_balance_deduct" json:"allow_degraded_balance_deduct"`
 	PricingMode                string        `yaml:"pricing_mode" json:"pricing_mode"`
+	// PriceVersion is the billing.price_book version this deployment was
+	// generated from (billing V2 contract §4). Reserve sends it so the console
+	// pins the lease to the same version; settle then echoes the version the
+	// lease returned. Empty means "let the console use its current version".
+	PriceVersion string `yaml:"price_version" json:"price_version"`
 }
 
 // RoutingConfig is the routing, retry and health policy.
@@ -1060,6 +1084,17 @@ type UpstreamModelConfig struct {
 	OutputMinorPerMillion     int64    `yaml:"output_minor_per_million" json:"output_minor_per_million"`
 	CacheReadMinorPerMillion  int64    `yaml:"cache_read_minor_per_million" json:"cache_read_minor_per_million"`
 	CacheWriteMinorPerMillion int64    `yaml:"cache_write_minor_per_million" json:"cache_write_minor_per_million"`
+
+	// Cost*MinorPerMillion is the upstream's CNY cost per million tokens
+	// (billing V2 contract §7). It is reported only: upstream_cost_minor and
+	// the compression net gain use it, while the client is charged the retail
+	// price above. A nil pointer means "not configured" and defaults to the
+	// corresponding retail price, which preserves the pre-V2 gross margin of
+	// zero for configurations that never split cost from retail.
+	CostInputMinorPerMillion      *int64 `yaml:"cost_input_minor_per_million,omitempty" json:"cost_input_minor_per_million,omitempty"`
+	CostOutputMinorPerMillion     *int64 `yaml:"cost_output_minor_per_million,omitempty" json:"cost_output_minor_per_million,omitempty"`
+	CostCacheReadMinorPerMillion  *int64 `yaml:"cost_cache_read_minor_per_million,omitempty" json:"cost_cache_read_minor_per_million,omitempty"`
+	CostCacheWriteMinorPerMillion *int64 `yaml:"cost_cache_write_minor_per_million,omitempty" json:"cost_cache_write_minor_per_million,omitempty"`
 }
 
 // ModelConfig is a downstream public model and its downstream pricing policy.

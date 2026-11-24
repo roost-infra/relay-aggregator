@@ -19,7 +19,28 @@ const (
 	MinorPerMillion int64 = 1_000_000
 	// BPSDenominator is the denominator for basis points.
 	BPSDenominator int64 = 10_000
+	// MinorPerCredit is the number of minor units in one credit (billing V2
+	// contract §0: 1000 minor = 1 credit).
+	MinorPerCredit int64 = 1_000
 )
+
+// CreditsForMinor converts a minor amount to whole credits: the amount is
+// rounded up to the next credit and clamped to at least minCredits (the
+// contract's minimum charge, normally 1). A non-positive amount still yields
+// minCredits so a billable request can never be free by rounding.
+func CreditsForMinor(minor, minCredits int64) int64 {
+	if minCredits < 0 {
+		minCredits = 0
+	}
+	if minor <= 0 {
+		return minCredits
+	}
+	credits := (minor + MinorPerCredit - 1) / MinorPerCredit
+	if credits < minCredits {
+		return minCredits
+	}
+	return credits
+}
 
 // ErrOverflow is returned when an amount would not fit in an int64.
 var ErrOverflow = errors.New("pricing: amount overflows int64")
@@ -54,6 +75,12 @@ const (
 	ModeSpread ModeKind = "spread"
 	// ModeCommission charges the upstream configured cost plus commission bps.
 	ModeCommission ModeKind = "commission"
+	// ModeRetail charges the configured per-component price directly. Under
+	// billing V2 the upstream configured price IS the retail (user-paid) price,
+	// so no multiplier or spread is applied: charge == configured cost. The
+	// mode exists so generated configurations can omit downstream_multiplier_bps
+	// while still demanding an explicit pricing_mode.
+	ModeRetail ModeKind = "retail"
 )
 
 // ComponentAmounts is a per-component amount in minor units.
@@ -105,6 +132,8 @@ func (m Mode) Validate() error {
 		if m.Spread.Input == 0 && m.Spread.Output == 0 && m.Spread.CacheRead == 0 && m.Spread.CacheWrite == 0 {
 			return fmt.Errorf("pricing: spread mode requires at least one non-zero spread amount")
 		}
+	case ModeRetail:
+		// No policy parameters: the configured price is charged as-is.
 	default:
 		return fmt.Errorf("pricing: unknown pricing mode %q", m.Kind)
 	}
@@ -242,6 +271,9 @@ func Charge(u Usage, p Price, m Mode) (int64, error) {
 			return 0, err
 		}
 		return MulDiv(total, bps, BPSDenominator)
+	case ModeRetail:
+		// The configured price is the retail price: charge it directly.
+		return upstream.Total()
 	case ModeSpread:
 		spreadPrice := Price{
 			Currency:   p.Currency,

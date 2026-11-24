@@ -74,6 +74,9 @@ type ReserveRequest struct {
 	Currency       string
 	TTL            time.Duration
 	Reason         string
+	// PriceVersion is the price book version the relay was generated from
+	// (billing V2 contract §4). Empty lets the console pin its current version.
+	PriceVersion string
 }
 
 // Reservation is a proposed platform reservation result.
@@ -82,6 +85,11 @@ type Reservation struct {
 	AmountMinor   int64
 	Currency      string
 	ExpiresAt     time.Time
+	// PriceVersion and SettingsVersion are the versions the console wrote on
+	// the lease. They are echoed on settle so the console rejects a mismatch
+	// with 409 price_version_mismatch instead of silently repricing.
+	PriceVersion    string
+	SettingsVersion string
 }
 
 // ToolCharge is one billable successful tool call. It is the shared console
@@ -108,9 +116,13 @@ type SettleRequest struct {
 	// Compression is the optional compression accounting object. Nil omits the
 	// field from the platform JSON, preserving the pre-compression contract.
 	Compression *CompressionAccounting
-	// Usage is the optional per-settlement usage object. Nil (or an all-zero
-	// object) omits the "usage" field, preserving the Phase 1 wire shape.
+	// Usage is the optional per-settlement usage object. With the v2 payload it
+	// is sent as the additive "usage_stats" field; without it, it keeps the
+	// historical "usage" field so the legacy wire shape is unchanged.
 	Usage *UsageStats
+	// V2 is the additive settle v2 payload (model/upstream_id/started_at/
+	// price_version/usage/basis). Nil keeps the legacy settle wire shape.
+	V2 *usage.SettleV2
 }
 
 // ReleaseRequest is a proposed platform release.
@@ -148,6 +160,10 @@ type ReservePlan struct {
 	AmountMinor int64
 	Currency    string
 	Reason      string
+	// PriceVersion is the price book version the relay configuration was
+	// generated from (billing.price_version). Empty lets the console pin its
+	// current version on the lease.
+	PriceVersion string
 }
 
 // SettlePlan is the billing input for a settlement. Amounts are computed by
@@ -163,12 +179,28 @@ type SettlePlan struct {
 	Price             pricing.Price
 	Mode              pricing.Mode
 	UpstreamCostMinor *int64
+	// Model and UpstreamID identify the priced facts sent to the console settle
+	// v2 endpoint. They are attribution fields only.
+	Model      string
+	UpstreamID string
+	// PriceVersion is the lease price version recorded by reserve; empty means
+	// the request never recorded one and the field is omitted.
+	PriceVersion string
 	// RateCard, when set, is the authoritative pricing policy for this
 	// settlement: billing selects the effective Price from Usage.Input and
 	// RequestStartedAt (long-context tier first, then the peak-window
 	// multiplier). Price remains a compatibility fallback for callers that do
 	// not have a rate card.
 	RateCard *pricing.RateCard
+	// CostPrice and CostRateCard describe the upstream's CNY cost price. The
+	// client is charged RateCard/Price (retail); upstream_cost_minor is computed
+	// from the cost card. A zero CostPrice means "cost defaults to retail".
+	CostPrice    pricing.Price
+	CostRateCard *pricing.RateCard
+	// CacheLossMinor is the measured cache-invalidation premium of the
+	// compression fold (contract basis.cache_loss_minor). It is subtracted from
+	// the net gain and never from the charge.
+	CacheLossMinor int64
 	// RequestStartedAt is the instant the downstream request started. Peak
 	// windows are evaluated at this instant, not at settle time, so a request
 	// that started inside a peak window stays peak even when it settles after
@@ -198,9 +230,10 @@ type SettlePlan struct {
 	// vouch for its estimate and Usage was forced to the compressed upstream
 	// view. Empty means the requested billing mode was charged as-is.
 	BillingFallback string
-	// CompressionChargeMinor is the pass-through cost of compression summary
-	// calls (preflight or tool-driven). It is already included in the settlement
-	// amount and never added twice.
+	// CompressionChargeMinor is the known cost of compression summary calls
+	// (preflight or tool-driven). Billing V2 treats it as an upstream cost: it
+	// is reported as basis.summary_cost_minor, lowers the net gain and margin,
+	// and is NOT added to the user's amount (contract §6 totals exclude it).
 	CompressionChargeMinor int64
 	// ToolCharges is the breakdown of successful tool calls whose amounts are
 	// already included in the settlement amount. Failed or retried calls never
@@ -211,6 +244,10 @@ type SettlePlan struct {
 	// an all-zero object) omits the field and keeps the pre-usage-stats settle
 	// shape.
 	UsageStats *UsageStats
+	// SettleUsage is the token usage the console re-prices under settle v2
+	// (contract usage.input/output/cache_read/cache_write). Nil derives it from
+	// Usage and the dual-accounting views.
+	SettleUsage *pricing.Usage
 }
 
 // CompressionAccounting is the content-free compression object of the shared

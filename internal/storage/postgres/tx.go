@@ -154,6 +154,7 @@ func (t *pgTx) PutOutbox(item usage.OutboxItem) error {
 		encodeToolCharges(item.ToolCharges),
 		encodeCompression(item.Compression),
 		encodeUsageStats(item.Usage),
+		encodeSettleV2(item.SettleV2),
 	)
 	return mapError(err)
 }

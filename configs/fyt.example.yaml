@@ -149,7 +149,7 @@ context_compression:
   models: []
   billing_mode: original
   # 用户获得的压缩节省分成（basis points，canonical 键）：3000 = 30%。
-  savings_share_bps: 3000
+  savings_share_bps: 2500
   canary_pct: 0
   session_header: X-Roost-Session
   postgres_secret_ref: ""

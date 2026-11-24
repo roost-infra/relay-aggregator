@@ -215,6 +215,11 @@ type Prepared struct {
 	// the decision fails with fallback=none.
 	noCompressionBody []byte
 
+	// CacheLossTokens is the cache-economics gate's invalidation premium for
+	// this turn in input-token-equivalent units. It is 0 when the gate did not
+	// run or measured no cache at risk.
+	CacheLossTokens int64
+
 	Shadow        bool
 	InjectedTools map[string]bool
 	BillingMode   string
@@ -525,6 +530,7 @@ func (e *Engine) Prepare(ctx context.Context, in PrepareInput) (prepared *Prepar
 	if compressAllowed && e.cacheAware.Enabled {
 		cacheEval := e.evaluateCacheAware(req, result)
 		e.observeCacheAware(p, cacheEval)
+		p.CacheLossTokens = cacheEval.CacheLossTokens
 		if cacheEval.Skip {
 			compressAllowed = false
 			// A cache-economics skip overrides the trigger reason: this is the

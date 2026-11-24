@@ -57,8 +57,13 @@ type Fields struct {
 	UpstreamInputTokens    int64
 	CompressionRounds      int
 	CompressionSavedTokens int64
-	BillingMode            string
-	CompressionStatus      string
+	// CompressionNetGainMinor and CompressionCacheLossMinor are the billing V2
+	// counterfactual compression attribution (minor units). Additive fields;
+	// zero values are omitted.
+	CompressionNetGainMinor   int64
+	CompressionCacheLossMinor int64
+	BillingMode               string
+	CompressionStatus         string
 	// Tokenizer provenance and degradation. Additive fields: zero values are
 	// omitted, so non-tokenizer requests are unchanged.
 	TokenizerSource     string

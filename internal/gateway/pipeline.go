@@ -323,11 +323,12 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 
 	h.transition(ctx, requestID, usage.RequestReservePending, "")
 	reservation, err := h.deps.Billing.Reserve(ctx, billing.ReservePlan{
-		RequestID:   requestID,
-		SubjectRef:  auth.SubjectRef,
-		AmountMinor: reserveMinor,
-		Currency:    auth.Currency,
-		Reason:      reservationReason(protocol),
+		RequestID:    requestID,
+		SubjectRef:   auth.SubjectRef,
+		AmountMinor:  reserveMinor,
+		Currency:     auth.Currency,
+		Reason:       reservationReason(protocol),
+		PriceVersion: h.deps.Config.Billing.PriceVersion,
 	})
 	if err != nil {
 		apiErr, state := reserveAPIError(err)
@@ -458,6 +459,9 @@ func setCompressionHeaders(w http.ResponseWriter, loop loopResult) {
 	w.Header().Set("X-Roost-Compression-User-Share-Tokens", strconv.FormatInt(accounting.UserShareTokens, 10))
 	w.Header().Set("X-Roost-Compression-User-Share-Minor", strconv.FormatInt(accounting.UserShareMinor, 10))
 	w.Header().Set("X-Roost-Compression-Summary-Cost-Minor", strconv.FormatInt(accounting.SummaryCostMinor, 10))
+	// Counterfactual net gain attribution (billing V2 §7.2). Reporting only: it
+	// is already reflected in the amount, never added to it.
+	w.Header().Set("X-Roost-Net-Gain-Minor", strconv.FormatInt(accounting.NetGainMinor, 10))
 }
 
 func (h *Handler) finalize(
@@ -484,10 +488,14 @@ func (h *Handler) finalize(
 			Currency:               auth.Currency,
 			UsageKnown:             loop.Success.UsagePresent,
 			Usage:                  usageOf(loop.Success.Usage),
+			Model:                  req.model,
+			UpstreamID:             loop.Success.UpstreamID,
 			Price:                  loop.Success.Price,
+			CostPrice:              loop.Success.CostPrice,
 			Mode:                   loop.Success.Mode,
 			UpstreamCostMinor:      loop.Success.UpstreamCostMinor,
 			RateCard:               &loop.Success.RateCard,
+			CostRateCard:           &loop.Success.CostRateCard,
 			RequestStartedAt:       loop.Success.RequestStartedAt,
 			ToolCharges:            loop.ToolCharges,
 			CompressionChargeMinor: loop.CompressionChargeMinor,
@@ -651,10 +659,14 @@ func (h *Handler) settleStream(
 		// here instead of changing the settle shape.
 		UsageKnown:             true,
 		Usage:                  usageOf(tokenUsage),
+		Model:                  req.model,
+		UpstreamID:             stream.UpstreamID,
 		Price:                  stream.Price,
+		CostPrice:              stream.CostPrice,
 		Mode:                   stream.Mode,
 		UpstreamCostMinor:      stream.UpstreamCostMinor,
 		RateCard:               &stream.RateCard,
+		CostRateCard:           &stream.CostRateCard,
 		RequestStartedAt:       stream.RequestStartedAt,
 		ToolCharges:            toolCharges,
 		CompressionChargeMinor: compressionChargeMinor,

@@ -77,8 +77,8 @@ context_compression:
 	if cc.BillingMode != ContextCompressionBillingOriginal {
 		t.Fatalf("billing mode = %q", cc.BillingMode)
 	}
-	if cc.SavingsShareBPS != 3000 {
-		t.Fatalf("savings share = %d, want the 3000 default", cc.SavingsShareBPS)
+	if cc.SavingsShareBPS != 2500 {
+		t.Fatalf("savings share = %d, want the 2500 default", cc.SavingsShareBPS)
 	}
 	if cc.SessionHeader != "X-Roost-Session" || cc.StoreTTL == 0 || cc.MaxRounds != 2 {
 		t.Fatalf("defaults = %+v", cc)
@@ -87,13 +87,14 @@ context_compression:
 
 func TestContextCompressionSavingsShareDefaultsAndOverrides(t *testing.T) {
 	// The canonical key is context_compression.savings_share_bps. It defaults
-	// to 3000 when the section (or the key) is omitted.
+	// to 2500 (billing V2 contract settings compression.user_share_bps) when the
+	// section (or the key) is omitted.
 	cfg, err := Parse(exampleConfigBytes(t))
 	if err != nil {
 		t.Fatalf("Parse example: %v", err)
 	}
-	if got := cfg.ContextCompression.SavingsShareBPS; got != 3000 {
-		t.Fatalf("example savings share = %d, want 3000", got)
+	if got := cfg.ContextCompression.SavingsShareBPS; got != 2500 {
+		t.Fatalf("example savings share = %d, want 2500", got)
 	}
 
 	cfg, err = Parse(withoutCompressionSection(t))
