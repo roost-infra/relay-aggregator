@@ -28,7 +28,18 @@ import (
 // so internal calls were reserved as synthetic reservations and then enqueued
 // for settlement against the platform, which has no such lease.
 func settleContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+	return detachedContext(ctx, 20*time.Second)
+}
+
+func releaseContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return detachedContext(ctx, 10*time.Second)
+}
+
+// detachedContext detaches background billing work from the downstream
+// request's cancellation while preserving request-scoped values (the internal
+// zero-bill marker rides on ctx).
+func detachedContext(ctx context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), timeout)
 }
 
 // handleChat implements POST /v1/chat/completions.
@@ -341,7 +352,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 		apiErr := routeAPIError(routeErr)
 		h.observeRoute(strategy, apiErr.code)
 		// The reservation is held but nothing was sent: release it.
-		releaseCtx, releaseCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		releaseCtx, releaseCancel := releaseContext(ctx)
 		_ = h.deps.Billing.Release(releaseCtx, billing.ReleasePlan{
 			RequestID:     requestID,
 			SubjectRef:    auth.SubjectRef,
