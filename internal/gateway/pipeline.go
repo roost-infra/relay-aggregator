@@ -198,6 +198,11 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	if len(sessionID) > 200 {
 		sessionID = sessionID[:200]
 	}
+	// Analytics/cache-affinity session: accepts the standard carriers coding
+	// agents already send (session-id, thread-id, prompt_cache_key, Anthropic
+	// metadata.user_id, ...) instead of requiring the Roost header. ACP and
+	// memory keep using the explicit header above.
+	analyticsSessionID, _ := deriveSessionIdentity(r, raw, h.memorySessionHeader())
 	var toolCtx *relayToolContext
 	if h.deps.Tools != nil && h.deps.Tools.Enabled() {
 		preparedTools, prepErr := h.prepareToolContext(protocol, req.model, requestID, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), sessionPresent, upstreamBody)
@@ -407,6 +412,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	memoryRequestBody := clientRequestBody
 	loop := h.runAttemptsWithTools(ctx, requestID, req, upstreamBody, originalUpstreamBody, forwardHeaders, auth.Currency, strategy, snap, decision, mode, inputEstimate, outputCap, start, sse, contextPrepared, toolCtx, acpTurn)
 	loop.SessionID = sessionID
+	loop.AnalyticsSessionID = analyticsSessionID
 	if loop.Success != nil && acpTurn != nil && !acpTurn.shadow && acpTurn.applied {
 		loop.Success.Body = newACPTagEchoFilter(protocol).body(loop.Success.Body)
 	}
@@ -487,7 +493,7 @@ func (h *Handler) finalize(
 			CompressionChargeMinor: loop.CompressionChargeMinor,
 		}
 		applyCompressionSettlement(&plan, loop.Compression)
-		plan.UsageStats = usageStatsForSettle(req.model, loop.SessionID, plan.Usage, plan.UpstreamCostMinor)
+		plan.UsageStats = usageStatsForSettle(req.model, loop.AnalyticsSessionID, plan.Usage, plan.UpstreamCostMinor)
 		_, err := h.deps.Billing.Settle(bg, plan)
 		if err != nil {
 			h.log(observability.LevelError, "settle enqueue failed", observability.Fields{
@@ -588,7 +594,7 @@ func (h *Handler) finalizeStream(
 		if sse != nil && sse.capture != nil {
 			assistantText = sse.capture.text()
 		}
-		h.settleStream(ctx, requestID, start, req, auth, reservation, *loop.Stream, inputEstimate, loop.Compression, loop.ToolCharges, loop.CompressionChargeMinor, requestBody, assistantText, loop.SessionID)
+		h.settleStream(ctx, requestID, start, req, auth, reservation, *loop.Stream, inputEstimate, loop.Compression, loop.ToolCharges, loop.CompressionChargeMinor, requestBody, assistantText, loop.AnalyticsSessionID)
 	default:
 		// No SSE byte was written: reuse the non-stream error path. A stream
 		// that failed before its first data line is reconciled, not released,

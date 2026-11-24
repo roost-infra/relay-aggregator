@@ -57,14 +57,18 @@ type streamOutcome struct {
 type loopResult struct {
 	// SessionID is the client's explicit session header, copied onto usage
 	// stats so the console can report cache hit rate per session.
-	SessionID      string
-	Success        *attemptSuccess
-	Stream         *streamOutcome
-	RouteErr       error
-	LastPhase      upstream.Phase
-	LastHTTPStatus int
-	LastUpstreamID string
-	Attempts       []usage.Attempt
+	SessionID string
+	// AnalyticsSessionID is the resolved session for usage analytics and cache
+	// affinity: explicit header > standard carriers (session-id/thread-id/
+	// prompt_cache_key/metadata.user_id). ACP and memory keep using SessionID.
+	AnalyticsSessionID string
+	Success            *attemptSuccess
+	Stream             *streamOutcome
+	RouteErr           error
+	LastPhase          upstream.Phase
+	LastHTTPStatus     int
+	LastUpstreamID     string
+	Attempts           []usage.Attempt
 	// Compression is non-nil only when dual accounting applied. Nil keeps the
 	// legacy settlement path exactly unchanged.
 	Compression *compressionSettlement

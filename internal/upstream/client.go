@@ -53,7 +53,18 @@ var (
 
 // forwardHeaderAllowlist is the fixed set of downstream protocol headers copied
 // to the upstream request. The relay never forwards arbitrary client headers.
-var forwardHeaderAllowlist = []string{"Anthropic-Version", "Anthropic-Beta"}
+var forwardHeaderAllowlist = []string{
+	"Anthropic-Version",
+	"Anthropic-Beta",
+	// Session-affinity carriers coding agents already send. They are forwarded
+	// so upstream cache routing/affinity can use them; nothing else is copied.
+	"Session-Id",
+	"Thread-Id",
+	"Session_id",
+	"X-Session-Id",
+	"X-Conversation-Id",
+	"X-Opencode-Session",
+}
 
 // Additional sentinel errors returned by the HTTP client and its constructor.
 // The contract sentinels (ErrInvalidUpstreamURL, ErrForbiddenAddress,
