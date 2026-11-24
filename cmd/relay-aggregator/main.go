@@ -396,6 +396,9 @@ func buildStack(ctx context.Context, cfg *config.Config, logger observability.Lo
 		Clock:     clock.Real{},
 		ACPStore:  s.acpStore,
 	}
+	if cfg.Platform.RelayPreferences && opts.platformTLS == nil {
+		s.deps.RelayControl = platformClient
+	}
 	s.deps.ContextCompression = s.contextEngine
 	s.deps.Tools = s.tools
 	s.deps.Memory = s.memoryClient

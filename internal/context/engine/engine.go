@@ -141,7 +141,8 @@ type PrepareInput struct {
 	Headers    http.Header
 	// ContextWindow is the current model's context limit (billion-context
 	// defaultConfig(modelContextLimit)). Zero keeps the engine-wide default.
-	ContextWindow int64
+	ContextWindow          int64
+	TargetReductionPercent *int
 }
 
 // Prepared is the engine's per-request state. It is owned by one gateway
@@ -284,6 +285,7 @@ type Prepared struct {
 
 	// Preflight bookkeeping. preflightOverhead memoizes the wire overhead
 	// (system + tools definitions) that never changes across rounds.
+	targetReductionPercent int
 	preflightRound         int
 	preflightOverhead      int64
 	preflightOverheadReady bool
@@ -348,6 +350,9 @@ func (e *Engine) Prepare(ctx context.Context, in PrepareInput) (prepared *Prepar
 		return nil, fmt.Errorf("%w: input tokens %d below min %d", ErrNotEligible, billable.Tokens, e.cfg.MinInputTokens)
 	}
 
+	if in.TargetReductionPercent != nil && (*in.TargetReductionPercent <= 0 || *in.TargetReductionPercent > 100 || !e.preflight.Enabled) {
+		return nil, ErrNotEligible
+	}
 	sessionKey, affinityResolution := e.resolveSessionKey(ctx, in, req)
 	// Shadow mode never rewrites traffic, so the canary gates only live
 	// rewrites. This lets a shadow experiment observe all eligible sessions
@@ -503,6 +508,9 @@ func (e *Engine) Prepare(ctx context.Context, in PrepareInput) (prepared *Prepar
 		measured = p.ContextTokens
 		p.RawContextTokens = measured
 	}
+	if in.TargetReductionPercent != nil {
+		p.targetReductionPercent = *in.TargetReductionPercent
+	}
 	if e.cfg.Shadow {
 		p.Shadow = true
 		p.Body = append([]byte(nil), in.Body...)
@@ -521,7 +529,7 @@ func (e *Engine) Prepare(ctx context.Context, in PrepareInput) (prepared *Prepar
 	}
 	p.Trigger = trigger
 	p.DecisionLadder = core.DecisionLadder(p.State.Nudge.ConsecutiveDecisionFailures)
-	compressAllowed := result.Nudge != nil && result.Nudge.ShouldInject
+	compressAllowed := p.targetReductionPercent == 0 && result.Nudge != nil && result.Nudge.ShouldInject
 
 	// Cache-economics gate (billion-context computeFoldEconomics #359): a fold
 	// that invalidates a cached prefix pays a one-time re-read cost, so only
@@ -597,7 +605,7 @@ func (e *Engine) Prepare(ctx context.Context, in PrepareInput) (prepared *Prepar
 	// trigger does not arm, the request is a pure REUSE turn: the persisted
 	// summary is rendered without tools, so the model cannot re-fold the same
 	// history and break the prefix cache.
-	if (compressAllowed || !p.ReusedFold) && !foldBudgetBlocked {
+	if p.targetReductionPercent == 0 && (compressAllowed || !p.ReusedFold) && !foldBudgetBlocked {
 		tools, injected = injectCompressionTools(req.Tools)
 		debugInjected(sessionKey, tools, injected)
 		if compressAllowed && len(injected) == 0 {
@@ -701,6 +709,14 @@ func (e *Engine) Prepare(ctx context.Context, in PrepareInput) (prepared *Prepar
 		return nil, fmt.Errorf("engine: render request: %w", err)
 	}
 	p.Body = body
+	if p.targetReductionPercent > 0 && p.ReusedFold {
+		_, target, _, _ := e.preflightWindowBands(p)
+		payload := e.PreflightPayloadTokens(p)
+		p.Applied = payload >= target && payload < p.RawInputTokens
+		if !p.Applied {
+			return nil, ErrNotEligible
+		}
+	}
 	e.observePrefix(p, prefixStagePrepare, body)
 	e.observeFoldSeam(p, body)
 	p.render = &preparedRender{
@@ -937,6 +953,9 @@ func (e *Engine) resolveSessionKey(ctx context.Context, in PrepareInput, req *wi
 	hash := in.APIKeyHash
 	if hash == "" && in.APIKey != "" {
 		hash = session.HashAPIKey(in.APIKey)
+	}
+	if in.TargetReductionPercent != nil {
+		hash = session.HashAPIKey(fmt.Sprintf("%s:target:%d", hash, *in.TargetReductionPercent))
 	}
 	legacy := func() session.Key {
 		firstSystem := req.System

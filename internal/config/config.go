@@ -909,11 +909,12 @@ type ServerConfig struct {
 // PlatformConfig describes the existing Kamer platform adapter. Every path is
 // a proposal from docs/integration-contract.md and has not been confirmed.
 type PlatformConfig struct {
-	BaseURL        string        `yaml:"base_url" json:"base_url"`
-	AuthTimeout    time.Duration `yaml:"auth_timeout" json:"auth_timeout"`
-	BillingTimeout time.Duration `yaml:"billing_timeout" json:"billing_timeout"`
-	FailClosed     bool          `yaml:"fail_closed" json:"fail_closed"`
-	Paths          PlatformPaths `yaml:"paths" json:"paths"`
+	RelayPreferences bool          `yaml:"relay_preferences"`
+	BaseURL          string        `yaml:"base_url" json:"base_url"`
+	AuthTimeout      time.Duration `yaml:"auth_timeout" json:"auth_timeout"`
+	BillingTimeout   time.Duration `yaml:"billing_timeout" json:"billing_timeout"`
+	FailClosed       bool          `yaml:"fail_closed" json:"fail_closed"`
+	Paths            PlatformPaths `yaml:"paths" json:"paths"`
 	// ServiceName and ServiceTokenSecretRef authenticate this relay to the
 	// platform's service API. The token is a secret reference, never literal.
 	ServiceName           string `yaml:"service_name" json:"service_name"`

@@ -252,6 +252,9 @@ func (e *Engine) preflightWindowBands(p *Prepared) (window, target, wall int64, 
 		return 0, 0, 0, false
 	}
 	target = int64(math.Round(float64(window) * e.preflight.TargetPct))
+	if p.targetReductionPercent > 0 {
+		target = (p.RawInputTokens*int64(100-p.targetReductionPercent) + 99) / 100
+	}
 	wall = int64(math.Round(float64(window) * e.preflight.WallPct))
 	if target < 1 {
 		target = 1
@@ -597,24 +600,32 @@ func (e *Engine) selectPreflightRanges(p *Prepared, candidates []preflightCandid
 	if batch < 1 {
 		batch = 1
 	}
+	// Stop selecting ranges after their estimated savings reach the requested budget.
+	var expected int64
+	var budget int64
+	if p.targetReductionPercent > 0 {
+		_, target, _, _ := e.preflightWindowBands(p)
+		budget = e.PreflightPayloadTokens(p) - target
+	}
 	// Cache-safe ranges never invalidate the cached prefix: take the largest
 	// ones first.
 	for _, candidate := range candidates {
-		if len(selected) >= batch {
+		if len(selected) >= batch || (budget > 0 && expected >= budget) {
 			break
 		}
-		if candidate.cacheSafe {
+		if candidate.cacheSafe && (budget == 0 || expected+candidate.expected <= budget) {
 			selected = append(selected, candidate)
+			expected += candidate.expected
 		}
 	}
 	// Cache-breaking ranges are admitted only when the round's aggregate
 	// economics clears the invalidation premium (soft band), or unconditionally
 	// in the hard band (the payload is not forwardable otherwise).
 	for _, candidate := range candidates {
-		if len(selected) >= batch {
+		if len(selected) >= batch || (budget > 0 && expected >= budget) {
 			break
 		}
-		if candidate.cacheSafe {
+		if candidate.cacheSafe || (budget > 0 && expected+candidate.expected > budget) {
 			continue
 		}
 		trial := append(append([]preflightCandidate(nil), selected...), candidate)
@@ -622,6 +633,7 @@ func (e *Engine) selectPreflightRanges(p *Prepared, candidates []preflightCandid
 			continue
 		}
 		selected = trial
+		expected += candidate.expected
 	}
 	if len(selected) == 0 {
 		return nil, 0, 0
@@ -1110,6 +1122,7 @@ func (e *Engine) ApplyPreflight(ctx context.Context, p *Prepared, plan *Prefligh
 	savedView := p.ViewMessages
 	savedNudge := p.Nudge
 	savedContextTokens := p.ContextTokens
+	savedRawContextTokens := p.RawContextTokens
 	savedCacheMarks := p.CacheMarks
 	restore := func() {
 		p.State = savedState
@@ -1117,12 +1130,17 @@ func (e *Engine) ApplyPreflight(ctx context.Context, p *Prepared, plan *Prefligh
 		p.ViewMessages = savedView
 		p.Nudge = savedNudge
 		p.ContextTokens = savedContextTokens
+		p.RawContextTokens = savedRawContextTokens
 		p.CacheMarks = savedCacheMarks
 	}
 
 	p.State = state
 	e.refreshWorking(ctx, p)
 	after := e.PreflightPayloadTokens(p)
+	if p.targetReductionPercent > 0 && (after < plan.TargetTokens || after >= before) {
+		restore()
+		return nil, ErrNoPreflight
+	}
 
 	body, renderErr := e.renderPreflightFoldBody(p)
 	if renderErr != nil {

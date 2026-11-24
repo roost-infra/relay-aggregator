@@ -516,6 +516,10 @@ func (c *HTTPPlatformClient) endpoint(template string, vars map[string]string) (
 }
 
 func (c *HTTPPlatformClient) call(ctx context.Context, method, endpoint string, timeout time.Duration, body any) (int, []byte, error) {
+	return c.callWithAuth(ctx, method, endpoint, timeout, body, nil)
+}
+
+func (c *HTTPPlatformClient) callWithAuth(ctx context.Context, method, endpoint string, timeout time.Duration, body any, sign func(*http.Request, []byte) error) (int, []byte, error) {
 	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -542,7 +546,11 @@ func (c *HTTPPlatformClient) call(ctx context.Context, method, endpoint string, 
 	if c.serviceName != "" {
 		request.Header.Set("X-Roost-Service", c.serviceName)
 	}
-	if c.serviceToken != "" {
+	if sign != nil {
+		if err := sign(request, payload); err != nil {
+			return 0, nil, &PlatformError{Kind: PlatformKindUnavailable, Message: "could not sign platform request"}
+		}
+	} else if c.serviceToken != "" {
 		request.Header.Set("X-Service-Token", c.serviceToken)
 	}
 

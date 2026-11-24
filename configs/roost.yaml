@@ -12,6 +12,7 @@ platform:
   auth_timeout: 3s
   billing_timeout: 5s
   fail_closed: true
+  relay_preferences: true
   service_name: relay
   service_token_secret_ref: secret://env/ROOST_RELAY_SERVICE_TOKEN
   paths:
