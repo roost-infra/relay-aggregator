@@ -24,11 +24,16 @@ type RenderResult struct {
 	Upstreams int
 	Models    int
 	// PriceVersion is the billing.price_book version the fragment was generated
-	// from (empty for the operator price table). It is printed by the CLI and
-	// recorded in the generated comment header; the fragment itself carries the
-	// per-model prices, not a version key.
+	// from (empty for the operator price table). The generated fragment carries
+	// it as billing.price_version so the operator does not have to copy it by
+	// hand; the CLI also prints it.
 	PriceVersion string
-	Warnings     []string
+	// PriceBookHash and SettingsVersion are the book's hash (public projection)
+	// and settings snapshot version. They are recorded in the generated comment
+	// header for review/CI comparison; relay does not need them at runtime.
+	PriceBookHash   string
+	SettingsVersion string
+	Warnings        []string
 }
 
 type renderedUpstream struct {
@@ -89,6 +94,22 @@ type renderedModelOut struct {
 type renderedConfig struct {
 	Upstreams []renderedUpstream `yaml:"upstreams"`
 	Models    []renderedModelOut `yaml:"models"`
+	// Billing carries billing.price_version when the fragment was generated
+	// from a price book. It is emitted as its own mapping so the operator merges
+	// it into the existing billing section (and reserve pins the lease to the
+	// exact price book the prices were generated from).
+	Billing *renderedBilling `yaml:"billing,omitempty"`
+}
+
+type renderedBilling struct {
+	PriceVersion string `yaml:"price_version"`
+}
+
+// priceBookMeta is the source's book identity, empty for the operator table.
+type priceBookMeta struct {
+	Version         string
+	Hash            string
+	SettingsVersion string
 }
 
 // pricedModel is the renderer's source-neutral view of one model's prices.
@@ -99,12 +120,16 @@ type pricedModel struct {
 	Peak   []PriceBookWindow
 }
 
-// priceSource resolves one station's model prices.
+// priceSource resolves one station's model prices and, for a price book, the
+// book identity emitted into the fragment.
 type priceSource interface {
 	priced(stationID, model string) (pricedModel, bool)
+	meta() priceBookMeta
 }
 
 type priceTableSource struct{ table *PriceTable }
+
+func (priceTableSource) meta() priceBookMeta { return priceBookMeta{} }
 
 func (s priceTableSource) priced(stationID, model string) (pricedModel, bool) {
 	price, ok := s.table.Lookup(stationID, model)
@@ -115,6 +140,10 @@ func (s priceTableSource) priced(stationID, model string) (pricedModel, bool) {
 }
 
 type priceBookSource struct{ book *PriceBook }
+
+func (s priceBookSource) meta() priceBookMeta {
+	return priceBookMeta{Version: s.book.Version, Hash: s.book.Hash, SettingsVersion: s.book.SettingsVersion}
+}
 
 func (s priceBookSource) priced(_ string, model string) (pricedModel, bool) {
 	resolved, ok := s.book.Lookup(model)
@@ -145,16 +174,15 @@ func RenderConfigFromBook(reports []Report, book *PriceBook, opts RenderOptions)
 	if book == nil {
 		return RenderResult{}, fmt.Errorf("discovery: render: a price book is required")
 	}
-	result, err := renderReports(reports, priceBookSource{book: book}, opts)
-	if err != nil {
-		return result, err
-	}
-	result.PriceVersion = book.Version
-	return result, nil
+	return renderReports(reports, priceBookSource{book: book}, opts)
 }
 
 func renderReports(reports []Report, prices priceSource, opts RenderOptions) (RenderResult, error) {
 	result := RenderResult{}
+	meta := prices.meta()
+	result.PriceVersion = meta.Version
+	result.PriceBookHash = meta.Hash
+	result.SettingsVersion = meta.SettingsVersion
 	if strings.TrimSpace(opts.Currency) == "" {
 		return result, fmt.Errorf("discovery: render: currency is required")
 	}
@@ -267,6 +295,11 @@ func renderReports(reports []Report, prices priceSource, opts RenderOptions) (Re
 		}
 		cfg.Models = append(cfg.Models, out)
 	}
+	if meta.Version != "" {
+		// Independent top-level field: the operator merges it into the existing
+		// billing section so reserve sends the matching price_version.
+		cfg.Billing = &renderedBilling{PriceVersion: meta.Version}
+	}
 	result.Upstreams = len(cfg.Upstreams)
 	result.Models = len(cfg.Models)
 
@@ -279,8 +312,15 @@ func renderReports(reports []Report, prices priceSource, opts RenderOptions) (Re
 	buf.WriteString("# - secret_ref values use secret://env/<KEY_ENV>; set those environment variables.\n")
 	if result.PriceVersion != "" {
 		buf.WriteString("# - price book version: " + result.PriceVersion + "\n")
-		buf.WriteString("#   set billing.price_version: \"" + result.PriceVersion + "\" in configs/aggregator.yaml so\n")
-		buf.WriteString("#   reserve pins the lease to this version.\n")
+		if result.PriceBookHash != "" {
+			buf.WriteString("# - price book hash (public projection): " + result.PriceBookHash + "\n")
+		}
+		if result.SettingsVersion != "" {
+			buf.WriteString("# - settings version: " + result.SettingsVersion + "\n")
+		}
+		buf.WriteString("# - the billing.price_version key below must be merged into the existing\n")
+		buf.WriteString("#   billing section of configs/aggregator.yaml (reserve sends it as the lease\n")
+		buf.WriteString("#   price_version).\n")
 	}
 	buf.WriteString("# - Merge these upstreams/models into configs/aggregator.yaml.\n")
 	for _, warning := range result.Warnings {

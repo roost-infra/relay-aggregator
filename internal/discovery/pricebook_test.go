@@ -81,8 +81,8 @@ func TestParseInternalPriceBookObjectComponents(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePriceBook: %v", err)
 	}
-	if book.Version != "2026-11-25.1" || len(book.Models) != 2 {
-		t.Fatalf("book = version %q models %d", book.Version, len(book.Models))
+	if book.Version != "2026-11-25.1" || book.SettingsVersion != "2026-11-25.1" || len(book.Models) != 2 {
+		t.Fatalf("book = version %q settings %q models %d", book.Version, book.SettingsVersion, len(book.Models))
 	}
 	model, ok := book.Lookup("claude-3-5-sonnet")
 	if !ok {
@@ -168,16 +168,26 @@ func TestRenderConfigFromBookGeneratesRetailAndCost(t *testing.T) {
 	if !strings.Contains(result.YAML, "peak_windows") {
 		t.Fatalf("generated fragment lacks the model peak windows:\n%s", result.YAML)
 	}
+	if !strings.Contains(result.YAML, "billing:\n  price_version:") {
+		t.Fatalf("generated fragment lacks billing.price_version:\n%s", result.YAML)
+	}
 
 	var fragment struct {
 		Upstreams []config.UpstreamConfig `yaml:"upstreams"`
 		Models    []config.ModelConfig    `yaml:"models"`
+		Billing   config.BillingConfig    `yaml:"billing"`
 	}
 	if err := yaml.Unmarshal([]byte(result.YAML), &fragment); err != nil {
 		t.Fatalf("parse fragment: %v\n%s", err, result.YAML)
 	}
 	if len(fragment.Upstreams) != 2 {
 		t.Fatalf("upstreams = %d", len(fragment.Upstreams))
+	}
+	if fragment.Billing.PriceVersion != "2026-11-25.1" {
+		t.Fatalf("billing.price_version = %q, want the price book version", fragment.Billing.PriceVersion)
+	}
+	if !strings.Contains(result.YAML, "sha256:abc") {
+		t.Fatalf("generated fragment lacks the price book hash comment:\n%s", result.YAML)
 	}
 	var mini *config.UpstreamModelConfig
 	for i := range fragment.Upstreams[0].Models {
@@ -206,6 +216,7 @@ func TestRenderConfigFromBookGeneratesRetailAndCost(t *testing.T) {
 	}
 	cfg.Upstreams = append(cfg.Upstreams, fragment.Upstreams...)
 	cfg.Models = append(cfg.Models, fragment.Models...)
+	cfg.Billing.PriceVersion = fragment.Billing.PriceVersion
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("merged configuration rejected by validator: %v", err)
 	}

@@ -22,9 +22,10 @@ import (
 // an http(s) URL. It never contains secrets: the optional service token is read
 // from a flag or the environment and only ever sent as a bearer header.
 type PriceBook struct {
-	Version string           `yaml:"version" json:"version"`
-	Hash    string           `yaml:"hash" json:"hash"`
-	Models  []PriceBookModel `yaml:"models" json:"models"`
+	Version         string           `yaml:"version" json:"version"`
+	SettingsVersion string           `yaml:"settings_version" json:"settings_version"`
+	Hash            string           `yaml:"hash" json:"hash"`
+	Models          []PriceBookModel `yaml:"models" json:"models"`
 	// Source records where the book was loaded from (file path or URL) for the
 	// generated comment header.
 	Source string `yaml:"-" json:"-"`

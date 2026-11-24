@@ -241,7 +241,7 @@ go run ./cmd/relay-aggregator --simulate --config configs/aggregator.example.yam
 - 可选 `GET {origin}/api/pricing`：只报告 NewAPI/OneAPI 风格的 `model_ratio`/`completion_ratio` 等原始元数据，**不**把 ratio 自动换算成计费价。
 - 可选 `--test-chat`：发一条 `max_tokens` 很小的 chat completion，验证站点真实可用并记录延迟/token。
 - `--prices` 运营方价格表 + `--out`：生成只包含「已定价模型」的 `upstreams`/`models` YAML 片段；未定价模型只在警告里出现，不会以 0 价格进入路由。
-- `--price-book <url|file>`（billing V2）：直接读取控制台内部价格书（JSON/YAML，含 retail 与 CNY cost；HTTP 可用 `--price-book-token` 或 `ROOST_PRICE_BOOK_TOKEN` 认证）。组件对象形状（`{retail_minor_per_million, cost_minor_per_million, cost_currency}`）与公开投影的数字形状都接受。生成规则：`*_minor_per_million` = retail、`cost_*_minor_per_million` = cost（仅输出配置过的组件，缺省 = retail）、`currency: CREDIT`、`pricing_mode: retail` 且**不生成** `downstream_multiplier_bps`；价格书的 tiers/peak 写入 `models[]` 的 `tiers`/`peak_windows`。片段注释带 price book version/hash，并提示在 `billing.price_version` 写入同一版本。
+- `--price-book <url|file>`（billing V2）：直接读取控制台内部价格书（JSON/YAML，含 retail 与 CNY cost；HTTP 可用 `--price-book-token` 或 `ROOST_PRICE_BOOK_TOKEN` 认证）。组件对象形状（`{retail_minor_per_million, cost_minor_per_million, cost_currency}`）与公开投影的数字形状都接受。生成规则：`*_minor_per_million` = retail、`cost_*_minor_per_million` = cost（仅输出配置过的组件，缺省 = retail）、`currency: CREDIT`、`pricing_mode: retail` 且**不生成** `downstream_multiplier_bps`；价格书的 tiers/peak 写入 `models[]` 的 `tiers`/`peak_windows`。片段注释带 price book version/hash/settings_version，并直接输出顶层 `billing.price_version`（合并进现有 `billing` 段），reserve 时原样发送以锁定 lease 版本。
 
 安全：探测使用与 upstream 客户端相同的 https/SSRF/DNS rebinding 防护，不跟随重定向，错误信息会截断并脱敏 `sk-`/`Bearer`；密钥只从环境变量读取。
 

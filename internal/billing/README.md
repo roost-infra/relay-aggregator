@@ -68,7 +68,7 @@ base URL 只允许 https（simulate 用的回环主机允许 http）；不跟随
 
 ## Billing V2（settle v2 / 版本锁 / 成本口径）
 
-- **价格版本**：reserve 可选发送 `billing.price_version`（配置键 `billing.price_version`，由 `relay-discover --price-book` 的 version 决定）；平台在 lease 上记录并回传 `price_version`/`settings_version`，本包写入 `usage.Request`，settle 时原样回传。版本不一致由平台返回 409 `price_version_mismatch`，本包不重试。
+- **价格版本**：reserve 可选发送 `billing.price_version`（配置键 `billing.price_version`；`relay-discover --price-book` 会把 book 的 version 直接写入生成片段的 `billing.price_version`）；平台在 lease 上记录并回传 `price_version`/`settings_version`，本包写入 `usage.Request`，settle 时原样回传。版本不一致由平台返回 409 `price_version_mismatch`，本包不重试。
 - **有效金额**：客户端按 **retail** 价（`upstreams[].models[].*_minor_per_million`）计费；`upstream_cost_minor` 按 **cost** 价（`cost_*_minor_per_million`，缺省 = retail）计算。`SettlePlan.CostPrice`/`CostRateCard` 缺省时 cost 回落 retail，旧配置毛利口径不变。
 - **settle v2 payload**（附加，不替换旧字段）：`model`、`upstream_id`、`started_at`、`price_version`、契约 token `usage {input,output,cache_read,cache_write}`、`basis {mode,before_input_tokens,after_input_tokens,summary_cost_minor,cache_loss_minor}`，同时保留 `amount_minor` 供过渡期比对（平台重算不一致返回 409 `amount_mismatch`）。旧统计对象改名 `usage_stats` 继续发送；没有 v2 事实时保持旧 wire shape。
 - **409 mismatch 处理**：`amount_mismatch` / `price_version_mismatch` 都终止该 outbox 行（不重发、不重复转发），落对应 reconciliation kind，并以 code 作为指标标签。

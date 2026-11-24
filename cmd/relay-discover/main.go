@@ -109,6 +109,12 @@ func main() {
 		fmt.Printf("\nwrote %d upstreams / %d models to %s\n", rendered.Upstreams, rendered.Models, *outPath)
 		if rendered.PriceVersion != "" {
 			fmt.Printf("  price book version: %s\n", rendered.PriceVersion)
+			if rendered.PriceBookHash != "" {
+				fmt.Printf("  price book hash: %s\n", rendered.PriceBookHash)
+			}
+			if rendered.SettingsVersion != "" {
+				fmt.Printf("  settings version: %s\n", rendered.SettingsVersion)
+			}
 		}
 		for _, warning := range rendered.Warnings {
 			fmt.Println("  note:", warning)
