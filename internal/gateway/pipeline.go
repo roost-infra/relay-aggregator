@@ -22,6 +22,15 @@ import (
 	"github.com/JingxuanC/relay-aggregator/internal/usage"
 )
 
+// settleContext detaches settlement work from the downstream request's
+// cancellation while preserving request-scoped values. The internal zero-bill
+// marker rides on ctx; switching to context.Background() silently dropped it,
+// so internal calls were reserved as synthetic reservations and then enqueued
+// for settlement against the platform, which has no such lease.
+func settleContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+}
+
 // handleChat implements POST /v1/chat/completions.
 func (h *Handler) handleChat(w http.ResponseWriter, r *http.Request) {
 	h.handle(w, r, upstream.ProtocolChat)
@@ -445,7 +454,7 @@ func (h *Handler) finalize(
 	loop loopResult,
 	requestBody []byte,
 ) {
-	bg, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	bg, cancel := settleContext(ctx)
 	defer cancel()
 	_ = ctx
 
@@ -568,7 +577,7 @@ func (h *Handler) finalizeStream(
 		if sse != nil && sse.capture != nil {
 			assistantText = sse.capture.text()
 		}
-		h.settleStream(requestID, start, req, auth, reservation, *loop.Stream, inputEstimate, loop.Compression, loop.ToolCharges, loop.CompressionChargeMinor, requestBody, assistantText, loop.SessionID)
+		h.settleStream(ctx, requestID, start, req, auth, reservation, *loop.Stream, inputEstimate, loop.Compression, loop.ToolCharges, loop.CompressionChargeMinor, requestBody, assistantText, loop.SessionID)
 	default:
 		// No SSE byte was written: reuse the non-stream error path. A stream
 		// that failed before its first data line is reconciled, not released,
@@ -581,6 +590,7 @@ func (h *Handler) finalizeStream(
 // writes nothing to the ResponseWriter: the SSE body (if any) is already on the
 // wire and must not be replaced by an error envelope.
 func (h *Handler) settleStream(
+	ctx context.Context,
 	requestID string,
 	start time.Time,
 	req *relayRequest,
@@ -595,7 +605,7 @@ func (h *Handler) settleStream(
 	assistantText string,
 	sessionID string,
 ) {
-	bg, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	bg, cancel := settleContext(ctx)
 	defer cancel()
 
 	tokenUsage := stream.Usage
