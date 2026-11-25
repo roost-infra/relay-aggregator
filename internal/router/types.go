@@ -22,6 +22,7 @@ var (
 // Decision reason values used as metric labels.
 const (
 	ReasonSelected           = "selected"
+	ReasonCacheAffinity      = "cache_affinity"
 	ReasonPriceUnavailable   = "price_unavailable"
 	ReasonNoEligibleUpstream = "no_eligible_upstream"
 )
@@ -42,6 +43,14 @@ type Request struct {
 	// failed for this request and must not be selected again while retrying.
 	// The decider only reads it; callers must not mutate it after passing it.
 	ExcludeUpstreams []string
+	// CacheKey is the request's cache_prefix_key (the forwarded prompt
+	// prefix hash). It is consulted only when CacheAffinity is true.
+	CacheKey string
+	// CacheAffinity asks the router to select among the otherwise eligible
+	// candidates by rendezvous (consistent) hashing over CacheKey instead of
+	// the strategy's primary ranking. The same key keeps an upstream across
+	// retries and requests; a different key is spread deterministically.
+	CacheAffinity bool
 }
 
 // Snapshot is the immutable routing input: catalog, health and policy

@@ -140,6 +140,7 @@ func applyDefaults(c *Config, root *yaml.Node) {
 	if !hasPath(root, "storage", "backend") {
 		c.Storage.Backend = StorageBackendMemory
 	}
+	applyCacheIdentityDefaults(c, root)
 	applyContextCompressionDefaults(c, root)
 	applyACPDDefaults(c, root)
 	applyTokenizerDefaults(c, root)
@@ -170,6 +171,37 @@ func applyDefaults(c *Config, root *yaml.Node) {
 		cb.HalfOpenSuccesses = defaultHalfOpenSuccesses
 	}
 	c.Routing.CircuitBreaker = cb
+}
+
+// applyCacheIdentityDefaults fills every omitted cache_identity field. The
+// section is optional; absent keys keep the documented defaults. The two
+// behavior-changing switches stay false unless an operator writes them.
+func applyCacheIdentityDefaults(c *Config, root *yaml.Node) {
+	defaults := DefaultCacheIdentityConfig()
+	if !hasPath(root, "cache_identity") {
+		c.CacheIdentity = defaults
+		return
+	}
+	ci := c.CacheIdentity
+	if !hasPath(root, "cache_identity", "anonymous_session") {
+		ci.AnonymousSession = defaults.AnonymousSession
+	}
+	if !hasPath(root, "cache_identity", "cache_prefix_key") {
+		ci.CachePrefixKey = defaults.CachePrefixKey
+	}
+	if !hasPath(root, "cache_identity", "prefix_messages") {
+		ci.PrefixMessages = defaults.PrefixMessages
+	}
+	if !hasPath(root, "cache_identity", "upstream_affinity") {
+		ci.UpstreamAffinity = defaults.UpstreamAffinity
+	}
+	if !hasPath(root, "cache_identity", "auto_cache_control") {
+		ci.AutoCacheControl = defaults.AutoCacheControl
+	}
+	if !hasPath(root, "cache_identity", "auto_cache_control_canary_pct") {
+		ci.AutoCacheControlCanaryPct = defaults.AutoCacheControlCanaryPct
+	}
+	c.CacheIdentity = ci
 }
 
 // applyContextCompressionDefaults fills every omitted context_compression field.

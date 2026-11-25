@@ -144,6 +144,8 @@ func (h *Handler) runAttempts(
 				Deadline:            deadlineOf(ctx),
 				RequestStartedAt:    requestStart,
 				ExcludeUpstreams:    excluded,
+				CacheKey:            req.cacheKey,
+				CacheAffinity:       h.cacheAffinityEnabled(),
 			})
 			if err != nil {
 				result.RouteErr = err
@@ -163,6 +165,15 @@ func (h *Handler) runAttempts(
 				return result
 			}
 			body = rewritten
+		}
+		// The injector is idempotent and runs per attempt so a follow-up body
+		// built by the tool/compression loops is covered too. The cache key is
+		// recomputed from the exact bytes this attempt forwards.
+		body = h.maybeInjectCacheControl(req, body)
+		attemptCacheKey := h.cachePrefixKey(req.protocol, body, req.model)
+		if attemptCacheKey != "" {
+			// Keep retry routing on the exact prefix this attempt forwards.
+			req.cacheKey = attemptCacheKey
 		}
 		if i == 0 {
 			h.transition(ctx, requestID, usage.RequestAttemptInProgress, "")
@@ -217,6 +228,7 @@ func (h *Handler) runAttempts(
 		}
 		finished := h.now()
 		rec := h.attemptRecord(requestID, attemptID, up, req.model, out, started, finished)
+		rec.CachePrefixKey = attemptCacheKey
 		// Resolve the tier and peak price from the actual prompt tokens and the
 		// original request start. Both the recorded upstream cost and the
 		// settlement plan use this price.

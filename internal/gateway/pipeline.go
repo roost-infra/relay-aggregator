@@ -203,6 +203,17 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 	// metadata.user_id, ...) instead of requiring the Roost header. ACP and
 	// memory keep using the explicit header above.
 	analyticsSessionID, _ := deriveSessionIdentity(r, raw, h.memorySessionHeader())
+	// Anonymous prefix fallback: only when no explicit/standard carrier
+	// exists. It is analytics attribution only; ACP/memory precedence and the
+	// compression session key are untouched. The resolver is process-local and
+	// LRU-bounded.
+	if analyticsSessionID == "" && h.cacheResolver != nil && h.deps.Config.CacheIdentity.AnonymousSession {
+		analyticsSessionID = h.anonymousSessionID(ctx, protocol, raw, session.ChainScope{
+			OrgID:      auth.SubjectRef,
+			APIKeyHash: session.HashAPIKey(apiKey),
+		})
+	}
+	req.sessionID = analyticsSessionID
 	var toolCtx *relayToolContext
 	if h.deps.Tools != nil && h.deps.Tools.Enabled() {
 		preparedTools, prepErr := h.prepareToolContext(protocol, req.model, requestID, auth.SubjectRef, memoryPrincipal(auth.UserID, apiKey), sessionPresent, upstreamBody)
@@ -270,6 +281,16 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 			}
 		}
 	}
+
+	// Cache-facing request metadata is computed from the body that is about to
+	// be routed. The injector runs before routing so an injected breakpoint is
+	// part of the exact forwarded prefix; the key canonicalization ignores
+	// cache_control, so the marker placement never fragments affinity.
+	if h.deps.Config.CacheIdentity.AutoCacheControl {
+		upstreamBody = h.maybeInjectCacheControl(req, upstreamBody)
+		originalUpstreamBody = h.maybeInjectCacheControl(req, originalUpstreamBody)
+	}
+	req.cacheKey = h.cachePrefixKey(protocol, upstreamBody, req.model)
 
 	mode, reserveMinor, apiErr := h.reservationQuote(modelCfg, auth.Currency, inputEstimate, outputCap, start)
 	if apiErr != nil {
@@ -353,6 +374,8 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request, protocol upstre
 		MaxOutputTokens:     outputCap,
 		Deadline:            deadlineOf(ctx),
 		RequestStartedAt:    start,
+		CacheKey:            req.cacheKey,
+		CacheAffinity:       h.cacheAffinityEnabled(),
 	})
 	if routeErr != nil {
 		apiErr := routeAPIError(routeErr)
@@ -501,7 +524,7 @@ func (h *Handler) finalize(
 			CompressionChargeMinor: loop.CompressionChargeMinor,
 		}
 		applyCompressionSettlement(&plan, loop.Compression)
-		plan.UsageStats = usageStatsForSettle(req.model, loop.AnalyticsSessionID, plan.Usage, plan.UpstreamCostMinor)
+		plan.UsageStats = usageStatsForSettle(req.model, loop.AnalyticsSessionID, statsUsageForPlan(plan), plan.UpstreamCostMinor)
 		_, err := h.deps.Billing.Settle(bg, plan)
 		if err != nil {
 			h.log(observability.LevelError, "settle enqueue failed", observability.Fields{
@@ -672,7 +695,7 @@ func (h *Handler) settleStream(
 		CompressionChargeMinor: compressionChargeMinor,
 	}
 	applyCompressionSettlement(&plan, compression)
-	plan.UsageStats = usageStatsForSettle(req.model, sessionID, plan.Usage, plan.UpstreamCostMinor)
+	plan.UsageStats = usageStatsForSettle(req.model, sessionID, statsUsageForPlan(plan), plan.UpstreamCostMinor)
 	_, err := h.deps.Billing.Settle(bg, plan)
 	if err != nil {
 		h.log(observability.LevelError, "stream settle enqueue failed", observability.Fields{

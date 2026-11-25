@@ -153,16 +153,21 @@ type Request struct {
 
 // Attempt is one upstream attempt fact.
 type Attempt struct {
-	AttemptID         string
-	RequestID         string
-	UpstreamID        string
-	Model             string
-	Phase             AttemptPhase
-	HTTPStatus        int
-	InputTokens       int64
-	OutputTokens      int64
-	CacheReadTokens   int64
-	CacheWriteTokens  int64
+	AttemptID        string
+	RequestID        string
+	UpstreamID       string
+	Model            string
+	Phase            AttemptPhase
+	HTTPStatus       int
+	InputTokens      int64
+	OutputTokens     int64
+	CacheReadTokens  int64
+	CacheWriteTokens int64
+	// CachePrefixKey is the exact forwarded prompt-prefix hash used for
+	// upstream cache affinity. It is a local audit field for now: the attempts
+	// table has no column for it yet, so it survives in the in-memory store
+	// and in process, but a Postgres restart does not replay it.
+	CachePrefixKey    string
 	UpstreamCostMinor *int64
 	CostStatus        CostStatus
 	ErrorClass        string

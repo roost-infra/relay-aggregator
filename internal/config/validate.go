@@ -28,6 +28,7 @@ func (c *Config) Validate() error {
 	p.validatePlatform(c)
 	p.validateBilling(c)
 	p.validateRouting(c)
+	p.validateCacheIdentity(c)
 	p.validateStream(c)
 	p.validateStorage(c)
 	p.validateContextCompression(c)
@@ -182,6 +183,17 @@ func (p *problems) validateRouting(c *Config) {
 	}
 	p.validateCircuitBreaker(&r.CircuitBreaker)
 	p.validateLatencyWeights(c)
+}
+
+// validateCacheIdentity checks the cache-identity rollout knobs.
+func (p *problems) validateCacheIdentity(c *Config) {
+	ci := c.CacheIdentity
+	if ci.PrefixMessages < 1 || ci.PrefixMessages > 512 {
+		p.addf("cache_identity.prefix_messages: must be within [1, 512], got %d", ci.PrefixMessages)
+	}
+	if ci.AutoCacheControlCanaryPct < 0 || ci.AutoCacheControlCanaryPct > 100 {
+		p.addf("cache_identity.auto_cache_control_canary_pct: must be within [0, 100], got %d", ci.AutoCacheControlCanaryPct)
+	}
 }
 
 func (p *problems) validateCircuitBreaker(cb *CircuitBreakerConfig) {

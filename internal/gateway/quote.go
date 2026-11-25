@@ -107,6 +107,18 @@ func usageOf(t upstream.TokenUsage) pricing.Usage {
 	return pricing.Usage{Input: t.Input, Output: t.Output, CacheRead: t.CacheRead, CacheWrite: t.CacheWrite}
 }
 
+// statsUsageForPlan selects the token view reported in usage_stats. For a
+// compressed settlement the console needs the actual upstream meter (including
+// cache_read/cache_write), not the charge view: the cache-hit denominator must
+// reflect what the provider actually served. A non-compressed plan keeps its
+// single usage object unchanged.
+func statsUsageForPlan(plan billing.SettlePlan) pricing.Usage {
+	if plan.UpstreamUsage != nil {
+		return *plan.UpstreamUsage
+	}
+	return plan.Usage
+}
+
 // usageStatsForSettle builds the optional per-settlement usage object from the
 // final usage used to price the settlement. After compression is applied,
 // used is exactly the usage the money was computed from (billable or upstream

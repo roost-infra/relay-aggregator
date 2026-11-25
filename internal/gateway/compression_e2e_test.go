@@ -295,12 +295,18 @@ func assertCompressionContract(t *testing.T, h *harness, plan billing.SettlePlan
 	if plan.UsageStats == nil {
 		t.Fatal("compressed settle plan lacks usage stats")
 	}
+	// usage_stats reports the actual upstream meter for a compressed request
+	// (the cache-hit denominator must be what the provider served), not the
+	// pre-compression charge view.
+	if plan.UpstreamUsage == nil {
+		t.Fatal("compressed settle plan lacks upstream usage")
+	}
 	if plan.UsageStats.Model != "placeholder-chat" || plan.UsageStats.Requests != 1 ||
-		plan.UsageStats.InputTokens != plan.Usage.Input ||
-		plan.UsageStats.OutputTokens != plan.Usage.Output ||
-		plan.UsageStats.CacheReadTokens != plan.Usage.CacheRead ||
-		plan.UsageStats.CacheWriteTokens != plan.Usage.CacheWrite {
-		t.Fatalf("compressed usage stats = %+v, want model placeholder-chat and charge usage %+v", plan.UsageStats, plan.Usage)
+		plan.UsageStats.InputTokens != plan.UpstreamUsage.Input ||
+		plan.UsageStats.OutputTokens != plan.UpstreamUsage.Output ||
+		plan.UsageStats.CacheReadTokens != plan.UpstreamUsage.CacheRead ||
+		plan.UsageStats.CacheWriteTokens != plan.UpstreamUsage.CacheWrite {
+		t.Fatalf("compressed usage stats = %+v, want model placeholder-chat and upstream usage %+v", plan.UsageStats, plan.UpstreamUsage)
 	}
 	usageRaw, ok := settleBody["usage"]
 	if !ok {
@@ -331,8 +337,8 @@ func assertCompressionContract(t *testing.T, h *harness, plan billing.SettlePlan
 	}
 	if statsWire["model"] != "placeholder-chat" ||
 		statsWire["requests"] != float64(1) ||
-		statsWire["input_tokens"] != float64(plan.Usage.Input) ||
-		statsWire["output_tokens"] != float64(plan.Usage.Output) {
+		statsWire["input_tokens"] != float64(plan.UpstreamUsage.Input) ||
+		statsWire["output_tokens"] != float64(plan.UpstreamUsage.Output) {
 		t.Fatalf("platform usage_stats = %+v, want stats %+v", statsWire, plan.UsageStats)
 	}
 }

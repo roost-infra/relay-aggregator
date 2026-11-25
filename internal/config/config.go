@@ -90,8 +90,12 @@ type Config struct {
 	Platform PlatformConfig `yaml:"platform" json:"platform"`
 	Billing  BillingConfig  `yaml:"billing" json:"billing"`
 	Routing  RoutingConfig  `yaml:"routing" json:"routing"`
-	Stream   StreamConfig   `yaml:"stream" json:"stream"`
-	Storage  StorageConfig  `yaml:"storage" json:"storage"`
+	// CacheIdentity configures cache-facing identity: the anonymous prefix
+	// session fallback, the cache_prefix_key and the optional upstream
+	// affinity / Anthropic cache_control breakpoint injector.
+	CacheIdentity CacheIdentityConfig `yaml:"cache_identity" json:"cache_identity"`
+	Stream        StreamConfig        `yaml:"stream" json:"stream"`
+	Storage       StorageConfig       `yaml:"storage" json:"storage"`
 	// ContextCompression configures the optional context-compression engine.
 	// Its zero value is fully disabled; defaults are applied while parsing.
 	ContextCompression ContextCompressionConfig `yaml:"context_compression" json:"context_compression"`
@@ -957,6 +961,48 @@ type RoutingConfig struct {
 	BackoffMax       time.Duration        `yaml:"backoff_max" json:"backoff_max"`
 	CircuitBreaker   CircuitBreakerConfig `yaml:"circuit_breaker" json:"circuit_breaker"`
 	LatencyWeights   LatencyWeightsConfig `yaml:"latency_weights" json:"latency_weights"`
+}
+
+// CacheIdentityConfig configures cache-facing identity. It is deliberately
+// independent of context compression: the anonymous prefix fallback is used for
+// analytics attribution even when no compression lane is active.
+//
+// Defaults: anonymous_session=true, cache_prefix_key=true,
+// prefix_messages=16, upstream_affinity=false, auto_cache_control=false,
+// auto_cache_control_canary_pct=0. Both behavior-changing switches (upstream
+// affinity and cache_control injection) are off by default.
+type CacheIdentityConfig struct {
+	// AnonymousSession enables the content-prefix fallback for analytics
+	// session attribution when no explicit/standard session carrier exists.
+	AnonymousSession bool `yaml:"anonymous_session" json:"anonymous_session"`
+	// CachePrefixKey enables computing the forwarded-prefix hash stored on
+	// attempts and used for upstream affinity.
+	CachePrefixKey bool `yaml:"cache_prefix_key" json:"cache_prefix_key"`
+	// PrefixMessages is the number of leading messages hashed into the key.
+	PrefixMessages int `yaml:"prefix_messages" json:"prefix_messages"`
+	// UpstreamAffinity enables rendezvous (consistent) hashing over the
+	// eligible upstream candidates using the cache prefix key. Off by default
+	// so routing cost/priority policy is unchanged until an operator opts in.
+	UpstreamAffinity bool `yaml:"upstream_affinity" json:"upstream_affinity"`
+	// AutoCacheControl enables the Anthropic ephemeral breakpoint injector.
+	// It only ever runs on a body that carries no cache_control at all.
+	AutoCacheControl bool `yaml:"auto_cache_control" json:"auto_cache_control"`
+	// AutoCacheControlCanaryPct is the deterministic rollout percentage in
+	// [0,100]. 0 or 100 means every enabled session (the feature flag is the
+	// master switch); 1..99 selects a stable subset by session id.
+	AutoCacheControlCanaryPct int `yaml:"auto_cache_control_canary_pct" json:"auto_cache_control_canary_pct"`
+}
+
+// DefaultCacheIdentityConfig returns the documented defaults.
+func DefaultCacheIdentityConfig() CacheIdentityConfig {
+	return CacheIdentityConfig{
+		AnonymousSession:          true,
+		CachePrefixKey:            true,
+		PrefixMessages:            16,
+		UpstreamAffinity:          false,
+		AutoCacheControl:          false,
+		AutoCacheControlCanaryPct: 0,
+	}
 }
 
 // StreamConfig controls server-sent-event forwarding for chat completions.

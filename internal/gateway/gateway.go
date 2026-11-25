@@ -7,6 +7,7 @@ import (
 
 	"github.com/JingxuanC/relay-aggregator/internal/acpstore"
 	"github.com/JingxuanC/relay-aggregator/internal/billing"
+	"github.com/JingxuanC/relay-aggregator/internal/cacheid"
 	"github.com/JingxuanC/relay-aggregator/internal/clock"
 	"github.com/JingxuanC/relay-aggregator/internal/config"
 	"github.com/JingxuanC/relay-aggregator/internal/context/engine"
@@ -61,6 +62,9 @@ type Handler struct {
 	// acp is non-nil only when acp.enabled=true. It owns session state, the
 	// per-key turn lease and the transform adapter.
 	acp *acpRuntime
+	// cacheResolver is the anonymous content-prefix fallback for analytics
+	// session attribution. Nil when cache_identity.anonymous_session=false.
+	cacheResolver *cacheid.SessionResolver
 }
 
 // NewHandler validates dependencies and builds the handler.
@@ -104,6 +108,11 @@ func NewHandler(deps Deps) (*Handler, error) {
 		subjects:      newSubjectLimiter(deps.Config.Server.MaxInFlightPerSubject),
 	}
 	h.summaryProvider = h.buildSummaryProvider()
+	if deps.Config.CacheIdentity.AnonymousSession {
+		// The chain store is process-local and LRU-bounded on purpose: this
+		// fallback only attributes analytics, never compression state.
+		h.cacheResolver = cacheid.NewSessionResolver(nil, cacheid.DefaultSessionChainTTL)
+	}
 	if deps.Config.ACP.Enabled {
 		runtime, err := newACPRuntime(deps.Config.ACP, deps.ACPStore)
 		if err != nil {

@@ -465,14 +465,16 @@ func (e *Engine) recordUpstreamUsage(ctx context.Context, p *Prepared, usage Usa
 
 // cacheReadRatio approximates the provider's cached-input share. Chat and
 // Responses report cached tokens inside Input; Anthropic reports them as a
-// separate component, so both shapes are handled without double counting.
+// separate component, so both shapes are handled without double counting. In
+// the exclusive (Anthropic) shape the denominator is the full prompt meter:
+// uncached input + cache read + cache write.
 func cacheReadRatio(u Usage) float64 {
 	if u.CacheRead <= 0 {
 		return 0
 	}
 	denominator := u.Input
 	if u.CacheRead > u.Input {
-		denominator = u.Input + u.CacheRead
+		denominator = u.Input + u.CacheRead + u.CacheWrite
 	}
 	if denominator <= 0 {
 		return 0

@@ -1,7 +1,9 @@
 package router
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"math"
@@ -134,6 +136,10 @@ func (d *decider) Decide(ctx context.Context, snap Snapshot, req Request) (Decis
 		return Decision{}, ErrNoEligibleUpstream
 	}
 
+	if req.CacheAffinity && req.CacheKey != "" {
+		return chooseCacheAffinity(candidates, req.CacheKey, strategy), nil
+	}
+
 	switch strategy {
 	case config.StrategyCheapest:
 		return chooseCheapest(candidates, strategy), nil
@@ -142,6 +148,41 @@ func (d *decider) Decide(ctx context.Context, snap Snapshot, req Request) (Decis
 	default:
 		return chooseLatencyAware(candidates, strategy, snap.LatencyWeights)
 	}
+}
+
+// chooseCacheAffinity applies rendezvous (highest-random-weight) hashing over
+// the eligible candidates. Each candidate gets a stable score from
+// hash(cacheKey + NUL + upstreamID); the highest score wins. Adding or removing
+// an unhealthy upstream only remaps the keys owned by that upstream, and the
+// same key always lands on the same upstream. Hash ties fall back to the
+// strategy's normal tie-break (success rate, priority, id) so the decision is
+// never random.
+func chooseCacheAffinity(candidates []candidate, cacheKey, strategy string) Decision {
+	winner := candidates[0]
+	best := affinityScore(cacheKey, winner.upstream.ID)
+	for _, c := range candidates[1:] {
+		score := affinityScore(cacheKey, c.upstream.ID)
+		switch bytes.Compare(score[:], best[:]) {
+		case 1:
+			winner = c
+			best = score
+		case 0:
+			if betterTieBreak(c, winner) {
+				winner = c
+			}
+		}
+	}
+	return Decision{
+		UpstreamID:       winner.upstream.ID,
+		Strategy:         strategy,
+		Reason:           ReasonCacheAffinity,
+		CompareCostMinor: winner.compareCost,
+		CandidateCount:   len(candidates),
+	}
+}
+
+func affinityScore(cacheKey, upstreamID string) [32]byte {
+	return sha256.Sum256([]byte(cacheKey + "\x00" + upstreamID))
 }
 
 // priceSnapshotExpired reports whether the catalog snapshot may no longer be

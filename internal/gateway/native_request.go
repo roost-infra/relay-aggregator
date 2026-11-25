@@ -22,6 +22,13 @@ type relayRequest struct {
 	// memoryPrincipal is the authenticated user, or a key fingerprint when the
 	// platform has not bound a user. It is never a raw API key.
 	memoryPrincipal string
+	// sessionID is the resolved analytics session (explicit/standard carrier,
+	// or the anonymous prefix fallback). It drives only the cache_control
+	// canary bucket; identity precedence is untouched.
+	sessionID string
+	// cacheKey is the cache_prefix_key of the body about to be routed. It is
+	// used for upstream cache affinity (and refreshed per actual attempt).
+	cacheKey string
 }
 
 // requestedOutputCap returns the client-requested output limit, or zero when
