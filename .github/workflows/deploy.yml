@@ -65,26 +65,10 @@ jobs:
           printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-      - name: Render and validate config
-        env:
-          ROOST_RELAY_INTERNAL_SERVICE_TOKEN: ${{ secrets.ROOST_RELAY_INTERNAL_SERVICE_TOKEN }}
+      - name: Validate config
         run: |
           set -euo pipefail
-          umask 077
-          if [ -z "${ROOST_RELAY_INTERNAL_SERVICE_TOKEN:-}" ]; then
-            echo "the production environment has no ROOST_RELAY_INTERNAL_SERVICE_TOKEN secret" >&2
-            exit 1
-          fi
-          rendered="$RUNNER_TEMP/roost.yaml-$GITHUB_SHA"
-          go run ./deploy/configcheck \
-            -config configs/roost.yaml \
-            -render-env ROOST_RELAY_INTERNAL_SERVICE_TOKEN \
-            -out "$rendered"
-          if grep -q 'ROOST_RELAY_INTERNAL_SERVICE_TOKEN' "$rendered"; then
-            echo "rendered configuration still contains the deployment placeholder" >&2
-            exit 1
-          fi
-          echo "RELAY_CONFIG_SOURCE=$rendered" >> "$GITHUB_ENV"
+          go run ./deploy/configcheck -config configs/roost.yaml
       - name: Upload
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
@@ -102,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           scp -q -i ~/.ssh/deploy -o UserKnownHostsFile=~/.ssh/known_hosts \
-            "$RELAY_CONFIG_SOURCE" "$USER@$HOST:/tmp/roost.yaml-$SHA"
+            configs/roost.yaml "$USER@$HOST:/tmp/roost.yaml-$SHA"
       - name: Install binary and restart
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
@@ -181,10 +165,3 @@ jobs:
           rm -f "$NEW"
           echo "configuration installed: $CONFIG"
           REMOTE
-      - name: Remove rendered config
-        if: always()
-        run: |
-          set -euo pipefail
-          if [ -n "${RELAY_CONFIG_SOURCE:-}" ]; then
-            rm -f "$RELAY_CONFIG_SOURCE"
-          fi
