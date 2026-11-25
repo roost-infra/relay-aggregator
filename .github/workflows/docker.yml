@@ -31,6 +31,9 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64
           push: true
+          provenance: false
+          sbom: false
+          outputs: type=image,push=true,oci-mediatypes=false
           tags: |
             ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/relay-aggregator:${{ github.sha }}
             ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/relay-aggregator:latest
