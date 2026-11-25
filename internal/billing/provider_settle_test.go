@@ -18,4 +18,10 @@ func TestSettleV2PayloadCarriesProviderIdentity(t *testing.T) {
 	if payload.ProviderID != "fyt-codeplan" || payload.ProviderPlanID != "fyt-codeplan-starter" {
 		t.Fatalf("provider identity = %q/%q", payload.ProviderID, payload.ProviderPlanID)
 	}
+	up := pricing.Usage{Input: 800, Output: 10, CacheRead: 200}
+	plan.UpstreamUsage = &up
+	payload = settleV2Payload(plan, nil)
+	if payload.UpstreamUsage == nil || payload.UpstreamUsage.Input != 800 || payload.UpstreamUsage.CacheRead != 200 {
+		t.Fatalf("upstream usage = %+v", payload.UpstreamUsage)
+	}
 }
