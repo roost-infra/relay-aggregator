@@ -63,6 +63,8 @@ storage:
   redis_url_secret_ref: ''
 upstreams:
 - id: fyt
+  provider_id: fyt-codeplan
+  provider_plan_id: fyt-codeplan-starter
   base_url: https://api.fytapi.com/v1
   secret_ref: secret://env/FYT_API_KEY
   priority: 10
@@ -425,7 +427,7 @@ upstreams:
     timeout: 5s
     expect_status: 200
     may_incur_cost: false
-  input_includes_cache: false
+  input_includes_cache: true
 - id: deepseek
   base_url: https://api.deepseek.com
   secret_ref: secret://env/DEEPSEEK_API_KEY

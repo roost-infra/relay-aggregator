@@ -158,12 +158,14 @@ func (p ModelPrice) CostFor(promptTokens int64, at time.Time) (pricing.Price, er
 
 // Upstream is one immutable upstream entry.
 type Upstream struct {
-	ID          string
-	BaseURL     string
-	Priority    int
-	Weight      int
-	MaxInFlight int
-	Timeout     time.Duration
+	ID             string
+	ProviderID     string
+	ProviderPlanID string
+	BaseURL        string
+	Priority       int
+	Weight         int
+	MaxInFlight    int
+	Timeout        time.Duration
 	// InputIncludesCache mirrors the upstream configuration: when true, the
 	// reported input token count includes cache reads and must be normalized.
 	InputIncludesCache bool

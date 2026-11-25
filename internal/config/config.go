@@ -1055,13 +1055,19 @@ type StorageConfig struct {
 
 // UpstreamConfig is one configured upstream relay.
 type UpstreamConfig struct {
-	ID          string        `yaml:"id" json:"id"`
-	BaseURL     string        `yaml:"base_url" json:"base_url"`
-	SecretRef   string        `yaml:"secret_ref" json:"secret_ref"`
-	Priority    int           `yaml:"priority" json:"priority"`
-	Weight      int           `yaml:"weight" json:"weight"`
-	MaxInFlight int           `yaml:"max_in_flight" json:"max_in_flight"`
-	Timeout     time.Duration `yaml:"timeout" json:"timeout"`
+	ID string `yaml:"id" json:"id"`
+	// ProviderID is the billing provider this upstream draws from (for
+	// example "fyt-codeplan"). It is optional: an empty value keeps the old
+	// upstream-only behaviour. ProviderPlanID names the purchased capacity
+	// plan when the provider is a fixed-fee subscription.
+	ProviderID     string        `yaml:"provider_id" json:"provider_id"`
+	ProviderPlanID string        `yaml:"provider_plan_id" json:"provider_plan_id"`
+	BaseURL        string        `yaml:"base_url" json:"base_url"`
+	SecretRef      string        `yaml:"secret_ref" json:"secret_ref"`
+	Priority       int           `yaml:"priority" json:"priority"`
+	Weight         int           `yaml:"weight" json:"weight"`
+	MaxInFlight    int           `yaml:"max_in_flight" json:"max_in_flight"`
+	Timeout        time.Duration `yaml:"timeout" json:"timeout"`
 	// Paths optionally overrides the native endpoint paths. An empty field
 	// keeps the documented default, so existing configurations keep working.
 	Paths       UpstreamPaths         `yaml:"paths" json:"paths"`
@@ -1070,7 +1076,7 @@ type UpstreamConfig struct {
 	// InputIncludesCache reports whether this upstream's prompt token count
 	// already includes cached tokens (the OpenAI-compatible convention). The
 	// relay subtracts CacheRead from Input before pricing so cached tokens are
-	// never billed twice. Anthropic-style and FYT-style upstreams leave it off.
+	// never billed twice. DeepSeek and FYT both include cache in prompt_tokens.
 	InputIncludesCache bool `yaml:"input_includes_cache" json:"input_includes_cache"`
 }
 

@@ -112,6 +112,8 @@ func NewCatalog(cfg *config.Config, opts ...CatalogOption) (Catalog, error) {
 		}
 		u := Upstream{
 			ID:                 uc.ID,
+			ProviderID:         uc.ProviderID,
+			ProviderPlanID:     uc.ProviderPlanID,
 			BaseURL:            uc.BaseURL,
 			Priority:           uc.Priority,
 			Weight:             uc.Weight,
