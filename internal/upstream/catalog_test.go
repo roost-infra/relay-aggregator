@@ -135,3 +135,20 @@ func TestNewCatalogModelWithoutPriceIsAbsent(t *testing.T) {
 		t.Fatalf("NewCatalog of empty config: %v", err)
 	}
 }
+
+func TestCatalogCarriesProviderIdentity(t *testing.T) {
+	up := testUpstreamConfig("fyt", "https://fyt.example.invalid/v1", "secret://test/fyt")
+	up.ProviderID = "fyt-codeplan"
+	up.ProviderPlanID = "fyt-codeplan-starter"
+	catalog, err := NewCatalog(testConfig(up), WithCatalogVersion("test-provider"), WithCatalogAsOf(testAsOf))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := catalog.Upstream("fyt")
+	if !ok {
+		t.Fatal("fyt upstream missing")
+	}
+	if got.ProviderID != "fyt-codeplan" || got.ProviderPlanID != "fyt-codeplan-starter" {
+		t.Fatalf("provider identity = %q/%q", got.ProviderID, got.ProviderPlanID)
+	}
+}
