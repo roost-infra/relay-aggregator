@@ -287,12 +287,14 @@ type CompressionBasis struct {
 // commit to the outbox replay. AmountMinor stays alongside it for the
 // transition-period comparison (409 amount_mismatch).
 type SettleV2 struct {
-	Model        string            `json:"model"`
-	UpstreamID   string            `json:"upstream_id,omitempty"`
-	StartedAt    time.Time         `json:"started_at"`
-	PriceVersion string            `json:"price_version,omitempty"`
-	Usage        SettleUsage       `json:"usage"`
-	Basis        *CompressionBasis `json:"basis,omitempty"`
+	Model          string            `json:"model"`
+	UpstreamID     string            `json:"upstream_id,omitempty"`
+	ProviderID     string            `json:"provider_id,omitempty"`
+	ProviderPlanID string            `json:"provider_plan_id,omitempty"`
+	StartedAt      time.Time         `json:"started_at"`
+	PriceVersion   string            `json:"price_version,omitempty"`
+	Usage          SettleUsage       `json:"usage"`
+	Basis          *CompressionBasis `json:"basis,omitempty"`
 }
 
 // Settlement is one downstream settlement record. It is separate from attempt

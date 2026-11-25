@@ -801,10 +801,12 @@ func settleV2Payload(plan SettlePlan, compression *CompressionAccounting) *usage
 		settleUsage = *plan.SettleUsage
 	}
 	payload := &usage.SettleV2{
-		Model:        plan.Model,
-		UpstreamID:   plan.UpstreamID,
-		StartedAt:    plan.RequestStartedAt,
-		PriceVersion: plan.PriceVersion,
+		Model:          plan.Model,
+		UpstreamID:     plan.UpstreamID,
+		ProviderID:     plan.ProviderID,
+		ProviderPlanID: plan.ProviderPlanID,
+		StartedAt:      plan.RequestStartedAt,
+		PriceVersion:   plan.PriceVersion,
 		Usage: usage.SettleUsage{
 			Input:      settleUsage.Input,
 			Output:     settleUsage.Output,

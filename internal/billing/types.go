@@ -181,8 +181,10 @@ type SettlePlan struct {
 	UpstreamCostMinor *int64
 	// Model and UpstreamID identify the priced facts sent to the console settle
 	// v2 endpoint. They are attribution fields only.
-	Model      string
-	UpstreamID string
+	Model          string
+	UpstreamID     string
+	ProviderID     string
+	ProviderPlanID string
 	// PriceVersion is the lease price version recorded by reserve; empty means
 	// the request never recorded one and the field is omitted.
 	PriceVersion string

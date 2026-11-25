@@ -373,6 +373,8 @@ func (c *HTTPPlatformClient) Settle(ctx context.Context, req SettleRequest) (res
 		// "usage_stats" field so the console daily dashboard keeps working.
 		payload.Model = req.V2.Model
 		payload.UpstreamID = req.V2.UpstreamID
+		payload.ProviderID = req.V2.ProviderID
+		payload.ProviderPlanID = req.V2.ProviderPlanID
 		payload.StartedAt = formatPlatformTime(req.V2.StartedAt)
 		payload.PriceVersion = req.V2.PriceVersion
 		payload.UsageToken = &settleUsagePayload{
@@ -821,10 +823,12 @@ type settleCallRequest struct {
 	// UsageStats is the additive usage-stats object on the settle v2 path.
 	UsageStats *UsageStats `json:"usage_stats,omitempty"`
 	// Settle v2 identity/price fields (contract §3).
-	Model        string `json:"model,omitempty"`
-	UpstreamID   string `json:"upstream_id,omitempty"`
-	StartedAt    string `json:"started_at,omitempty"`
-	PriceVersion string `json:"price_version,omitempty"`
+	Model          string `json:"model,omitempty"`
+	UpstreamID     string `json:"upstream_id,omitempty"`
+	ProviderID     string `json:"provider_id,omitempty"`
+	ProviderPlanID string `json:"provider_plan_id,omitempty"`
+	StartedAt      string `json:"started_at,omitempty"`
+	PriceVersion   string `json:"price_version,omitempty"`
 	// Basis is the optional compression basis object.
 	Basis *settleBasisPayload `json:"basis,omitempty"`
 }

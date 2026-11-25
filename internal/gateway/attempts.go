@@ -19,6 +19,8 @@ import (
 // attemptSuccess is the outcome of a completed, billable attempt.
 type attemptSuccess struct {
 	UpstreamID        string
+	ProviderID        string
+	ProviderPlanID    string
 	Body              []byte
 	Usage             upstream.TokenUsage
 	UsagePresent      bool
@@ -46,6 +48,8 @@ type attemptSuccess struct {
 // gateway can settle what was delivered instead of releasing the reservation.
 type streamOutcome struct {
 	UpstreamID        string
+	ProviderID        string
+	ProviderPlanID    string
 	Usage             upstream.TokenUsage
 	UsagePresent      bool
 	CompletionChars   int64
@@ -254,6 +258,8 @@ func (h *Handler) runAttempts(
 		}
 		stream := &streamOutcome{
 			UpstreamID:        up.ID,
+			ProviderID:        up.ProviderID,
+			ProviderPlanID:    up.ProviderPlanID,
 			Usage:             out.Usage,
 			UsagePresent:      out.UsagePresent,
 			CompletionChars:   out.CompletionChars,
@@ -275,6 +281,8 @@ func (h *Handler) runAttempts(
 		case upstream.PhaseCompleted:
 			result.Success = &attemptSuccess{
 				UpstreamID:        up.ID,
+				ProviderID:        up.ProviderID,
+				ProviderPlanID:    up.ProviderPlanID,
 				Body:              out.Body,
 				Usage:             out.Usage,
 				UsagePresent:      out.UsagePresent,
