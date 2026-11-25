@@ -134,14 +134,19 @@ func NewCatalog(cfg *config.Config, opts ...CatalogOption) (Catalog, error) {
 // retail", so a configuration that never splits cost from retail keeps the
 // pre-V2 economics exactly.
 func modelPriceFromConfig(mc config.UpstreamModelConfig, policy *PricingPolicy) ModelPrice {
+	upstreamModel := mc.UpstreamModel
+	if upstreamModel == "" {
+		upstreamModel = mc.PublicName
+	}
 	price := ModelPrice{
-		PublicName: mc.PublicName,
-		Currency:   mc.Currency,
-		Input:      mc.InputMinorPerMillion,
-		Output:     mc.OutputMinorPerMillion,
-		CacheRead:  mc.CacheReadMinorPerMillion,
-		CacheWrite: mc.CacheWriteMinorPerMillion,
-		Policy:     policy,
+		PublicName:    mc.PublicName,
+		UpstreamModel: upstreamModel,
+		Currency:      mc.Currency,
+		Input:         mc.InputMinorPerMillion,
+		Output:        mc.OutputMinorPerMillion,
+		CacheRead:     mc.CacheReadMinorPerMillion,
+		CacheWrite:    mc.CacheWriteMinorPerMillion,
+		Policy:        policy,
 	}
 	if mc.CostInputMinorPerMillion != nil || mc.CostOutputMinorPerMillion != nil ||
 		mc.CostCacheReadMinorPerMillion != nil || mc.CostCacheWriteMinorPerMillion != nil {

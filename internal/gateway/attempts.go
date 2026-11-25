@@ -155,6 +155,15 @@ func (h *Handler) runAttempts(
 			result.RouteErr = fmt.Errorf("gateway: routed upstream %q is not in the catalog", decision.UpstreamID)
 			return result
 		}
+		body := upstreamBody
+		if mp, ok := up.Models[req.model]; ok && mp.UpstreamModel != "" && mp.UpstreamModel != req.model {
+			rewritten, rewriteErr := rewriteTopLevelModel(body, mp.UpstreamModel)
+			if rewriteErr != nil {
+				result.RouteErr = fmt.Errorf("gateway: rewrite upstream model: %w", rewriteErr)
+				return result
+			}
+			body = rewritten
+		}
 		if i == 0 {
 			h.transition(ctx, requestID, usage.RequestAttemptInProgress, "")
 		}
@@ -165,7 +174,7 @@ func (h *Handler) runAttempts(
 			Protocol:       req.protocol,
 			Model:          req.model,
 			RequestID:      requestID,
-			Body:           upstreamBody,
+			Body:           body,
 			ForwardHeaders: forwardHeaders,
 			Deadline:       h.attemptDeadline(ctx, up.Timeout),
 		}

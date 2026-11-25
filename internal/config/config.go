@@ -1077,7 +1077,12 @@ type HealthCheckConfig struct {
 // UpstreamModelConfig is one model offered by one upstream, with its
 // configured price.
 type UpstreamModelConfig struct {
-	PublicName                string   `yaml:"public_name" json:"public_name"`
+	PublicName string `yaml:"public_name" json:"public_name"`
+	// UpstreamModel is the model name sent to this upstream when it differs
+	// from the public name. Empty means "send the public name" (the historical
+	// behavior); it lets a public alias fall back to a provider whose own model
+	// id is different (for example deepseek-v4.1-flash -> deepseek-flash).
+	UpstreamModel             string   `yaml:"upstream_model,omitempty" json:"upstream_model,omitempty"`
 	Capabilities              []string `yaml:"capabilities" json:"capabilities"`
 	Currency                  string   `yaml:"currency" json:"currency"`
 	InputMinorPerMillion      int64    `yaml:"input_minor_per_million" json:"input_minor_per_million"`

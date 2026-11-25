@@ -67,11 +67,14 @@ type PricingPolicy struct {
 // flat-price behavior.
 type ModelPrice struct {
 	PublicName string
-	Currency   string
-	Input      int64
-	Output     int64
-	CacheRead  int64
-	CacheWrite int64
+	// UpstreamModel is the provider's own model id when it differs from
+	// PublicName; empty means the public name is sent upstream.
+	UpstreamModel string
+	Currency      string
+	Input         int64
+	Output        int64
+	CacheRead     int64
+	CacheWrite    int64
 
 	// Cost* are the cost prices; they are only authoritative when
 	// CostConfigured is true.
