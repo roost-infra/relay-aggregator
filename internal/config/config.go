@@ -1019,6 +1019,11 @@ type UpstreamConfig struct {
 	Paths       UpstreamPaths         `yaml:"paths" json:"paths"`
 	Models      []UpstreamModelConfig `yaml:"models" json:"models"`
 	HealthCheck HealthCheckConfig     `yaml:"health_check" json:"health_check"`
+	// InputIncludesCache reports whether this upstream's prompt token count
+	// already includes cached tokens (the OpenAI-compatible convention). The
+	// relay subtracts CacheRead from Input before pricing so cached tokens are
+	// never billed twice. Anthropic-style and FYT-style upstreams leave it off.
+	InputIncludesCache bool `yaml:"input_includes_cache" json:"input_includes_cache"`
 }
 
 // UpstreamPaths holds the native API endpoint paths advertised by one upstream.

@@ -164,7 +164,10 @@ type Upstream struct {
 	Weight      int
 	MaxInFlight int
 	Timeout     time.Duration
-	Models      map[string]ModelPrice
+	// InputIncludesCache mirrors the upstream configuration: when true, the
+	// reported input token count includes cache reads and must be normalized.
+	InputIncludesCache bool
+	Models             map[string]ModelPrice
 }
 
 // Snapshot is an immutable catalog snapshot bound to one config version.

@@ -212,6 +212,9 @@ func (h *Handler) runAttempts(
 		} else {
 			out = h.deps.Upstreams.Do(ctx, attempt)
 		}
+		if up.InputIncludesCache {
+			out.Usage = normalizeInclusiveUsage(out.Usage)
+		}
 		finished := h.now()
 		rec := h.attemptRecord(requestID, attemptID, up, req.model, out, started, finished)
 		// Resolve the tier and peak price from the actual prompt tokens and the

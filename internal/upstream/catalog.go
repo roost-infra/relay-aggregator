@@ -111,13 +111,14 @@ func NewCatalog(cfg *config.Config, opts ...CatalogOption) (Catalog, error) {
 			models[mc.PublicName] = modelPriceFromConfig(mc, policies[mc.PublicName])
 		}
 		u := Upstream{
-			ID:          uc.ID,
-			BaseURL:     uc.BaseURL,
-			Priority:    uc.Priority,
-			Weight:      uc.Weight,
-			MaxInFlight: uc.MaxInFlight,
-			Timeout:     uc.Timeout,
-			Models:      models,
+			ID:                 uc.ID,
+			BaseURL:            uc.BaseURL,
+			Priority:           uc.Priority,
+			Weight:             uc.Weight,
+			MaxInFlight:        uc.MaxInFlight,
+			Timeout:            uc.Timeout,
+			InputIncludesCache: uc.InputIncludesCache,
+			Models:             models,
 		}
 		ups = append(ups, u)
 		byID[u.ID] = u
