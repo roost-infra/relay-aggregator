@@ -5,17 +5,13 @@ name: deploy
 # /usr/local/bin/roost-deploy (backup -> restart -> health -> rollback).
 #
 # The relay configuration is installed by this workflow after the binary:
-#   1. render configs/roost.yaml (the only deployment-time placeholder is
-#      ${ROOST_RELAY_INTERNAL_SERVICE_TOKEN}) and validate the rendered file on
-#      the runner with deploy/configcheck, which uses the relay's own parser;
-#   2. upload the rendered file with mode 0600 and install it at
-#      /opt/roost-relay/configs/roost.yaml (override with the repository
-#      variable RELAY_CONFIG_PATH), backing up the previous file first;
-#   3. restart roost-relay and poll its /healthz endpoint (override the service
-#      with RELAY_SERVICE_NAME and the URL with RELAY_HEALTH_URL);
-#   4. if anything after the backup fails, restore the backup and restart.
-# The rendered file is never printed and is removed from the runner in an
-# always() step.
+#   1. validate configs/roost.yaml on the runner with deploy/configcheck,
+#      which uses the relay's own parser (the internal-token placeholder is
+#      intentionally left for the service environment);
+#   2. upload the file and install it at
+#      /opt/roost-relay/configs/roost.yaml, backing up the previous file first;
+#   3. restart roost-relay and poll its /healthz endpoint;
+#   4. if anything after the backup fails, the helper restores it and restarts.
 on:
   workflow_dispatch:
 
@@ -102,66 +98,8 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
           USER: ${{ secrets.DEPLOY_USER }}
           SHA: ${{ github.sha }}
-          CONFIG_PATH: ${{ vars.RELAY_CONFIG_PATH || '/opt/roost-relay/configs/roost.yaml' }}
-          SERVICE_NAME: ${{ vars.RELAY_SERVICE_NAME || 'roost-relay' }}
-          HEALTH_URL: ${{ vars.RELAY_HEALTH_URL || 'http://127.0.0.1:8788/healthz' }}
         run: |
           set -euo pipefail
-          remote_cmd="bash -s -- $(printf '%q' "$SHA") $(printf '%q' "$CONFIG_PATH") $(printf '%q' "$SERVICE_NAME") $(printf '%q' "$HEALTH_URL")"
           ssh -i ~/.ssh/deploy -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes \
-            "$USER@$HOST" "$remote_cmd" <<'REMOTE'
-          set -euo pipefail
-
-          SHA=$1
-          CONFIG=$2
-          SERVICE=$3
-          HEALTH_URL=$4
-          NEW="/tmp/roost.yaml-$SHA"
-
-          if ! test -s "$NEW"; then
-            echo "uploaded configuration $NEW is missing or empty" >&2
-            exit 1
-          fi
-          if ! sudo -n test -f "$CONFIG"; then
-            echo "existing configuration $CONFIG not found; refusing to install without a rollback copy" >&2
-            exit 1
-          fi
-
-          BACKUP="$CONFIG.bak-$(date -u +%Y%m%dT%H%M%SZ)-$SHA"
-          read -r OWNER GROUP MODE < <(sudo -n stat -c '%U %G %a' "$CONFIG")
-          sudo -n cp -p "$CONFIG" "$BACKUP"
-          echo "configuration backup: $BACKUP"
-
-          ROLLED_BACK=0
-          rollback() {
-            status=$?
-            if [ "$status" -ne 0 ] && [ "$ROLLED_BACK" -eq 0 ]; then
-              ROLLED_BACK=1
-              echo "configuration install failed (exit $status); restoring $BACKUP" >&2
-              sudo -n cp -p "$BACKUP" "$CONFIG" || true
-              sudo -n systemctl restart "$SERVICE" || true
-            fi
-            exit "$status"
-          }
-          trap rollback EXIT
-
-          sudo -n install -m "$MODE" -o "$OWNER" -g "$GROUP" "$NEW" "$CONFIG"
-          sudo -n systemctl restart "$SERVICE"
-
-          ready=0
-          for _ in $(seq 1 30); do
-            if curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then
-              ready=1
-              break
-            fi
-            sleep 1
-          done
-          if [ "$ready" -ne 1 ]; then
-            echo "health check $HEALTH_URL failed after restart" >&2
-            exit 1
-          fi
-
-          trap - EXIT
-          rm -f "$NEW"
-          echo "configuration installed: $CONFIG"
-          REMOTE
+            "$USER@$HOST" \
+            "sudo -n /usr/local/bin/roost-deploy relay-config /tmp/roost.yaml-$SHA"
