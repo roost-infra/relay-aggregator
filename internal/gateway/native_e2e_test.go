@@ -386,6 +386,12 @@ func TestE2EResponsesStreamPassthroughAndSettle(t *testing.T) {
 	if got := resp.Header.Get("Content-Type"); got != "text/event-stream" {
 		t.Fatalf("Content-Type = %q, want text/event-stream", got)
 	}
+	// The mock records its response in a handler defer, so the copy can land a
+	// tick after the relay has read EOF. Wait for the recording before comparing
+	// bytes (the no-usage variant below does the same).
+	h.waitFor("upstream responses stream recorded", 2*time.Second, func() bool {
+		return len(h.upstreams[0].LastResponse()) > 0
+	})
 	if !bytes.Equal(body, h.upstreams[0].LastResponse()) {
 		t.Fatalf("responses stream bytes were rewritten")
 	}

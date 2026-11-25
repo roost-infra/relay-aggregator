@@ -55,6 +55,12 @@
 - `relay_reconciliation_pending` 增长，说明未知成本在堆积，毛利数字不完整。
 - 平台调用的失败结果升高时，Gateway 应处于 fail closed，对应的转发计数不应上升。
 
+可落地的 Prometheus 规则（outbox pending、console 5xx、`billing.usage_events`
+新鲜度）和 `usage_events` textfile 导出脚本在
+[`deploy/alerts/`](../deploy/alerts/README.md)。它们是待安装的运维定义，不由
+CI 自动应用，也不修改生产。
+
+
 ## 待核实
 
 指标后端、保留期，以及 `subject_ref` 出现在日志里是否还要再哈希。默认提案是日志保留明文 `subject_ref` 以便和平台对账，指标中不出现。见 [open-questions.md](open-questions.md)。

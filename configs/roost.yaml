@@ -67,6 +67,10 @@ upstreams:
   weight: 100
   timeout: 90s
   max_in_flight: 32
+  # FYT reports prompt tokens and cached tokens separately; the prompt count
+  # does not already include the cache read, so cached tokens must not be
+  # subtracted before pricing.
+  input_includes_cache: false
   paths:
     chat: /v1/chat/completions
     messages: /v1/messages
@@ -344,6 +348,56 @@ upstreams:
     timeout: 5s
     expect_status: 200
     may_incur_cost: false
+# DeepSeek official API. The public alias deepseek-v4.1-flash is sent to the
+# provider as deepseek-flash; deepseek-v4-pro keeps its public name. DeepSeek
+# follows the OpenAI usage convention where prompt_tokens already includes the
+# cache-hit tokens, so input_includes_cache is true and cache reads are not
+# subtracted twice before pricing.
+#
+# The prices below are copied from the matching fyt model entries so routing
+# compares the two upstreams on the same retail price. They do not include the
+# optional billing V2 cost split (cost_*_minor_per_million): the tracked fyt
+# block does not define one either, so upstream cost defaults to retail.
+- id: deepseek
+  base_url: https://api.deepseek.com
+  secret_ref: secret://env/DEEPSEEK_API_KEY
+  priority: 5
+  weight: 100
+  timeout: 90s
+  max_in_flight: 16
+  input_includes_cache: true
+  paths:
+    chat: /v1/chat/completions
+    messages: /v1/messages
+    responses: /v1/responses
+    count_tokens: /v1/messages/count_tokens
+  models:
+  - public_name: deepseek-v4.1-flash
+    upstream_model: deepseek-flash
+    capabilities:
+    - chat
+    currency: CREDIT
+    input_minor_per_million: 92000
+    output_minor_per_million: 426000
+    cache_read_minor_per_million: 4573
+    cache_write_minor_per_million: 92000
+    cost_input_minor_per_million: 86888
+    cost_output_minor_per_million: 434438
+    cost_cache_read_minor_per_million: 4344
+    cost_cache_write_minor_per_million: 108610
+  - public_name: deepseek-v4-pro
+    capabilities:
+    - chat
+    currency: CREDIT
+    input_minor_per_million: 377937
+    output_minor_per_million: 1133811
+    cache_read_minor_per_million: 12598
+    cache_write_minor_per_million: 377937
+    upstream_model: deepseek-v4-pro
+    cost_input_minor_per_million: 359040
+    cost_output_minor_per_million: 1077120
+    cost_cache_read_minor_per_million: 11968
+    cost_cache_write_minor_per_million: 359040
 models:
 - public_name: claude-fable-5-1
   capabilities:
@@ -671,7 +725,7 @@ tools:
     max_calls_per_request: 8
     max_rounds: 4
   models:
-    - deepseek-v4-pro
+  - deepseek-v4-pro
 
 memory:
   enabled: false
