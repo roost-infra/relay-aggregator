@@ -814,6 +814,14 @@ func settleV2Payload(plan SettlePlan, compression *CompressionAccounting) *usage
 			CacheWrite: settleUsage.CacheWrite,
 		},
 	}
+	if plan.UpstreamUsage != nil {
+		payload.UpstreamUsage = &usage.SettleUsage{
+			Input:      plan.UpstreamUsage.Input,
+			Output:     plan.UpstreamUsage.Output,
+			CacheRead:  plan.UpstreamUsage.CacheRead,
+			CacheWrite: plan.UpstreamUsage.CacheWrite,
+		}
+	}
 	if compression != nil && compression.Applied {
 		before := compression.OriginalInputTokens
 		if plan.BillableUsage != nil {

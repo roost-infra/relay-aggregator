@@ -385,6 +385,14 @@ func (c *HTTPPlatformClient) Settle(ctx context.Context, req SettleRequest) (res
 		}
 		payload.UsageStats = usageStats
 		payload.Usage = nil
+		if req.V2.UpstreamUsage != nil {
+			payload.UpstreamUsage = &settleUsagePayload{
+				Input:      req.V2.UpstreamUsage.Input,
+				Output:     req.V2.UpstreamUsage.Output,
+				CacheRead:  req.V2.UpstreamUsage.CacheRead,
+				CacheWrite: req.V2.UpstreamUsage.CacheWrite,
+			}
+		}
 		if req.V2.Basis != nil && req.V2.Basis.Mode != "" {
 			payload.Basis = &settleBasisPayload{
 				Mode:              req.V2.Basis.Mode,
@@ -819,7 +827,8 @@ type settleCallRequest struct {
 	// UsageToken is the settle v2 contract usage object. It is a pointer so an
 	// all-zero but meaningful object could still be sent; the service only sets
 	// it when a v2 payload exists.
-	UsageToken *settleUsagePayload `json:"-"`
+	UsageToken    *settleUsagePayload `json:"-"`
+	UpstreamUsage *settleUsagePayload `json:"upstream_usage,omitempty"`
 	// UsageStats is the additive usage-stats object on the settle v2 path.
 	UsageStats *UsageStats `json:"usage_stats,omitempty"`
 	// Settle v2 identity/price fields (contract §3).
