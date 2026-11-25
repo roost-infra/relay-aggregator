@@ -1,0 +1,142 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: relay-ops
+  labels:
+    app.kubernetes.io/name: relay-ops
+    app.kubernetes.io/part-of: relay
+spec:
+  groups:
+    - name: relay-ops.billing
+      interval: 30s
+      rules:
+        # Billing outbox: a sustained non-zero backlog means settle/release
+        # operations are not reaching the console. A short spike is normal
+        # retry traffic, so the warning requires 15 minutes.
+        - alert: RelayBillingOutboxPending
+          expr: max by (instance, environment) (relay_billing_outbox_pending) > 0
+          for: 15m
+          labels:
+            severity: warning
+            team: relay
+          annotations:
+            summary: Relay billing outbox has pending entries
+            description: >-
+              {{ $labels.instance }} has {{ $value }} unacknowledged billing
+              outbox entries for more than 15 minutes. Settle/release calls are
+              not being acknowledged by the platform.
+            runbook_url: https://github.com/JingxuanC/relay-aggregator/blob/main/deploy/alerts/README.md#relaybillingoutboxpending
+
+        - alert: RelayBillingOutboxBacklog
+          expr: max by (instance, environment) (relay_billing_outbox_pending) > 50
+          for: 5m
+          labels:
+            severity: critical
+            team: relay
+          annotations:
+            summary: Relay billing outbox backlog is growing
+            description: >-
+              {{ $labels.instance }} has {{ $value }} pending billing outbox
+              entries for more than 5 minutes. Check the outbox worker, platform
+              reachability and the console settle endpoint.
+            runbook_url: https://github.com/JingxuanC/relay-aggregator/blob/main/deploy/alerts/README.md#relaybillingoutboxbacklog
+
+        - alert: RelayBillingOutboxMetricMissing
+          expr: absent(relay_billing_outbox_pending)
+          for: 15m
+          labels:
+            severity: warning
+            team: relay
+          annotations:
+            summary: Relay metrics are not being scraped
+            description: >-
+              relay_billing_outbox_pending has been absent for 15 minutes. Check
+              the relay /metrics listener and the Prometheus scrape target.
+
+    - name: relay-ops.console
+      interval: 30s
+      rules:
+        # Console 5xx ratio. The 0.05 req/s guard keeps a single error on an
+        # otherwise idle console from paging. The console exposes
+        # roost_console_http_requests_total{method,route,status} on its loopback
+        # /metrics listener.
+        - alert: ConsoleHTTP5xxRateHigh
+          expr: |
+            (
+              sum(rate(roost_console_http_requests_total{status=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(roost_console_http_requests_total[5m])), 0.001)
+            ) > 0.02
+            and
+            sum(rate(roost_console_http_requests_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: critical
+            team: relay
+          annotations:
+            summary: Console API 5xx ratio is above 2%
+            description: >-
+              {{ $value | humanizePercentage }} of console API requests have
+              returned 5xx for 10 minutes. Relay auth, reserve and settle calls
+              run through this API; the relay is fail-closed.
+            runbook_url: https://github.com/JingxuanC/relay-aggregator/blob/main/deploy/alerts/README.md#consolehttp5xxratehigh
+
+        - alert: ConsoleHTTP5xxBurst
+          expr: sum(rate(roost_console_http_requests_total{status=~"5.."}[5m])) > 1
+          for: 5m
+          labels:
+            severity: warning
+            team: relay
+          annotations:
+            summary: Console API is returning more than one 5xx per second
+            description: >-
+              The console API 5xx rate is {{ $value }}/s for 5 minutes. Check
+              the console logs and its dependencies even if total traffic is
+              high enough to keep the ratio below the critical threshold.
+
+    - name: relay-ops.usage
+      interval: 30s
+      rules:
+        # billing.usage_events is written in the same transaction as a
+        # settlement on the console side. The freshness series is produced by
+        # deploy/alerts/usage-events-freshness.sh through the node_exporter
+        # textfile collector.
+        - alert: UsageEventsStale
+          expr: max (roost_usage_events_age_seconds) > 1800
+          for: 15m
+          labels:
+            severity: warning
+            team: relay
+          annotations:
+            summary: No new billing.usage_events row for 30 minutes
+            description: >-
+              The newest billing.usage_events row is {{ $value | humanizeDuration }}
+              old. Settlements may be succeeding without writing usage analytics,
+              or the console database writer may be stuck.
+            runbook_url: https://github.com/JingxuanC/relay-aggregator/blob/main/deploy/alerts/README.md#usageeventsstale
+
+        - alert: UsageEventsVeryStale
+          expr: max (roost_usage_events_age_seconds) > 21600
+          for: 15m
+          labels:
+            severity: critical
+            team: relay
+          annotations:
+            summary: billing.usage_events has been stale for 6 hours
+            description: >-
+              The newest billing.usage_events row is {{ $value | humanizeDuration }}
+              old. Usage reporting and margin dashboards are not receiving new
+              settlements.
+
+        - alert: UsageEventsExporterDown
+          expr: max (roost_usage_events_up) == 0 or absent(roost_usage_events_up)
+          for: 15m
+          labels:
+            severity: warning
+            team: relay
+          annotations:
+            summary: usage_events freshness exporter is failing
+            description: >-
+              The node_exporter textfile series roost_usage_events_up is 0 or
+              absent for 15 minutes. Check the cron/systemd timer, psql access
+              to the console database and the textfile output path.

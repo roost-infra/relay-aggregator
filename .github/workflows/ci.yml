@@ -24,6 +24,10 @@ jobs:
         run: go vet ./...
       - name: build
         run: go build ./...
+      - name: configcheck
+        run: go run ./deploy/configcheck -config configs/roost.yaml
+      - name: ops shell syntax
+        run: sh -n deploy/alerts/usage-events-freshness.sh
       - name: test
         run: go test ./...
       - name: race
