@@ -33,7 +33,7 @@ billing:
   price_version: 2026-11-25.1
 routing:
   price_source: configured
-  default_strategy: cheapest
+  default_strategy: priority
   decision_budget: 10ms
   max_attempts: 2
   overall_deadline: 110s
@@ -67,7 +67,7 @@ upstreams:
   provider_plan_id: fyt-codeplan-starter
   base_url: https://api.fytapi.com/v1
   secret_ref: secret://env/FYT_API_KEY
-  priority: 10
+  priority: 1
   weight: 100
   timeout: 90s
   max_in_flight: 32
@@ -431,7 +431,7 @@ upstreams:
 - id: deepseek
   base_url: https://api.deepseek.com
   secret_ref: secret://env/DEEPSEEK_API_KEY
-  priority: 5
+  priority: 20
   weight: 100
   timeout: 90s
   max_in_flight: 16
