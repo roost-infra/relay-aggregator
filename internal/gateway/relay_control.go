@@ -99,10 +99,18 @@ func (h *Handler) writePersonalMemory(call billing.PersonalMemoryCall, user, ass
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
-	_, err := h.runPersonalMemory(ctx, call, "write", "用户："+user+"\n助手："+assistant)
+	_, err := h.runPersonalMemory(ctx, call, "write", truncateRunes("用户："+user+"\n助手："+assistant, 4000))
 	if err != nil {
 		_, _ = h.runPersonalMemory(ctx, call, "write_error", "")
 	}
+}
+
+func truncateRunes(text string, limit int) string {
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+	return string(runes[:limit])
 }
 
 func controlText(text string, limit int) string {

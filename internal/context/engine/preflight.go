@@ -613,7 +613,7 @@ func (e *Engine) selectPreflightRanges(p *Prepared, candidates []preflightCandid
 		if len(selected) >= batch || (budget > 0 && expected >= budget) {
 			break
 		}
-		if candidate.cacheSafe && (budget == 0 || expected+candidate.expected <= budget) {
+		if candidate.cacheSafe && (budget == 0 || expected < budget) {
 			selected = append(selected, candidate)
 			expected += candidate.expected
 		}
@@ -625,7 +625,7 @@ func (e *Engine) selectPreflightRanges(p *Prepared, candidates []preflightCandid
 		if len(selected) >= batch || (budget > 0 && expected >= budget) {
 			break
 		}
-		if candidate.cacheSafe || (budget > 0 && expected+candidate.expected > budget) {
+		if candidate.cacheSafe || (budget > 0 && expected >= budget) {
 			continue
 		}
 		trial := append(append([]preflightCandidate(nil), selected...), candidate)
@@ -1137,7 +1137,7 @@ func (e *Engine) ApplyPreflight(ctx context.Context, p *Prepared, plan *Prefligh
 	p.State = state
 	e.refreshWorking(ctx, p)
 	after := e.PreflightPayloadTokens(p)
-	if p.targetReductionPercent > 0 && (after < plan.TargetTokens || after >= before) {
+	if p.targetReductionPercent > 0 && after >= before {
 		restore()
 		return nil, ErrNoPreflight
 	}

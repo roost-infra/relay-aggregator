@@ -123,3 +123,61 @@ func TestRelayControlChangesNextRequest(t *testing.T) {
 	default:
 	}
 }
+
+func TestRelayControlPercent100DoesNotFail(t *testing.T) {
+	control := &requestControl{calls: make(chan billing.PersonalMemoryCall, 4)}
+	up := &preflightUpstream{}
+	h := newHarness(t, harnessOptions{
+		contextConfig:   preflightGatewayConfig(13000),
+		mutateConfig:    enableACP(false, &config.ACPConfigOverrides{}),
+		upstreamHandler: up,
+		relayControl:    control,
+	})
+	h.platform.AddKey(testAPIKey, platformmock.Credentials{
+		SubjectRef: testSubject, UserID: "owner", BalanceMinor: 100000000, Currency: "CREDIT",
+	})
+	on, off, hundred := true, false, 100
+	control.save(billing.RelayPreferences{CompressionEnabled: &on, CompressionPercent: &hundred, MemoryEnabled: &off})
+	body := preflightChatBody(false)
+	resp, data := h.postJSON("/v1/chat/completions", body, map[string]string{"X-Roost-Session": "control-percent-100"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status %d: %s", resp.StatusCode, data)
+	}
+	if len(h.recorder.settlePlans()) != 1 {
+		t.Fatalf("settlements = %d", len(h.recorder.settlePlans()))
+	}
+}
+
+func TestRelayControlUnattainableTargetDoesNotCharge(t *testing.T) {
+	cfg := preflightGatewayConfig(13000)
+	cfg.Preflight.Enabled = false
+	control := &requestControl{calls: make(chan billing.PersonalMemoryCall, 4)}
+	up := &preflightUpstream{}
+	h := newHarness(t, harnessOptions{
+		contextConfig:   cfg,
+		mutateConfig:    enableACP(false, &config.ACPConfigOverrides{}),
+		upstreamHandler: up,
+		relayControl:    control,
+	})
+	h.platform.AddKey(testAPIKey, platformmock.Credentials{
+		SubjectRef: testSubject, UserID: "owner", BalanceMinor: 100000000, Currency: "CREDIT",
+	})
+	on, off, thirty := true, false, 30
+	control.save(billing.RelayPreferences{CompressionEnabled: &on, CompressionPercent: &thirty, MemoryEnabled: &off})
+	body := preflightChatBody(false)
+	resp, data := h.postJSON("/v1/chat/completions", body, map[string]string{"X-Roost-Session": "control-unattainable"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status %d: %s", resp.StatusCode, data)
+	}
+	mains := up.requestsOf("main")
+	if len(mains) != 1 || mains[0].body != body {
+		t.Fatalf("unattainable target rewrote the body: %+v", mains)
+	}
+	if len(up.requestsOf("summary")) != 0 {
+		t.Fatalf("summary calls = %d, want 0", len(up.requestsOf("summary")))
+	}
+	plans := h.recorder.settlePlans()
+	if len(plans) != 1 || plans[0].Compression != nil || plans[0].CompressionChargeMinor != 0 {
+		t.Fatalf("unattainable target charged compression: %+v", plans)
+	}
+}

@@ -710,9 +710,8 @@ func (e *Engine) Prepare(ctx context.Context, in PrepareInput) (prepared *Prepar
 	}
 	p.Body = body
 	if p.targetReductionPercent > 0 && p.ReusedFold {
-		_, target, _, _ := e.preflightWindowBands(p)
 		payload := e.PreflightPayloadTokens(p)
-		p.Applied = payload >= target && payload < p.RawInputTokens
+		p.Applied = payload > 0 && payload < p.RawInputTokens
 		if !p.Applied {
 			return nil, ErrNotEligible
 		}
