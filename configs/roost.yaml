@@ -33,7 +33,7 @@ billing:
   price_version: 2026-11-25.1
 routing:
   price_source: configured
-  default_strategy: cheapest
+  default_strategy: priority
   decision_budget: 10ms
   max_attempts: 2
   overall_deadline: 110s
