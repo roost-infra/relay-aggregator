@@ -654,7 +654,16 @@ func (c *httpClient) handleStream(
 		result.Phase = PhaseResponseStarted
 		result.ErrorClass = ErrorClassUpstreamStatus
 		result.Err = &StatusError{StatusCode: resp.StatusCode}
-		c.recordFailure(upstreamID)
+		// 4xx is the upstream answering (bad request, model not entitled,
+		// rate limit), not an upstream outage. Counting it as a circuit
+		// failure lets one unsupported model open the shared upstream circuit
+		// and 503 every other model. Mirror handleResponse: 4xx is a success
+		// for health accounting; only 5xx/malformed responses fail the circuit.
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
+			c.recordSuccess(upstreamID, result.Latency)
+		} else {
+			c.recordFailure(upstreamID)
+		}
 		c.observe(upstreamID, result)
 		return finish()
 	}

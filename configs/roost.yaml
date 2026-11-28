@@ -101,14 +101,6 @@ upstreams:
     cost_output_minor_per_million: 102000
     cost_cache_read_minor_per_million: 2040
     cost_cache_write_minor_per_million: 25500
-  - public_name: claude-sonnet-5
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 1496000
-    output_minor_per_million: 7480000
-    cache_read_minor_per_million: 150000
-    cache_write_minor_per_million: 1496000
   - public_name: claude-opus-5-5
     capabilities:
     - chat
@@ -133,38 +125,6 @@ upstreams:
     cost_output_minor_per_million: 16320000
     cost_cache_read_minor_per_million: 81600
     cost_cache_write_minor_per_million: 4080000
-  - public_name: claude-haiku-4.5
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 612000
-    output_minor_per_million: 3060000
-    cache_read_minor_per_million: 62000
-    cache_write_minor_per_million: 0
-  - public_name: claude-opus-4.8
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 3578947
-    output_minor_per_million: 17894737
-    cache_read_minor_per_million: 357895
-    cache_write_minor_per_million: 3578947
-    cost_input_minor_per_million: 3400000
-    cost_output_minor_per_million: 17000000
-    cost_cache_read_minor_per_million: 340000
-    cost_cache_write_minor_per_million: 4250000
-  - public_name: claude-sonnet-5.5
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 572632
-    output_minor_per_million: 2863158
-    cache_read_minor_per_million: 28632
-    cache_write_minor_per_million: 572632
-    cost_input_minor_per_million: 544000
-    cost_output_minor_per_million: 2720000
-    cost_cache_read_minor_per_million: 27200
-    cost_cache_write_minor_per_million: 680000
   - public_name: deepseek-v4-pro
     capabilities:
     - chat
@@ -189,22 +149,6 @@ upstreams:
     cost_output_minor_per_million: 434438
     cost_cache_read_minor_per_million: 4344
     cost_cache_write_minor_per_million: 108610
-  - public_name: gpt-5.6-sol
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 2992000
-    output_minor_per_million: 14960000
-    cache_read_minor_per_million: 299200
-    cache_write_minor_per_million: 2992000
-  - public_name: gpt-5.6-terra
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 1496000
-    output_minor_per_million: 8976000
-    cache_read_minor_per_million: 149600
-    cache_write_minor_per_million: 1496000
   - public_name: gpt-6-astra
     capabilities:
     - chat
@@ -277,74 +221,6 @@ upstreams:
     cost_output_minor_per_million: 3400000
     cost_cache_read_minor_per_million: 34000
     cost_cache_write_minor_per_million: 850000
-  - public_name: gemini-4-carbon
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 748000
-    output_minor_per_million: 3740000
-    cache_read_minor_per_million: 38000
-    cache_write_minor_per_million: 748000
-    cost_input_minor_per_million: 680000
-    cost_output_minor_per_million: 3400000
-    cost_cache_read_minor_per_million: 34000
-    cost_cache_write_minor_per_million: 850000
-  - public_name: gemini-2.5-flash-image
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 225000
-    output_minor_per_million: 22440000
-    cache_read_minor_per_million: 57000
-    cache_write_minor_per_million: 0
-  - public_name: gemini-3.1-flash-image
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 374000
-    output_minor_per_million: 44880000
-    cache_read_minor_per_million: 0
-    cache_write_minor_per_million: 0
-  - public_name: gemini-3.1-flash-image-preview
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 374000
-    output_minor_per_million: 44880000
-    cache_read_minor_per_million: 0
-    cache_write_minor_per_million: 0
-  - public_name: gemini-3.1-flash-lite-image
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 187000
-    output_minor_per_million: 22440000
-    cache_read_minor_per_million: 0
-    cache_write_minor_per_million: 0
-  - public_name: gemini-3-pro-image
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 1496000
-    output_minor_per_million: 89760000
-    cache_read_minor_per_million: 0
-    cache_write_minor_per_million: 0
-  - public_name: gemini-3-pro-image-preview
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 1496000
-    output_minor_per_million: 89760000
-    cache_read_minor_per_million: 0
-    cache_write_minor_per_million: 0
-  - public_name: gemini-nano-banana-2.1
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 1122000
-    output_minor_per_million: 5610000
-    cache_read_minor_per_million: 1122000
-    cache_write_minor_per_million: 0
   - public_name: glm-5.3
     capabilities:
     - chat
@@ -404,22 +280,6 @@ upstreams:
     cost_output_minor_per_million: 319600
     cost_cache_read_minor_per_million: 10880
     cost_cache_write_minor_per_million: 136000
-  - public_name: nano-banana-2
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 0
-    output_minor_per_million: 0
-    cache_read_minor_per_million: 0
-    cache_write_minor_per_million: 0
-  - public_name: nano-banana-pro
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 1496000
-    output_minor_per_million: 8976000
-    cache_read_minor_per_million: 150000
-    cache_write_minor_per_million: 0
   health_check:
     enabled: true
     path: /v1/models
@@ -488,27 +348,11 @@ models:
     output_minor_per_million: 561000
     cache_read_minor_per_million: 8928
     cache_write_minor_per_million: 1428509
-- public_name: claude-sonnet-5
-  capabilities:
-  - chat
-  pricing_mode: retail
 - public_name: claude-opus-5-5
   capabilities:
   - chat
   pricing_mode: retail
 - public_name: claude-fable-5-2
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: claude-haiku-4.5
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: claude-opus-4.8
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: claude-sonnet-5.5
   capabilities:
   - chat
   pricing_mode: retail
@@ -541,36 +385,6 @@ models:
   capabilities:
   - chat
   pricing_mode: retail
-- public_name: gpt-5.6-sol
-  capabilities:
-  - chat
-  pricing_mode: retail
-  tiers:
-  - max_input_tokens: 272000
-    input_minor_per_million: 2992000
-    output_minor_per_million: 14960000
-    cache_read_minor_per_million: 299200
-    cache_write_minor_per_million: 2992000
-  - max_input_tokens: 0
-    input_minor_per_million: 5984000
-    output_minor_per_million: 22440000
-    cache_read_minor_per_million: 598400
-    cache_write_minor_per_million: 5984000
-- public_name: gpt-5.6-terra
-  capabilities:
-  - chat
-  pricing_mode: retail
-  tiers:
-  - max_input_tokens: 272000
-    input_minor_per_million: 1496000
-    output_minor_per_million: 8976000
-    cache_read_minor_per_million: 149600
-    cache_write_minor_per_million: 1496000
-  - max_input_tokens: 0
-    input_minor_per_million: 2992000
-    output_minor_per_million: 13464000
-    cache_read_minor_per_million: 299200
-    cache_write_minor_per_million: 2992000
 - public_name: gpt-6-astra
   capabilities:
   - chat
@@ -628,38 +442,6 @@ models:
   capabilities:
   - chat
   pricing_mode: retail
-- public_name: gemini-4-carbon
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: gemini-2.5-flash-image
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: gemini-3.1-flash-image
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: gemini-3.1-flash-image-preview
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: gemini-3.1-flash-lite-image
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: gemini-3-pro-image
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: gemini-3-pro-image-preview
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: gemini-nano-banana-2.1
-  capabilities:
-  - chat
-  pricing_mode: retail
 - public_name: glm-5.3
   capabilities:
   - chat
@@ -677,14 +459,6 @@ models:
   - chat
   pricing_mode: retail
 - public_name: qwen3.8-flash
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: nano-banana-2
-  capabilities:
-  - chat
-  pricing_mode: retail
-- public_name: nano-banana-pro
   capabilities:
   - chat
   pricing_mode: retail
