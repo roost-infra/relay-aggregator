@@ -51,3 +51,71 @@ jobs:
           name: relay-image
           path: build/relay-image.tgz
           retention-days: 3
+
+  deploy:
+    needs: relay
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure SSH
+        env:
+          HOST: ${{ secrets.RELAY_DEPLOY_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${{ secrets.RELAY_DEPLOY_SSH_KEY }}" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "${{ secrets.RELAY_DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Upload compose and config
+        env:
+          HOST: ${{ secrets.RELAY_DEPLOY_HOST }}
+          USER: ${{ secrets.RELAY_DEPLOY_USER }}
+          SHA: ${{ github.sha }}
+        run: |
+          scp -q -i ~/.ssh/deploy -o UserKnownHostsFile=~/.ssh/known_hosts \
+            docker-compose.yml "$USER@$HOST:/tmp/relay-compose-$SHA.yml"
+          scp -q -i ~/.ssh/deploy -o UserKnownHostsFile=~/.ssh/known_hosts \
+            configs/roost.yaml "$USER@$HOST:/tmp/relay-roost-$SHA.yaml"
+      - name: Deploy Compose
+        env:
+          HOST: ${{ secrets.RELAY_DEPLOY_HOST }}
+          USER: ${{ secrets.RELAY_DEPLOY_USER }}
+          SHA: ${{ github.sha }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes \
+            "$USER@$HOST" 'docker login ghcr.io -u JingxuanC --password-stdin'
+          ssh -i ~/.ssh/deploy -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes \
+            "$USER@$HOST" "bash -s -- $SHA" <<'REMOTE'
+          set -euo pipefail
+          SHA="$1"
+          install -d -m 700 /opt/relay /etc/relay
+          install -m 644 "/tmp/relay-compose-$SHA.yml" /opt/relay/docker-compose.yml
+          if [ -f /opt/relay/roost.yaml ]; then
+            cp -a /opt/relay/roost.yaml "/opt/relay/roost.yaml.bak-$(date +%Y%m%d-%H%M%S)"
+          fi
+          install -m 644 "/tmp/relay-roost-$SHA.yaml" /opt/relay/roost.yaml
+          printf 'RELAY_TAG=%s\n' "$SHA" > /opt/relay/deploy.env
+          chmod 600 /opt/relay/deploy.env
+          docker compose --env-file /opt/relay/deploy.env -f /opt/relay/docker-compose.yml pull relay
+          docker compose --env-file /opt/relay/deploy.env -f /opt/relay/docker-compose.yml up -d
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS -m 3 http://127.0.0.1:8788/healthz >/dev/null 2>&1; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::relay health check failed"
+            docker compose --env-file /opt/relay/deploy.env -f /opt/relay/docker-compose.yml ps
+            docker compose --env-file /opt/relay/deploy.env -f /opt/relay/docker-compose.yml logs --tail=80 relay
+            exit 1
+          fi
+          rm -f "/tmp/relay-compose-$SHA.yml" "/tmp/relay-roost-$SHA.yaml"
+          echo "relay deployed ($SHA)"
+          REMOTE

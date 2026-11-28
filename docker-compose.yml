@@ -1,0 +1,56 @@
+# Relay runtime for the 206.187.220.13 host.
+#
+# The image is built by .github/workflows/docker.yml and pulled from GHCR.
+# Secrets and per-host paths stay outside the repository:
+#   /etc/relay/relay.env   relay secrets (FYT/DEEPSEEK keys, PG DSN, tokens)
+#   /etc/relay/pg.env      POSTGRES_USER/POSTGRES_PASSWORD/POSTGRES_DB
+#   /opt/relay/roost.yaml  relay config, mounted read-only
+name: roost-relay
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    env_file:
+      - /etc/relay/pg.env
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - relay-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  relay:
+    image: ghcr.io/roost-infra/relay-aggregator:${RELAY_TAG:-latest}
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - /etc/relay/relay.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - /opt/relay/roost.yaml:/etc/roost-relay/roost.yaml:ro
+    command: ["--config", "/etc/roost-relay/roost.yaml"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8788/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+volumes:
+  relay-pg-data:

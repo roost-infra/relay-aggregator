@@ -1,6 +1,6 @@
 version: 1
 server:
-  listen: 127.0.0.1:8788
+  listen: 0.0.0.0:8788
   max_body_bytes: 1048576
   request_timeout: 120s
   max_in_flight: 32
