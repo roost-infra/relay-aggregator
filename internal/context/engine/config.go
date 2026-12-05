@@ -439,7 +439,7 @@ type ContextCompressionConfig struct {
 	BillingMode string
 	// SavingsShareBPS is the user's share of the input-token savings under
 	// billing_mode=original, in basis points (0..10000). A nil pointer means
-	// DefaultSavingsShareBPS (3000); the pointer keeps an explicit
+	// DefaultSavingsShareBPS (2500); the pointer keeps an explicit
 	// "0" (platform retains every saving) distinct from "not configured".
 	SavingsShareBPS *int64
 	// CanaryPct is the deterministic rollout percentage (0-100). Zero selects

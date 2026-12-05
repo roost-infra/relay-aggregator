@@ -147,8 +147,8 @@ type ContextCompressionConfig struct {
 	// SavingsShareBPS is the user's share of the input-token savings under
 	// billing_mode=original, in basis points (10000 = 100%). The canonical
 	// configuration key is context_compression.savings_share_bps. The default
-	// is 3000: the user receives 30% of the saved original-input charge and the
-	// platform retains 70%. 0 retains every saving for the platform; 10000
+	// is 2500: the user receives 25% of the saved original-input charge and the
+	// platform retains 75%. 0 retains every saving for the platform; 10000
 	// passes all savings through and charges the compressed upstream meter.
 	SavingsShareBPS int64 `yaml:"savings_share_bps" json:"savings_share_bps"`
 	// MinNetGainMinor is the minimum counterfactual net gain (in minor units)
