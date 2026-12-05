@@ -620,10 +620,20 @@ func (h *Handler) executeACPTool(ctx context.Context, turn *acpTurn, call wire.T
 			if net < 0 {
 				net = 0
 			}
+			// The cache report locates the combined rewrite's divergence point
+			// from FirstFoldStartTokens, falling back to ViewAfter. Leaving both
+			// nil made bestX collapse to 0, so every subsequent prefix miss was
+			// attributed to compression repayment and TTLRepay stayed 0 forever.
+			// The refresh pass measures the view on both sides, which is the
+			// documented fallback, so record them.
+			viewBefore := turn.refreshBefore
+			viewAfter := turn.refreshAfter
 			event := acp.FoldEvent{
 				At:               time.Now().UnixMilli(),
 				TokensCompressed: net + sigma,
 				SummaryTokens:    &sigma,
+				ViewBefore:       &viewBefore,
+				ViewAfter:        &viewAfter,
 			}
 			turn.pendingFolds = append(turn.pendingFolds, event)
 			turn.body = turn.compacted
