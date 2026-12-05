@@ -413,6 +413,28 @@ func (h *Handler) finalizeCompressionSettlement(
 			price = selected
 		}
 	}
+	costPrice := loopCostPrice(loop)
+	if costPrice.Input <= 0 {
+		costPrice = price
+	}
+	// Clamp the credited share so the rebate never exceeds the upstream money the
+	// fold actually avoided, net of the summary cost and cache-invalidation
+	// premium. The share is paid at the retail input rate, but on a warm prefix
+	// cache the removed tokens were being served at the cache-read rate — roughly
+	// an order of magnitude cheaper — so an unclamped share makes compression
+	// loss-making exactly where it is supposed to pay off.
+	// See pricing.CapUserShareTokens for the invariant.
+	clampCacheLossMinor := compressionCacheLossMinor(info, costPrice)
+	savedCostMinor := compressionSavedCostMinor(billable, actual, costPrice)
+	if capErr := pricing.CapUserShareTokens(&info.UserShareTokens, savedCostMinor, loop.CompressionChargeMinor, clampCacheLossMinor, price.Input); capErr != nil {
+		h.log(observability.LevelWarn, "context compression user share clamp failed", observability.Fields{
+			RequestID: prepared.RequestID,
+			Model:     prepared.Model,
+			Status:    "compression_share_clamp_failed",
+			ErrorCode: "pricing_error",
+		})
+		info.UserShareTokens = 0
+	}
 	userShareMinor, shareErr := pricing.ComponentCost(info.UserShareTokens, price.Input)
 	if shareErr != nil {
 		h.log(observability.LevelWarn, "context compression user share pricing failed", observability.Fields{
@@ -422,10 +444,6 @@ func (h *Handler) finalizeCompressionSettlement(
 			ErrorCode: "pricing_error",
 		})
 		userShareMinor = 0
-	}
-	costPrice := loopCostPrice(loop)
-	if costPrice.Input <= 0 {
-		costPrice = price
 	}
 	cacheLossMinor, netGainMinor := h.compressionNetGain(prepared, info, price, costPrice, loop.CompressionChargeMinor)
 	settlement := &compressionSettlement{
@@ -526,6 +544,49 @@ func (h *Handler) compressionNetGain(prepared *engine.Prepared, info *engine.Set
 		return cacheLossMinor, 0
 	}
 	return cacheLossMinor, gain.NetGainMinor
+}
+
+// compressionCacheLossMinor prices the fold's cache-invalidation premium at the
+// upstream cost price. It is zero when the fold invalidated no cached prefix.
+func compressionCacheLossMinor(info *engine.SettleInfo, costPrice pricing.Price) int64 {
+	if info == nil || info.CacheLossTokens <= 0 || costPrice.Input <= 0 {
+		return 0
+	}
+	loss, err := pricing.ComponentCost(info.CacheLossTokens, costPrice.Input)
+	if err != nil {
+		return 0
+	}
+	return loss
+}
+
+// compressionSavedCostMinor returns the upstream money a fold actually avoided:
+// the cost of the uncompressed billable usage minus the cost of what upstream
+// really served, both priced at the upstream cost price. Cache reads are priced
+// at their own (cheaper) rate, so folding already-cached tokens is not credited
+// at the full input price. A negative difference (the fold cost more upstream)
+// is reported as zero rather than as a negative saving.
+func compressionSavedCostMinor(billable, actual pricing.Usage, costPrice pricing.Price) int64 {
+	before, err := pricing.UpstreamCost(billable, costPrice)
+	if err != nil {
+		return 0
+	}
+	after, err := pricing.UpstreamCost(actual, costPrice)
+	if err != nil {
+		return 0
+	}
+	beforeTotal, err := before.Total()
+	if err != nil {
+		return 0
+	}
+	afterTotal, err := after.Total()
+	if err != nil {
+		return 0
+	}
+	saved := beforeTotal - afterTotal
+	if saved < 0 {
+		return 0
+	}
+	return saved
 }
 
 // loopCostPrice returns the CNY cost price selected for the loop's final
