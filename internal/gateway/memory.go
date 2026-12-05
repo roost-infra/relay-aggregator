@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -224,12 +225,77 @@ func (h *Handler) retrieveMemory(ctx context.Context, requestID string, protocol
 
 func (h *Handler) buildMemoryNote(text string) string {
 	inject := h.deps.Config.Memory.Inject
+	// The retrieval result is untrusted: a poisoned memory record that contains
+	// the wrapper's own closing tag could otherwise end the block early and have
+	// its remaining text read as instructions from the caller. Defuse the
+	// delimiters the configured template uses before splicing the text in.
+	if prefix, suffix, ok := memoryNoteDelimiters(inject.Format); ok {
+		text = defuseMemoryNoteText(text, memoryNoteTags(prefix, suffix))
+	}
 	block := fmt.Sprintf(inject.Format, text)
 	header := strings.TrimSpace(inject.Header)
 	if header == "" {
 		return block
 	}
 	return header + "\n" + block
+}
+
+// memoryNoteDelimiters returns the literal text the inject template puts before
+// and after its single %s placeholder, with %% escapes collapsed. ok is false
+// when the template has no placeholder (validation rejects that, but the note
+// builder must stay total).
+func memoryNoteDelimiters(format string) (prefix, suffix string, ok bool) {
+	for i := 0; i < len(format); i++ {
+		if format[i] != '%' || i+1 >= len(format) {
+			continue
+		}
+		switch format[i+1] {
+		case '%':
+			i++
+		case 's':
+			return collapsePercentEscapes(format[:i]), collapsePercentEscapes(format[i+2:]), true
+		}
+	}
+	return "", "", false
+}
+
+func collapsePercentEscapes(text string) string {
+	return strings.ReplaceAll(text, "%%", "%")
+}
+
+var memoryNoteTagPattern = regexp.MustCompile(`</?([A-Za-z][A-Za-z0-9_-]*)`)
+
+// memoryNoteTags lists the distinct tag names the template uses as its block
+// delimiters, so only those can be neutralised in the untrusted text.
+func memoryNoteTags(parts ...string) []string {
+	seen := make(map[string]struct{}, len(parts))
+	tags := make([]string, 0, len(parts))
+	for _, part := range parts {
+		for _, match := range memoryNoteTagPattern.FindAllStringSubmatch(part, -1) {
+			name := strings.ToLower(match[1])
+			if _, ok := seen[name]; ok {
+				continue
+			}
+			seen[name] = struct{}{}
+			tags = append(tags, name)
+		}
+	}
+	return tags
+}
+
+// defuseMemoryNoteText escapes the opening of any delimiter tag that appears in
+// untrusted text, so the text cannot close (or re-open) the wrapping block. Only
+// the template's own tag names are touched; everything else is left byte-intact
+// so the model still sees code, paths and markup in the recalled memory.
+func defuseMemoryNoteText(text string, tags []string) string {
+	if text == "" || len(tags) == 0 {
+		return text
+	}
+	for _, tag := range tags {
+		pattern := regexp.MustCompile(`(?i)<(/?)(` + regexp.QuoteMeta(tag) + `)`)
+		text = pattern.ReplaceAllString(text, "&lt;$1$2")
+	}
+	return text
 }
 
 func memoryErrorCode(err error) string {
