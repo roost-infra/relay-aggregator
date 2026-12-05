@@ -22,6 +22,10 @@ import (
 // Defaults applied by NewService when the corresponding dependency is unset.
 // The values are policy placeholders, not tuned production settings.
 const (
+	// minBillableChargeMinor is the smallest amount a request that consumed
+	// tokens can settle for. Per-component rounding can otherwise price a tiny
+	// request at zero, making it free.
+	minBillableChargeMinor int64 = 1
 	// DefaultReservationTTL is the reservation lifetime used when ServiceDeps
 	// does not provide one.
 	DefaultReservationTTL = 15 * time.Minute
@@ -689,7 +693,20 @@ func computeAmounts(plan SettlePlan) (upstreamCost, charge int64, price pricing.
 	} else {
 		return 0, 0, pricing.Price{}, fmt.Errorf("billing: downstream charge overflow")
 	}
+	// A request that really consumed tokens must never settle to zero just
+	// because every priced component rounded down to nothing (one token at a low
+	// price, or a very cheap model). pricing.CreditsForMinor documents the same
+	// intent for the credit conversion; without this floor the floor never
+	// applied because nothing called it.
+	if charge == 0 && usageHasTokens(plan.Usage) {
+		charge = minBillableChargeMinor
+	}
 	return upstreamCost, charge, price, nil
+}
+
+// usageHasTokens reports whether the usage actually bills any token component.
+func usageHasTokens(usage pricing.Usage) bool {
+	return usage.Input > 0 || usage.Output > 0 || usage.CacheRead > 0 || usage.CacheWrite > 0
 }
 
 // normalizeUsageStats validates the optional per-settlement usage object and

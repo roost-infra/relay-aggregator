@@ -20,7 +20,7 @@ Kamer 的 AI API 中转聚合层。范围是纯转发和智能路由。用户、
 - Postgres 存储实现与 migrations（`TEST_POSTGRES_DSN` 集成测试；未设置时默认跳过）。
 - Roost 内置工具（search/fetch）的内部 tool loop：客户端看不到 tool_use/tool_result 交换，失败 fail-open；工具只对配置的模型白名单生效。
 - 工具按次计费（Phase 2）：成功调用按 `tools.pricing` 生成 `tool_charges`，金额并入同一笔 settle；失败/重试不计费，预留包含 `max_calls_per_request × 最高单价`。没有价格的工具不注入、不执行。见 [平台契约](docs/integration-contract.md) 的 settle 章节与 [实现说明](docs/implementation.md)。
-- 压缩节省分成（Phase 3，默认 30%）：`context_compression.savings_share_bps`（canonical，`[0,10000]`，默认 `3000`）控制 `billing_mode=original` 下返还给用户的节省比例；settle 可选携带 `compression` 对象（原始/压缩 token、节省/用户分成、`user_share_minor`、`summary_cost_minor`），并写入 outbox 以便重试重放。无压缩时字段省略，旧契约不变。见 [平台契约](docs/integration-contract.md)。
+- 压缩节省分成（Phase 3，默认 25%）：`context_compression.savings_share_bps`（canonical，`[0,10000]`，默认 `2500`）控制 `billing_mode=original` 下返还给用户的节省比例；settle 可选携带 `compression` 对象（原始/压缩 token、节省/用户分成、`user_share_minor`、`summary_cost_minor`），并写入 outbox 以便重试重放。无压缩时字段省略，旧契约不变。见 [平台契约](docs/integration-contract.md)。
 - 因果记忆适配器（causal-memory，默认关闭）：MCP `search_memory` 检索结果以不可信注记前置到最后一条 user 消息（不改 system/tools 缓存锚点）；成功后异步 `record_decision`/`remember`。按 org 用 console HMAC 服务签名换短期 token，per-org 缓存；所有失败 fail-open，relay 不重复收记忆费。见 [实现说明](docs/implementation.md) 与 [平台契约](docs/integration-contract.md)。
 - `--simulate` 演示模式：进程内模拟平台 + 模拟上游 + 内存存储，端到端可 curl。
 
