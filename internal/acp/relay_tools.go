@@ -8,14 +8,19 @@ import (
 
 // GatewayToolNames are the model-driven tools the relay executes locally.
 // They are not forwarded to the downstream client.
+//
+// ACPStatusToolName is included because the kernel's prompts tell the model to
+// call acp_status to discover live refs and current ranges; advertising it in
+// the injected tool surface without owning it leaked the call to the downstream
+// client, which never declared that tool.
 func GatewayToolNames() []string {
-	return []string{CompressToolName, DecompressToolName, SearchContextToolName}
+	return []string{CompressToolName, DecompressToolName, SearchContextToolName, ACPStatusToolName}
 }
 
 // IsGatewayTool reports whether name is executed by the relay ACP orchestrator.
 func IsGatewayTool(name string) bool {
 	switch name {
-	case CompressToolName, DecompressToolName, SearchContextToolName:
+	case CompressToolName, DecompressToolName, SearchContextToolName, ACPStatusToolName:
 		return true
 	default:
 		return false
@@ -54,9 +59,51 @@ func ExecuteRelayTool(protocol RelayProtocol, body any, state *CompressionState,
 		return executeRelayDecompress(state, arguments)
 	case SearchContextToolName:
 		return executeRelaySearch(state, arguments)
+	case ACPStatusToolName:
+		return executeRelayStatus(protocol, body, state, config, arguments)
 	default:
 		return RelayToolOutcome{ErrorCode: "unknown_tool"}, nil
 	}
+}
+
+// executeRelayStatus renders the kernel status report the acp_status tool
+// returns: current ranges, live refs and context usage. The report is text the
+// model reads, so it never touches the settled accounting.
+func executeRelayStatus(protocol RelayProtocol, body any, state *CompressionState, config Config, arguments []byte) (RelayToolOutcome, error) {
+	options := StatusReportOptions{Config: &config}
+	if parsed, ok := parseToolArguments(arguments); ok {
+		if value, ok := parsed["scope"].(string); ok {
+			options.Scope = value
+		}
+		if value, ok := parsed["view"].(string); ok {
+			options.View = value
+		}
+		if value, ok := parsed["sort"].(string); ok {
+			options.Sort = value
+		}
+		if value, ok := parsed["tool"].(string); ok && value != "" {
+			tool := value
+			options.Tool = &tool
+		}
+		if value, ok := parsed["limit"].(float64); ok && value >= 0 {
+			limit := int(value)
+			options.Limit = &limit
+		}
+	}
+	strippedJSON := StripEmbeddedACPTags(StringifyWireJSON(body))
+	stripped, ok := ParseWireJSON(strippedJSON)
+	if !ok {
+		return RelayToolOutcome{ErrorCode: "status_failed"}, nil
+	}
+	decoded, err := decodeRelayBody(protocol, stripped)
+	if err != nil {
+		// A body the codec cannot project still has a usable block ledger, so
+		// report against an empty message view rather than failing the call.
+		report := BuildStatusReport(state, nil, DefaultCountTokens, options)
+		return RelayToolOutcome{OK: true, ModelText: report, Detail: "acp_status"}, nil
+	}
+	report := BuildStatusReport(state, decoded.messages, DefaultCountTokens, options)
+	return RelayToolOutcome{OK: true, ModelText: report, Detail: "acp_status"}, nil
 }
 
 func executeRelayCompress(protocol RelayProtocol, body any, state *CompressionState, config Config, callID string, arguments []byte) (RelayToolOutcome, error) {
