@@ -23,28 +23,29 @@ for the host assumptions. The manual `envsubst` flow above remains the fallback.
 
 ## Production upstreams
 
-`roost.yaml` tracks the two upstreams that exist in production:
+`roost.yaml` tracks a single production upstream, `fyt`
+(`https://api.fytapi.com/v1`), at `priority: 1`. It covers all 17 public models,
+polls `GET /v1/models` every 30s as its health check (`health_check`), and sets
+`input_includes_cache: true`.
 
-- `fyt` (`https://api.fytapi.com/v1`): FYT reports prompt tokens and cached
-  tokens separately, so it sets `input_includes_cache: false`.
-- `deepseek` (`https://api.deepseek.com`): the official OpenAI-compatible API.
-  It sets `input_includes_cache: true` because DeepSeek's `prompt_tokens`
-  already includes cache-hit tokens. The public model `deepseek-v4.1-flash` is
-  sent to the provider as `deepseek-flash` through `upstream_model`;
-  `deepseek-v4-pro` is sent under its own name.
+The deepseek public models are served by `fyt` and are forwarded under their own
+names (`deepseek-v4-pro`, `deepseek-v4.1-flash`); no `upstream_model` remap is
+involved.
 
-The deepseek prices are copied from the matching `fyt` model entries
-(`deepseek-v4.1-flash`: 92000/368000/2000/0 minor per million;
-`deepseek-v4-pro`: 197500/592400/6600/0) so both upstreams compare on the same
-retail price. Neither entry defines the optional billing V2 `cost_*` split; the
-upstream cost therefore defaults to retail, exactly as it does for `fyt`.
+A second upstream, `deepseek` (`https://api.deepseek.com`), was dropped because
+it had stopped carrying traffic usefully: over the 24 hours to 2026-12-10 it
+completed 0 of 108 attempts. Its failures were HTTP 400 on requests at or above
+roughly 192k input tokens (the provider rejected the context) and, earlier in the
+window, HTTP 402 while the account had no balance; the relay only finished those
+requests after failing over to `fyt`. Its model entries duplicated `fyt`'s
+coverage at identical retail prices, so dropping it changed neither model
+coverage nor the rate card price.
 
-Fields that cannot be recovered from repository history were taken from the
-documented production setup and are assumptions to re-check when reconciling
-`roost.yaml` with `/opt/roost-relay/configs/roost.yaml`: deepseek `priority: 10`,
-`weight: 100`, `timeout: 90s`, `max_in_flight: 32`, the same four `paths` as
-`fyt`, and no active `health_check` (probing is off by default). Only
-`secret://env/...` references are stored; keys live in the relay environment.
+The trade-off is that `fyt` is now the only upstream: if it fails, requests fail,
+and `routing.max_attempts: 2` has no distinct upstream left to retry against.
+Restore the removed block from git history (`git log -p -- configs/roost.yaml`)
+if a failover is wanted again, and give it a higher `priority` number so `fyt`
+stays primary.
 
 Validate changes locally with the relay's own parser before committing:
 
