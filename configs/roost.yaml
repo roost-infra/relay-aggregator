@@ -288,46 +288,6 @@ upstreams:
     expect_status: 200
     may_incur_cost: false
   input_includes_cache: true
-- id: deepseek
-  base_url: https://api.deepseek.com
-  secret_ref: secret://env/DEEPSEEK_API_KEY
-  priority: 20
-  weight: 100
-  timeout: 90s
-  max_in_flight: 16
-  paths:
-    chat: /v1/chat/completions
-    messages: /v1/messages
-    responses: /v1/responses
-    count_tokens: /v1/messages/count_tokens
-  models:
-  - public_name: deepseek-v4.1-flash
-    upstream_model: deepseek-flash
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 92000
-    output_minor_per_million: 426000
-    cache_read_minor_per_million: 4573
-    cache_write_minor_per_million: 92000
-    cost_input_minor_per_million: 86888
-    cost_output_minor_per_million: 434438
-    cost_cache_read_minor_per_million: 4344
-    cost_cache_write_minor_per_million: 108610
-  - public_name: deepseek-v4-pro
-    upstream_model: deepseek-v4-pro
-    capabilities:
-    - chat
-    currency: CREDIT
-    input_minor_per_million: 377937
-    output_minor_per_million: 1133811
-    cache_read_minor_per_million: 12598
-    cache_write_minor_per_million: 377937
-    cost_input_minor_per_million: 359040
-    cost_output_minor_per_million: 1077120
-    cost_cache_read_minor_per_million: 11968
-    cost_cache_write_minor_per_million: 359040
-  input_includes_cache: true
 models:
 - public_name: claude-fable-5-1
   capabilities:
